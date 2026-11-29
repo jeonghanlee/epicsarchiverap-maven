@@ -2,8 +2,8 @@
 
 Date: 2026-11-05
 Status: draft 2; M1 composition accepted; M2 interaction and display defaults decided (D12-D14)
-Register: `docs/milestone-bfb0dc71.md` M1 (phase A: page, header and address), M2 (phase B: interaction, options and export), M3 (phase C: tools for one signal), M4 (phase D: tools for two and several signals), M5 (phase E: waveforms and images); the chart component is row M59 (previous document, commit bfb0dc71), complete; issue #39
-Register decisions of `docs/milestone-bfb0dc71.md`: register D1 (console pages), register D2 (the analyzer as a self-contained analysis tool built with the bundled D3) and register D5 (the five phases); D1 to D14 under Decisions are the decisions of this note
+Register: `docs/milestone-bfb0dc71.md` at commit 2fe32046758948dd20e17e139cc306d5f3a4cc55 (release Ahsoka, the previous document); every row number M1 to M5 and every register decision number in this note is a number of that document: M1 (phase A: page, header and address), M2 (phase B: interaction, options and export), M3 (phase C: tools for one signal), M4 (phase D: tools for two and several signals), M5 (phase E: waveforms and images); the chart component is row M59 (previous document, commit bfb0dc71), complete; issue #39
+Register decisions of `docs/milestone-bfb0dc71.md` at that commit: register D1 (console pages), register D2 (the analyzer as a self-contained analysis tool built with the bundled D3) and register D5 (the five phases); D1 to D14 under Decisions are the decisions of this note
 
 ## Scope
 
