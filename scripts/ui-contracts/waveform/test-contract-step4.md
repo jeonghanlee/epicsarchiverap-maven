@@ -18,11 +18,22 @@ Expected values:
   macro, `root-peaks.C`, run by `expect4.pl` at contract time on the fixture frame; the version, the macro hash and the number of inputs
   are printed into the `expect.log` of the run, and the hash of each input is written to `provenance.inputSha256` of `expect4.json`. That macro is the only use of C++ and ROOT is a tool of the run (named in the README). `TSpectrum::SearchHighRes` leaves `GetPositionY` unset, so the macro writes the positions only; the element of a peak is the position rounded as `int(position + 0.5)` (the rule of `TSpectrum::Search`) and the array value there, the column the page headed Height, is read from the frame. The height above the background and the width come from the array minus ROOT's background.
 
+## Mutation result
+
+Series `s4a`: one run of the unchanged tree and 22 mutant runs, on the probe WARs (`work/m21-release/wars-probe`, version 20261127) with the
+static content of each mutant substituted by `--source-root`; no WAR built from a release candidate was used.
+
+- The unchanged tree passed 64 of 64 (`VERDICT Passed`).
+- In all 22 runs the served file has the `mutated_sha256` of its copy.
+- In all 22 rows every intended check failed: 22 of 22 killed for the intended reason, none unproven, none equivalent.
+- Nine rows failed further checks than the intended ones, because a changed value reaches later checks: n03 (D4.pvFirstHalf, D4.pvSecondHalf, D5.corrected, D5.retry, D10.fs), n06 (the other three D2.tooltips and the same five), n07 (the D2.table checks and the same five), n09 (the five D2.tooltips), n10 (D5.text, D5.corrected), n11 (D.errors: the frame without power draws NaN and the page logs two SVG errors), n14 (D6.sigma4.last, D6.nobackground.last, D9.sigma1, D9.sigma102.2, D9.iterations1023, D10.frame, D10.signal, D10.range, D10.sigma), n17 (D7.default.last, D7.default.first), n22 (D9.sigma0.9, D9.sigma102.3, D9.sigma1, D9.sigma102.2). A failure of such an extra check does not show that the check tests only that change.
+- Unproven checks (failed under no mutant), 12 of 64: D1.none, D4.none, D4.typedEqualsPvFirstHalf, D5.negative, D5.arrayPv, D9.threshold0, D9.threshold100, D9.window0, D9.iterations0, D9.threshold99.9, D9.short.background, D9.short.nobackground.
+
 ## Size
 
 64 checks in 10 claim groups (the 64 of the Ahsoka record), one run of one driver (`step4-driver.cjs`) on one appliance, and a mutation series
 of about 22 rows, one per claim group or fewer, chosen before the series (see the Mutation table). Reruns: one rehearsal run, one run of the
-unchanged tree before the series, one run per mutation. The checks that fail under no mutant are listed as unproven at the end.
+unchanged tree before the series, one run per mutation. The checks that fail under no mutant are listed as unproven in the Mutation result.
 
 ## Target, inputs and verdict
 
@@ -90,5 +101,36 @@ Run on 2026-11-30 on the run folder of a probe run (made as the README describes
 ## Mutation table
 
 Rows are chosen before the series and kept in `mutations4.pl`: the mutation id, the file and the old and new text, the intended failing checks.
-They are run on scratch copies of the static content by `build-mutants.pl`, run by `run-series.sh`; the hash of the file the target served is
-compared with `mutated_sha256`.
+They are run on scratch copies of the static content by `build-mutants.pl`, run by `run-series4.sh` (ids in `series4-ids.txt`); the hash of the file
+the target served is compared with `mutated_sha256`.
+
+The 22 rows below were fixed before the first run. The baseline (the unchanged tree) runs first and must pass 64 of 64. A row that fails none of its intended checks is reported as unproven or equivalent, not dropped.
+
+| Row | Group | Change | Intended failing checks |
+| --- | --- | --- | --- |
+| n01-difference-sign | G1 | the difference is reference minus frame | D1.tooltip0, D1.tooltip400, D1.tooltip2047, D1.summary, D1.kept |
+| n02-difference-length | G1 | a reference longer than the frame is refused, a shorter one is not | D1.length |
+| n03-window-hann | G2 | the Hann window is the symmetric form (n - 1) | D2.table.hann, D2.tooltips.hann |
+| n04-window-hamming | G2 | the Hamming coefficient 0.46 becomes 0.45 | D2.table.hamming, D2.tooltips.hamming |
+| n05-nyquist-doubled | G2 | the density at the Nyquist bin is doubled | D2.tooltips.rectangular, hann, hamming, blackman, rectangular1000 |
+| n06-density-norm | G2 | the density divides by the sum of the window, not the sum of its squares | D2.table.hann, D2.table.hamming, D2.table.blackman |
+| n07-peak-parabola | G2 | the parabola refinement of the peak frequency doubles | D3.rectangular, D3.hann, D3.hamming, D3.blackman |
+| n08-fs-request-end | G3 | the read of the sampling frequency PV asks for 2 ms, not 1 ms | D4.pvRequest |
+| n09-axis-end | G3 | the frequency axis ends at fs, not fs / 2 | D4.axisEnd |
+| n10-fs-zero | G4 | a sampling frequency of 0 is accepted by the first test | D5.zero |
+| n11-constant-frame | G4 | a frame without power is not refused | D5.constant |
+| n12-failed-fs-kept | G4 | a failed read of the PV is never forgotten | D5.retry |
+| n13-log-floor | G5 | the logarithmic floor is 1e-6, not 1e-12, of the highest density | D2.logFloor |
+| n14-peak-value-column | G6 | the Height column shows the height above the background | D6.default.last, D6.default.first |
+| n15-peak-mark-element | G6 | each mark names the element after the peak | D6.marks |
+| n16-peak-width-level | G6 | the width is taken at a third of the height | D7.default.last, D7.default.first |
+| n17-background-direction | G7 | the two directions of the clipping are swapped | D8.20-falling, D8.10-rising, D8.1023-falling |
+| n18-tooltip-minus-background | G7 | the tooltip row "Minus background" shows the background | D8.20-falling, D8.10-rising, D8.1023-falling |
+| n19-sigma-lower-limit | G8 | a sigma of exactly 1 is refused | D9.sigma1 |
+| n20-sigma-upper-limit | G8 | a sigma of exactly 102.3 is accepted | D9.sigma102.3 |
+| n21-clipping-length | G8 | 1024 iterations on 2048 elements are accepted | D9.iterations1024 |
+| n22-sigma-ignored | G9 | the sigma of the control is never read | D10.sigma, D6.sigma4.last |
+
+Not chosen, with the reason. The transform length (`nextPowerOfTwo`) cannot be reached: every frame of the fixture holds 2048 elements, a power of two. The Markov window limit is checked twice (by the tab and by the search with the same message), so a change in one of them cannot show. The window of the rectangular spectrum is a constant, which the density scaling cancels. G10 (D.errors) has no row of its own: a change that raises a console error that the filter does not remove is a different kind of change. Only n11 reached it, because a frame without power draws NaN and the page logs two SVG errors; no other change was tried against it.
+
+The files of the static content that these rows change are `array.js`, `spectrum.js` and `search.js` under `staticcontent/js/aa` and `waveform.js` under `retrieval/staticcontent/viewer`; the SHA-256 check of the served files names those four.

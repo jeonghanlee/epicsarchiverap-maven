@@ -21,6 +21,7 @@ fixture files, never from the page. One folder per UI area; `waveform/` holds th
 | `waveform/crosscheck4-scipy.py` | One-time comparison of the Perl spectra with SciPy; the only Python file, not part of a contract run. |
 | `waveform/viridis256.txt` | The 256 viridis colour steps, read once from matplotlib 3.10.1. |
 | `waveform/mutations.pl`, `build-mutants.pl`, `run-series.sh`, `series-ids.txt` | Mutation proof: the table (65 rows), the builder of scratch copies, the series runner, the 22 selected rows. |
+| `waveform/mutations4.pl`, `run-series4.sh`, `series4-ids.txt` | Mutation proof of the step 4 contract: its table (22 rows, all run), the series runner (mutant folder `$WORK/waveform/mutants4`), the ids. |
 
 ## Needs
 
@@ -54,6 +55,11 @@ The mutant folder must be `$WORK/waveform/mutants` (default `work/ui-contracts/w
 The series runs the unchanged tree first, then each mutant; per run it keeps the log, the results and the SHA-256 of the files served, which is
 compared with `mutated_sha256` in `mutants/ID/mutation.json`. Output: `work/ui-contracts/waveform/series/SERIES/` holds `ID.log`, `ID.status`, `ID-results.json`, `ID.served-sha256` per run and `finished` at the end. A mutant is killed for the intended reason when the checks with `"pass": false` in `ID-results.json` include the `intended` checks of its row in `mutations.pl` and `ID.served-sha256` holds the `mutated_sha256` of `mutants/ID/mutation.json`. A check that fails under no mutant is unproven.
 
+The step 4 series uses its own table, folder and runner. It needs the same environment as a contract run of step 4 (ROOT, `WAR_SOURCE`), and its output goes to `work/ui-contracts/waveform/series/SERIES/` with the same files per run. The kill rule is the one above, with `mutations4.pl` and `mutants4/ID/mutation.json`.
+
+    perl scripts/ui-contracts/waveform/build-mutants.pl scripts/ui-contracts/waveform/mutations4.pl src/main/org/epics/archiverappliance work/ui-contracts/waveform/mutants4
+    bash scripts/ui-contracts/waveform/run-series4.sh SERIES $(cat scripts/ui-contracts/waveform/series4-ids.txt)
+
 ## Before another release
 
 The contract is bound to the current Waveform page text, control names and fixture values. When the page or the fixture changes, change the
@@ -62,4 +68,4 @@ check design table first, then the driver, then rerun the baseline and the mutat
 ## Known gaps (to be fixed)
 
 - 57 of the 106 checks failed under none of the 22 mutants of series s1 (the list is in `waveform/test-contract.md`).
-- The contract of the Difference, Spectrum and Peaks views (step 4) passed its rehearsal (64 of 64 on probe WARs) but no mutation series has run on it, so it is not proven that its checks can fail. The step 5 contract is not written yet.
+- The contract of the Difference, Spectrum and Peaks views (step 4) passed 64 of 64 on probe WARs, and its mutation series (22 rows, also on probe WARs) killed every row for the intended reason. 12 of its 64 checks failed under no mutant and are unproven (listed in `waveform/test-contract-step4.md`). Neither run used WARs built from a release candidate. The step 5 contract is not written yet.
