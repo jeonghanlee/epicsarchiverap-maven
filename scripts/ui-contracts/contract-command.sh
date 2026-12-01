@@ -9,6 +9,8 @@ log() { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 post() { curl -s --noproxy '*' -m 120 -H 'Content-Type: application/json' --data-binary @- "$AA_MGMT_URL/bpl/$1"; }
 get() { curl -s --noproxy '*' -m 120 "$1"; }
 KINDS='SR:GEN:WAVE=wave SR:GEN:WAVE:X=waveaxis SR:GEN:WAVE:FS=wavefs SR:GEN:IMAGE=image SR:GEN:IMAGE:W=imagew SR:GEN:IMAGE:H=imageh SR:GEN:FRAME=frame SR:GEN:NORMAL=normal'
+# KINDS_EXTRA adds PV=kind pairs for a contract that reads more fixtures (the picture kinds of the Image tab).
+KINDS="$KINDS ${KINDS_EXTRA:-}"
 PVS=$(for k in $KINDS; do printf '%s ' "${k%%=*}"; done)
 printf '[' > "$AA_RUN_DIR/archive.json"; first=1
 for pv in $PVS; do
@@ -34,7 +36,7 @@ for pair in $KINDS; do
     lts=$(perl -MJSON::PP -0777 -e 'my $d = decode_json(<>); print((grep { /name=LTS/ } @{$d->{dataStores}})[0] // "")' "$AA_RUN_DIR/typeinfo-$kind.json" | sed "s#\${ARCHAPPL_LONG_TERM_FOLDER}#$AA_RUN_DIR/appliance/stores/lts#")
     [ -n "$lts" ] || { log "no LTS store in the type info of $pv"; exit 2; }
     type=$(perl -MJSON::PP -0777 -e 'print decode_json(<>)->{DBRType}' "$AA_RUN_DIR/typeinfo-$kind.json")
-    ext=csv; case "$kind" in image|frame) ext=bin ;; esac
+    ext=csv; case "$kind" in image|frame|laser|als|airy|screen|bound) ext=bin ;; esac
     case "$kind" in
         wavefs|imagew|imageh|normal) "$JAVA_HOME/bin/java" -cp "$GEN_CP" org.epics.archiverappliance.retrieval.AnalyzerFixtureData "$kind" "$pv" "$lts" "$AA_RUN_DIR/generated-$kind.csv" "$end" 2>&1 | grep '^generated' ;;
         *) "$JAVA_HOME/bin/java" -cp "$GEN_CP" org.epics.archiverappliance.retrieval.AnalyzerFixtureData "$kind" "$pv" "$lts" "$AA_RUN_DIR/generated-$kind.$ext" "$end" "$type" 2>&1 | grep '^generated' ;;
