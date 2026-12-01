@@ -17,6 +17,7 @@ fixture files, never from the page. One folder per UI area; `waveform/` holds th
 | `waveform/expect3.pl` | Expected values from the fixture files (Perl, core modules only). |
 | `waveform/test-contract-step4.md` | The check design table of the Difference, Spectrum and Peaks views (64 checks). |
 | `waveform/expect4.pl`, `root-peaks.C` | Expected values of those views: spectra and differences in Perl, peaks and background from ROOT (TSpectrum). |
+| `waveform/step4-driver.cjs` | The driver of those views (64 checks). `CONTRACT_GROUPS=G1,G2` runs the named groups for a rehearsal and gives no verdict. |
 | `waveform/crosscheck4-scipy.py` | One-time comparison of the Perl spectra with SciPy; the only Python file, not part of a contract run. |
 | `waveform/viridis256.txt` | The 256 viridis colour steps, read once from matplotlib 3.10.1. |
 | `waveform/mutations.pl`, `build-mutants.pl`, `run-series.sh`, `series-ids.txt` | Mutation proof: the table (65 rows), the builder of scratch copies, the series runner, the 22 selected rows. |
@@ -40,7 +41,7 @@ The expected values of those views come from a run folder, `work/ui-contracts/LA
     bash scripts/ui-contracts/run.sh LABEL waveform/step3-driver.cjs waveform/expect3.pl
 
 Output: `work/ui-contracts/LABEL` (run folder), `work/ui-contracts/LABEL.log` (ends with `VERDICT Passed`, `Failed` or `Incomplete`),
-`contract3-results.json` in the run folder. `WAR_SOURCE` selects the folder with the four WARs (default `target`); a contract run of a
+`contract3-results.json` in the run folder. The contract of the Difference, Spectrum and Peaks views runs the same way, with `waveform/step4-driver.cjs waveform/expect4.pl`, needs ROOT (see above) and writes `contract4-results.json`. `WAR_SOURCE` selects the folder with the four WARs (default `target`); a contract run of a
 release candidate needs WARs built from that candidate. A run folder is about 1.5 GB and stays after the run (`run-series.sh` removes its own); remove a run folder when its results are no longer needed.
 
 ## Prove that the checks can fail
@@ -61,4 +62,4 @@ check design table first, then the driver, then rerun the baseline and the mutat
 ## Known gaps (to be fixed)
 
 - 57 of the 106 checks failed under none of the 22 mutants of series s1 (the list is in `waveform/test-contract.md`).
-- The driver of the contract of the Difference, Spectrum and Peaks views (step 4) and the whole step 5 contract are not written yet.
+- The contract of the Difference, Spectrum and Peaks views (step 4) passed its rehearsal (64 of 64 on probe WARs) but no mutation series has run on it, so it is not proven that its checks can fail. The step 5 contract is not written yet.
