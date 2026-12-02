@@ -26,6 +26,7 @@ fixture files, never from the page. One folder per UI area; `waveform/` holds th
 | `waveform/expect5.pl`, `step5-driver.cjs` | Expected values of the Image tab (regions, projections, Gaussian fit, colours, iso levels, series; Perl, core modules only) and its driver (49 checks). `CONTRACT_GROUPS` runs named groups and gives no verdict. |
 | `waveform/crosscheck5-scipy.py` | One-time comparison of the Perl Gaussian fit with SciPy; not part of a contract run. |
 | `waveform/mutations5.pl`, `run-series5.sh`, `series5-ids.txt`, `report-series5.pl` | Mutation proof of the step 5 contract: its table (22 rows, all run), the series runner (mutant folder `$WORK/waveform/mutants5`), the ids, and the report of a series. |
+| `regress/run-regress.sh`, `regress/README.md` | The integration run of the release verification: 16 runs (the three contracts above, the drivers of M2, M3, M4 and M42, the contract of the address names), each on its own appliance, with the result lines compared with the expected ones. |
 
 ## Needs
 
