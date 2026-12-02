@@ -268,5 +268,5 @@ record(waveform, "SR:GEN:FRAME") {
     field(FTVL, "USHORT")
     field(NELM, "2304000")
     field(EGU, "count")
-    field(DESC, "1920 by 1200 camera frame for the size measurement")
+    field(DESC, "1920 by 1200 camera frame, size check")
 }
