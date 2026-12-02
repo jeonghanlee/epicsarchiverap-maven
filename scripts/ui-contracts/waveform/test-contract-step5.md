@@ -97,8 +97,7 @@ Run on 2026-12-01 on the run folder of a rehearsal (`generated-*.bin` written by
   2e-11. The errors differ by 1e-5 to 4e-5 for the blob and the bound frame, by up to 36 percent for the poor fits of the pictures, because SciPy takes the
   Gauss-Newton matrix and `expect5.pl` the exact Hessian. The page takes the Hessian by finite differences, as the card of the fit panel states; it agrees
   with `expect5.pl` to 1.2 percent in the runs of this contract, which is why the tolerance of an error is 2e-2.
-- `expect5.pl` against the recorded values of the Ahsoka run (the local, untracked folder `work/m21-release/rv16/regress/step5-contract/`; not a source of
-  the contract): the region values, the colours of the three pixels, the iso-line levels, the colour-bar ends and the values of the difference of the last
+- `expect5.pl` against the values that the verification of release Ahsoka recorded (not a source of the contract): the region values, the colours of the three pixels, the iso-line levels, the colour-bar ends and the values of the difference of the last
   and the first frame agree exactly; sigma and centre of the blob agree to 7e-11 relative; the errors differ by 3e-5, the difference between the
   Gauss-Newton matrix of the Ahsoka reference and the exact Hessian.
 - Page against the new values: not part of this record; the contract run compares them.

@@ -20,7 +20,7 @@ Expected values:
 
 ## Mutation result
 
-Series `s4a`: one run of the unchanged tree and 22 mutant runs, on the probe WARs (`work/m21-release/wars-probe`, version 20261127) with the
+Series `s4a`: one run of the unchanged tree and 22 mutant runs, on probe WARs (WARs of an earlier build, version 20261127) with the
 static content of each mutant substituted by `--source-root`; no WAR built from a release candidate was used.
 
 - The unchanged tree passed 64 of 64 (`VERDICT Passed`).
@@ -88,7 +88,7 @@ after which the unchanged state is judged; a wait on the pass condition itself i
 Run on 2026-11-30 on the run folder of a probe run (made as the README describes; its input files `generated-wave.csv`, `generated-wavefs.csv` and `generated-waveaxis.csv` hold the same wave frames as two other run folders, equal in the sha256 of the values), ROOT 6.36.10 (`root-config --version`; `ROOTSYS` of that shell names another version, so the version ROOT reports is printed into the `expect.log` of the run).
 
 - Perl against SciPy 1.15.3, numpy 2.2.4 (`crosscheck4-scipy.py`): the seven spectra of `expect4.pl` (frame 358 at 2048 Hz with the four windows, at 1024 Hz Hann, at 1000 Hz rectangular, frame 0 at 2048 Hz Hann), 1025 bins each; the largest difference of the density divided by the largest density is 3.0e-15.
-- New expected values against the recorded values of the Ahsoka run (the local, untracked file `work/m21-release/rv16/regress/step4-contract/expect4.json`; not a source of the contract): the peak counts of frame 358 default, frame 0 default, sigma 4 and no background are 99, 100, 100 and 56 in both; the positions agree to a relative 4.5e-15, the elements and the array values at them exactly, the widths to a relative 4.9e-15; the counts of the accepted rows are 100 (sigma 1), 3 (sigma 102.2) and 0 (threshold 99.9) in both; the spectrum densities, peak frequencies, densities and widths of the seven spectra agree to a relative 5e-15; the differences of frames 358 and 356 agree to an absolute 1.4e-14 at the probed elements and a relative 7e-15 in sum, rms and mean; the backgrounds of the three rows agree to an absolute 5.3e-15. The Ahsoka field `peakBin` holds the frequency of the bin in Hz, not its index.
+- New expected values against the recorded values of the Ahsoka run (the `expect4.json` of that run; not a source of the contract): the peak counts of frame 358 default, frame 0 default, sigma 4 and no background are 99, 100, 100 and 56 in both; the positions agree to a relative 4.5e-15, the elements and the array values at them exactly, the widths to a relative 4.9e-15; the counts of the accepted rows are 100 (sigma 1), 3 (sigma 102.2) and 0 (threshold 99.9) in both; the spectrum densities, peak frequencies, densities and widths of the seven spectra agree to a relative 5e-15; the differences of frames 358 and 356 agree to an absolute 1.4e-14 at the probed elements and a relative 7e-15 in sum, rms and mean; the backgrounds of the three rows agree to an absolute 5.3e-15. The Ahsoka field `peakBin` holds the frequency of the bin in Hz, not its index.
 - Page against the new values: not part of this record; the contract run compares them.
 
 ## Open questions for the owner
