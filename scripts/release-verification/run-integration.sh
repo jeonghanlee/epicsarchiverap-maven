@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs named integration tests of the default Maven project inside a private network namespace: a private loopback, Channel Access and
 # PV Access restricted to it, Tomcat 9 and softIocPVX from the locations named below. The WARs must already be built in target/ by
-# "./mvnw package".
+# "./mvnw clean package".
 # Usage:  unshare -rn bash scripts/release-verification/run-integration.sh LOG_FILE TEST_CLASS[,TEST_CLASS...]
 # Environment (required): EPICS_BIN  folder with the EPICS base tools (caget, ...)
 #                         PVXS_BIN   folder with softIocPVX

@@ -30,7 +30,7 @@ fixture files, never from the page. One folder per UI area; `waveform/` holds th
 
 ## Needs
 
-Run everything from the repository root. The WARs of the candidate: `./mvnw -B -ntp -o package -DskipTests` writes them to `target`. Tools:
+Run everything from the repository root. The WARs of the candidate: `./mvnw -B -ntp -o clean package -DskipTests` writes them to `target`. Tools:
 JDK 21, `unshare`, `ip`, `pkill` (procps-ng), `curl`, `zip`, `perl`, `node`, playwright-core and a Chromium headless shell, `softIocPVX`, a Tomcat 9 folder,
 and the offline Maven repository. `common.sh` searches for them (JDK of `java` in PATH, `softIocPVX` in PATH, Tomcat under `work/*/`, playwright-core under
 `work/tools/`, Chromium under `~/.cache/ms-playwright`) and stops with one line naming the variable to set (`JAVA_HOME`, `T1_SOFTIOC`, `TOMCAT_HOME`,

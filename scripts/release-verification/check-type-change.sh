@@ -4,7 +4,7 @@
 # restarts with RECORD_CHANGE=Types (the same name as a longin, unit mm, no precision), and the type of the PV becomes DBR_SCALAR_INT
 # between pauseArchivingPV and resumeArchivingPV. getPVTypeInfo is read before the restart and after the first event that follows the
 # resume; when EVENT_TIMEOUT seconds pass without one, it is read as it is then and the summary carries a NOTE. The WARs must already be
-# built in target/ by "./mvnw package".
+# built in target/ by "./mvnw clean package".
 # Usage:  unshare -rn bash scripts/release-verification/check-type-change.sh
 # Environment (required): PVXS_BIN     folder with softIocPVX
 #                         TOMCAT_HOME  Tomcat 9 folder
