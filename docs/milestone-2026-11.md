@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2026-11.md`, M4 (release 2026-11): the owner accepts or revises its plan, which runs release 2026-11 as release Ahsoka ran (D10, decision of 2026-11-29): a release branch, the full set of Ahsoka checks with none omitted, and the issues of M1 to M3 created for the release; the plan stays draft and no Release Execution step runs until then. Release Ahsoka is Complete (annotated tag Ahsoka, object b5bd8d3eb9d89f594f589743870fbd62b7556cb8, on the merge commit 8c3ba50eb9e271c9ce0eecc51f9e3b04dc8aeb7b), and its register is the commit 2fe32046758948dd20e17e139cc306d5f3a4cc55 of `docs/milestone-bfb0dc71.md`.
+Next session entry point: `docs/milestone-2026-11.md`, M4 (release 2026-11): its plan is accepted and its implementation is authorized (2026-12-03); the next action is Release Execution 1, once the commit that records the acceptance is on origin/master. The plan runs release 2026-11 as release Ahsoka ran (D10, decision of 2026-11-29): a release branch, the full set of Ahsoka checks with none omitted, and the issues of M1 to M3 created for the release. Release Ahsoka is Complete (annotated tag Ahsoka, object b5bd8d3eb9d89f594f589743870fbd62b7556cb8, on the merge commit 8c3ba50eb9e271c9ce0eecc51f9e3b04dc8aeb7b), and its register is the commit 2fe32046758948dd20e17e139cc306d5f3a4cc55 of `docs/milestone-bfb0dc71.md`.
 
 ## Milestone
 
@@ -284,9 +284,9 @@ Out of scope: every other row of this register, in particular release Ghost (M19
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-03, the plan as committed at dde9945bf6fd708045985c2c6e22c447b6246ccb
+Implementation Authorization: 2026-12-03, for this plan; each Release Execution step runs under the authorization named in its row
 Superseded Plan Artifacts: none
 
 1. When M1, M2 and M3 are Complete and the plan is accepted, commit the accepted plan on master, cut the branch release-2026-11, push it and start the Maven workflow on its tip with `workflow_dispatch` (Release Execution 1), and read that run. Closes with Release Verification 1, 2 and 4.
