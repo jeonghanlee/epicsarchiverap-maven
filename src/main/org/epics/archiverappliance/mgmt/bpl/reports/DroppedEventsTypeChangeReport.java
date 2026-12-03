@@ -94,7 +94,7 @@ public class DroppedEventsTypeChangeReport implements BPLAction {
 		if (limit == null) {
 			return rows;
 		}
-		// The same limit as the rows of the engines: the engine answers first, so a limit that is not an integer is refused there.
+		// The same limit as the rows of the engines. A failed engine report only leaves its rows out, so a limit that is not an integer fails here too.
 		return rows.subList(0, Math.min(Integer.parseInt(limit), rows.size()));
 	}
 }
