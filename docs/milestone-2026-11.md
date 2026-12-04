@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2026-11.md`, M20 (the pvAccess client of the engine and the search ports of the CA command threads): its plan and the revised plan of M4 (release 2026-11), which carries the fix (D12, decision of 2026-12-03), are accepted and authorized (2026-12-03); its issue is #90 (2026-12-04), the test and the fix of its steps 2 and 3 are committed on the branch release-2026-11 together with this register change, with T1 and the local run of T2 read (2026-12-04), and the next action is the rest of step 4 of its plan: push that commit and read the Maven workflow on it. M21 (the pvAccess servers of mgmt and retrieval with IPv6 disabled for pvAccess) is Backlog work for the release after 2026-11 (D13, decision of 2026-12-04), and its issue is #91 (2026-12-04). Release Execution 1 and 2 of M4 are done (2026-12-03): the branch release-2026-11 was cut from master at 6066b280 and pushed, with the Maven workflow run 47069409241 on that commit, and the issues #87, #88 and #89 are open. The pre-change checks of M4, Release Verification 1, 2 and 4 to 8, are read on the candidate that carries the fix of M20, and Release Execution 3 follows them; Release Verification 1, 2 and 4 were read on 990e43fd (2026-12-03), a candidate without the fix. The plan runs release 2026-11 as release Ahsoka ran (D10, decision of 2026-11-29): a release branch, the full set of Ahsoka checks with none omitted, and the issues of M1 to M3 created for the release. Release Ahsoka is Complete (annotated tag Ahsoka, object b5bd8d3eb9d89f594f589743870fbd62b7556cb8, on the merge commit 8c3ba50eb9e271c9ce0eecc51f9e3b04dc8aeb7b), and its register is the commit 2fe32046758948dd20e17e139cc306d5f3a4cc55 of `docs/milestone-bfb0dc71.md`.
+Next session entry point: `docs/milestone-2026-11.md`, M4 (release 2026-11), step 3 of its plan: run the pre-change checks, Release Verification 1, 2 and 4 to 8, on the candidate, the tip of the branch release-2026-11, which carries the fix of M20 (D12, decision of 2026-12-03). M20 (the pvAccess client of the engine and the search ports of the CA command threads) is Complete (2026-12-04): its test and its fix are the commit d7f3f90a on that branch, the Maven workflow passed on 5c989c25, the commit after it, and its issue #90 stays open until Release Execution 5 of M4. M21 (the pvAccess servers of mgmt and retrieval with IPv6 disabled for pvAccess) is Backlog work for the release after 2026-11 (D13, decision of 2026-12-04), and its issue is #91 (2026-12-04). Release Execution 1 and 2 of M4 are done (2026-12-03): the branch release-2026-11 was cut from master at 6066b280 and pushed, with the Maven workflow run 47069409241 on that commit, and the issues #87, #88 and #89 are open. Release Execution 3 follows the pre-change checks; Release Verification 1, 2 and 4 were read on 990e43fd (2026-12-03), a candidate without the fix, and that result does not count (D12). The plan runs release 2026-11 as release Ahsoka ran (D10, decision of 2026-11-29): a release branch, the full set of Ahsoka checks with none omitted, and the issues of M1 to M3 created for the release. Release Ahsoka is Complete (annotated tag Ahsoka, object b5bd8d3eb9d89f594f589743870fbd62b7556cb8, on the merge commit 8c3ba50eb9e271c9ce0eecc51f9e3b04dc8aeb7b), and its register is the commit 2fe32046758948dd20e17e139cc306d5f3a4cc55 of `docs/milestone-bfb0dc71.md`.
 
 ## Milestone
 
@@ -36,7 +36,7 @@ Next session entry point: `docs/milestone-2026-11.md`, M20 (the pvAccess client 
 | Appliance defects | M17 | Archive an array PV of millions of elements within the engine heap | Milestone | Not started | Yes |  | The engine builds the archived event of every numeric array type (byte, short, int, enum, float, double; Channel Access and PV Access) with no object for each element and no protobuf list, one write of the message and one counting escape, the event keeping the escaped bytes, wire-identical to the one built before, and the element count it records for each event read without parsing; a test in the default suite on an integer waveform of 5,529,600 elements whose every byte is escaped shows at most 12 allocated bytes an element, which the code before the change exceeds; the default suite passes |
 | Appliance defects | M18 | Decide the limits on the array PVs that the engine archives | Milestone | Open | No | M17 | The owner decides, with the measurements of M17, which of a maximum element count for archiving, the memory kept by buffered events and the number of large conversions alive at once is worked, and the row then gets its scope, criteria and plan |
 | Release Ghost | M19 | Release Ghost | Milestone | Not started | No | M10, M12, M7, M6, M8, M13, M11, M5, G1, M9, M14, M15, M4, D5, D8, D11 | Release Ghost is the long-term release: release 2026-11 is Complete, the rows that leave release Ahsoka or stay outside it are Complete, and the owner has set its version, branch and tests; [detail](#m19---release-ghost) |
-| Appliance defects | M20 | Keep the pvAccess client of the engine off the search ports of the CA command threads | Milestone | In progress | No | D12 | No UDP socket of a pvAccess client that the engine creates after its CA command threads has the search port of a command thread: a test in the default suite shows it and fails on the code before the change, and the default suite passes; [detail](#m20---keep-the-pvaccess-client-of-the-engine-off-the-search-ports-of-the-ca-command-threads) |
+| Appliance defects | M20 | Keep the pvAccess client of the engine off the search ports of the CA command threads | Milestone | Complete | No | D12 | No UDP socket of a pvAccess client that the engine creates after its CA command threads has the search port of a command thread: a test in the default suite shows it and fails on the code before the change, and the default suite passes; [detail](#m20---keep-the-pvaccess-client-of-the-engine-off-the-search-ports-of-the-ca-command-threads) |
 
 ### Decisions
 
@@ -1516,7 +1516,7 @@ none: this row has no issue.
 Origin: 2026-11 / M20
 Identity History: none
 GitHub Issue: #90 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/90)
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -1540,6 +1540,7 @@ Out of scope: a change in jca or in core-pva; the UDP sockets of the pvAccess cl
 
 - D12 (Decision Date 2026-12-03): this defect is fixed in release 2026-11, on the branch release-2026-11 before the version commit.
 - Decision Date 2026-12-03: the fix clears `SO_REUSEADDR` on the search socket of each CA context; reading the ports of the pvAccess client from the private fields of core-pva by reflection is not used.
+- Decision Date 2026-12-04: T2 reads the Maven workflow run on 5c989c25, the commit after d7f3f90a, and not the run on d7f3f90a. The Debian 13 job of the run on d7f3f90a failed before a test ran, when Maven Central answered HTTP 429, and the two commits differ only in `.github/maven-settings.xml` and `.github/workflows/maven.yml`.
 
 ##### Implementation Plan
 
@@ -1565,11 +1566,14 @@ Superseded Plan Artifacts: none
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
 | T1 | 2026-12-04 16:20 UTC | JDK 21.0.13.1, Linux 6.12.111; the working tree of release-2026-11 at be41f82f with the test and the fix | Pass | `./mvnw -B -ntp -Dtest=CommandThreadSearchPortReuseTest test` read Tests run 1, Failures 0, Errors 0 and BUILD SUCCESS; the same test on the code of be41f82f, 2026-12-04 08:31 UTC, failed with 71 of the 10,000 later sockets on the search ports of 63 of the 200 command threads |
-| T2 | 2026-12-04 16:20 to 16:37 UTC, the local run only | JDK 21.0.13.1, Linux 6.12.111; the same working tree | Pending | `./mvnw -B -ntp clean verify` read Tests run 1266, Failures 0, Errors 0, Skipped 0 and BUILD SUCCESS, with `CommandThreadSearchPortReuseTest` and `CommandThreadSearchPortTest` passing; the Maven workflow on the commit is not yet read |
+| T2 | 2026-12-04 16:20 to 16:37 UTC, the local run; 2026-12-04 19:30 to 19:59 UTC, the Maven workflow | JDK 21.0.13.1, Linux 6.12.111, the same working tree; GitHub Actions, the jobs JDK 21, Debian 13 and Rocky Linux 8.10 | Pass | The local `./mvnw -B -ntp clean verify` read Tests run 1266, Failures 0, Errors 0, Skipped 0 and BUILD SUCCESS, with `CommandThreadSearchPortReuseTest` and `CommandThreadSearchPortTest` passing. The Maven workflow run 47409008547 succeeded in its three jobs, each with Tests run 1266, Failures 0, Errors 0, Skipped 0 and BUILD SUCCESS; its head is 5c989c25, the commit after d7f3f90a, which changes only `.github/maven-settings.xml` and `.github/workflows/maven.yml`. The run 47385329184 on d7f3f90a itself (2026-12-04 17:17 to 17:39 UTC) passed the same 1266 tests in the jobs JDK 21 and Rocky Linux 8.10 and failed in the job Debian 13 before a test ran, when Maven Central answered HTTP 429 for a dependency POM (#86); T2 reads the run on 5c989c25 (decision of 2026-12-04) |
 
 ##### Closure Evidence
 
-- none
+- Commit on the branch release-2026-11: d7f3f90a, which carries `src/main/org/epics/archiverappliance/engine/pv/JCACommandThread.java` and `src/test/org/epics/archiverappliance/engine/pv/CommandThreadSearchPortReuseTest.java`.
+- Landing: observed 2026-12-04 21:10 UTC, after `git fetch`: origin/release-2026-11 is 5c989c25, `git branch -r --contains d7f3f90a` prints origin/release-2026-11, and `git diff --stat d7f3f90a origin/release-2026-11 -- src` prints nothing.
+- Results: T1 and T2 (Verification Results).
+- Issue: #90 stays open until the release closes it (D12): the version commit of M4 carries the trailer `Closes #90` (Release Execution 3), and Release Execution 5 of M4 closes it with the issues of M1 to M3.
 
 ##### GitHub Projection
 
@@ -1579,7 +1583,7 @@ GitHub Milestone: none
 Observed State: OPEN (2026-12-04)
 Observed Labels: bug
 Observed Milestone: none
-Last Compared: 2026-12-04 04:17 UTC; `gh issue view 90` read #90 OPEN after its creation under Issue authority, with the label bug, the assignee jeonghanlee and no milestone, updated 2026-12-04T04:17:09Z
+Last Compared: 2026-12-04 21:02 UTC; `gh issue view 90` read #90 OPEN with the same title, the label bug, the assignee jeonghanlee, no milestone and one comment, updated 2026-12-04T20:39:05Z, after its body was replaced and the comment was added under Issue authority; the body names d7f3f90a and the measurement of T1, and the comment states how the defect arises and under which conditions no port-0 socket of the engine shares its port
 
 ## Backlog
 
