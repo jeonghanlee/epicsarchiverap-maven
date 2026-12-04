@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2026-11.md`, M4 (release 2026-11): its plan is accepted and its implementation is authorized (2026-12-03); Release Execution 1 and 2 are done (2026-12-03): the branch release-2026-11 was cut from master at 6066b280 and pushed, with the Maven workflow run 47069409241 on that commit, and the issues #87, #88 and #89 are open. The next action is the pre-change checks, Release Verification 1, 2 and 4 to 8, and then Release Execution 3. The plan runs release 2026-11 as release Ahsoka ran (D10, decision of 2026-11-29): a release branch, the full set of Ahsoka checks with none omitted, and the issues of M1 to M3 created for the release. Release Ahsoka is Complete (annotated tag Ahsoka, object b5bd8d3eb9d89f594f589743870fbd62b7556cb8, on the merge commit 8c3ba50eb9e271c9ce0eecc51f9e3b04dc8aeb7b), and its register is the commit 2fe32046758948dd20e17e139cc306d5f3a4cc55 of `docs/milestone-bfb0dc71.md`.
+Next session entry point: `docs/milestone-2026-11.md`, M20 (the pvAccess client of the engine and the search ports of the CA command threads): its plan and the revised plan of M4 (release 2026-11), which carries the fix (D12, decision of 2026-12-03), are accepted and authorized (2026-12-03), and the next action is step 1 of its plan: create its issue after the register change that adds it is pushed. Release Execution 1 and 2 of M4 are done (2026-12-03): the branch release-2026-11 was cut from master at 6066b280 and pushed, with the Maven workflow run 47069409241 on that commit, and the issues #87, #88 and #89 are open. The pre-change checks of M4, Release Verification 1, 2 and 4 to 8, are read on the candidate that carries the fix of M20, and Release Execution 3 follows them; Release Verification 1, 2 and 4 were read on 990e43fd (2026-12-03), a candidate without the fix. The plan runs release 2026-11 as release Ahsoka ran (D10, decision of 2026-11-29): a release branch, the full set of Ahsoka checks with none omitted, and the issues of M1 to M3 created for the release. Release Ahsoka is Complete (annotated tag Ahsoka, object b5bd8d3eb9d89f594f589743870fbd62b7556cb8, on the merge commit 8c3ba50eb9e271c9ce0eecc51f9e3b04dc8aeb7b), and its register is the commit 2fe32046758948dd20e17e139cc306d5f3a4cc55 of `docs/milestone-bfb0dc71.md`.
 
 ## Milestone
 
@@ -19,7 +19,7 @@ Next session entry point: `docs/milestone-2026-11.md`, M4 (release 2026-11): its
 | Interface analyzer | M1 | Fix the coherence defects of the Analyzer and viewer pages found by the review of release Ahsoka | Milestone | Complete | No | | The eighteen commits of its Closure Evidence change the Analyzer and viewer code and texts, and its interface and routine checks and the full Maven build pass on the final tree; [detail](#m1---fix-the-coherence-defects-of-the-analyzer-and-viewer-pages-found-by-the-review-of-release-ahsoka) |
 | Appliance defects | M2 | Read the limit of the type change report as the engine reports do | Milestone | Complete | No | | The rows of the report apply the limit as the engines do and the test states the result for a text that is not an integer, in the full Maven build on the final tree; [detail](#m2---read-the-limit-of-the-type-change-report-as-the-engine-reports-do) |
 | Scripts and checks | M3 | Correct the checks, the test fixtures, the manual and the closed doors found by the review of release Ahsoka | Milestone | Complete | No | | The fourteen commits of its Closure Evidence change no file of `src/main`, and the interface and routine checks and the full Maven build pass on the final tree; [detail](#m3---correct-the-checks-the-test-fixtures-the-manual-and-the-closed-doors-found-by-the-review-of-release-ahsoka) |
-| Release 2026-11 | M4 | Release 2026-11 | Milestone | In progress | No | M1, M2, M3, D9, D10 | Every Release Verification row reads Pass, and the annotated tag 2026-11 is on the merge commit on origin/master; [detail](#m4---release-2026-11) |
+| Release 2026-11 | M4 | Release 2026-11 | Milestone | In progress | No | M1, M2, M3, M20, D9, D10, D12 | Every Release Verification row reads Pass, and the annotated tag 2026-11 is on the merge commit on origin/master; [detail](#m4---release-2026-11) |
 | Configuration | M5 | Study dynamic configuration reload and immediate API application | Milestone | Not started | Yes |  | A recommendation, supported by code references and by measurement on the real configuration and acquisition paths, classifies each configuration setting as dynamically applicable, requiring Channel Access context recreation or requiring a restart, compares 60-second polling with explicit API application, and states its unsupported cases and the behavior that remains unverified; issue #68; [detail](#m5---study-dynamic-configuration-reload-and-immediate-api-application) |
 | Scripts and checks | M6 | Mail delivery for the alert checks | Milestone | Not started | Yes |  | emailHandler.py's mail delivery is available to the on-demand alert checks of M37 (previous document, commit bfb0dc71) with a defined configuration, timeout and failure contract and is verified against a real SMTP endpoint; [detail](#m6---mail-delivery-for-the-alert-checks) |
 | Scripts and checks | M7 | Modernize the retained state-changing sample scripts | Milestone | Not started | Yes |  | Each of the seven retained scripts that change appliance state has a defined input, response, timeout and failure contract, keeps its recorded procedure, and passes real-entry-point verification against the appliance; the scripting page documents each; [detail](#m7---modernize-the-retained-state-changing-sample-scripts) |
@@ -36,6 +36,7 @@ Next session entry point: `docs/milestone-2026-11.md`, M4 (release 2026-11): its
 | Appliance defects | M17 | Archive an array PV of millions of elements within the engine heap | Milestone | Not started | Yes |  | The engine builds the archived event of every numeric array type (byte, short, int, enum, float, double; Channel Access and PV Access) with no object for each element and no protobuf list, one write of the message and one counting escape, the event keeping the escaped bytes, wire-identical to the one built before, and the element count it records for each event read without parsing; a test in the default suite on an integer waveform of 5,529,600 elements whose every byte is escaped shows at most 12 allocated bytes an element, which the code before the change exceeds; the default suite passes |
 | Appliance defects | M18 | Decide the limits on the array PVs that the engine archives | Milestone | Open | No | M17 | The owner decides, with the measurements of M17, which of a maximum element count for archiving, the memory kept by buffered events and the number of large conversions alive at once is worked, and the row then gets its scope, criteria and plan |
 | Release Ghost | M19 | Release Ghost | Milestone | Not started | No | M10, M12, M7, M6, M8, M13, M11, M5, G1, M9, M14, M15, M4, D5, D8, D11 | Release Ghost is the long-term release: release 2026-11 is Complete, the rows that leave release Ahsoka or stay outside it are Complete, and the owner has set its version, branch and tests; [detail](#m19---release-ghost) |
+| Appliance defects | M20 | Keep the pvAccess client of the engine off the search ports of the CA command threads | Milestone | Not started | Yes | D12 | No UDP socket of a pvAccess client that the engine creates after its CA command threads has the search port of a command thread: a test in the default suite shows it and fails on the code before the change, and the default suite passes; [detail](#m20---keep-the-pvaccess-client-of-the-engine-off-the-search-ports-of-the-ca-command-threads) |
 
 ### Decisions
 
@@ -52,6 +53,7 @@ Next session entry point: `docs/milestone-2026-11.md`, M4 (release 2026-11): its
 | D9 | Release names have two forms: a named release (Ahsoka, Ghost) is a major line of work, and a dated release (the year and the month, such as 2026-10 and 2026-11) is a production release made of the fixes that follow it. The tag of a release is named after the release. | 2026-11-28 |
 | D10 | Release 2026-11 is the production release of the fixes made on master after the tag Ahsoka (M1, M2 and M3), made as release Ahsoka was made: a release branch cut from master, the version commit on it, a merge commit on master, and the annotated tag on the merge commit. Its verification is the full set of checks that release Ahsoka ran, none omitted; the issues of M1 to M3 are created for the release so that the check of the closed issues applies. | 2026-11-29 |
 | D11 | This document is a reset of the previous document (commit 2fe32046758948dd20e17e139cc306d5f3a4cc55): the rows that were Complete leave it, the unfinished rows carry new IDs, and release Ghost (M19) is the next line, which resets this document again when release 2026-11 is Complete. The pin "previous document, commit 2fe32046" names `docs/milestone-bfb0dc71.md` at that commit, and the older pin "previous document, commit bfb0dc71" names `docs/milestone-daff1b7.md` at commit bfb0dc71f6c3e3eca3846e4cc1f3183d19b6e5c1, the register that `docs/milestone-bfb0dc71.md` reset; the IDs next to a pin are the IDs of the document it names. | 2026-11-28 |
+| D12 | Release 2026-11 also carries the fix of the engine defect of M20, which a pre-change check of the release met: the fix is committed on the branch release-2026-11 before the version commit, the candidate is the tip of the branch that carries it, and the pre-change checks of the release are read on that candidate; a result read on an earlier candidate does not count. The issue of M20 is closed with those of M1 to M3. | 2026-12-03 |
 
 ### Milestone Details
 
@@ -269,13 +271,14 @@ Status: In progress
 
 ##### Summary
 
-Release 2026-11 is the production release of the fixes made on master after the tag Ahsoka: the rows M1, M2 and M3 (D10). It follows release Ahsoka, whose tag is on the merge commit 8c3ba50eb9e271c9ce0eecc51f9e3b04dc8aeb7b, and it is a dated release (D9) that takes the course of release Ahsoka (D10): the branch release-2026-11 is cut from master, the checks run on it, the version commit is made on it, it is merged into master with a merge commit, the annotated tag 2026-11 is created on the merge commit, and the branch is deleted after the tag. The release row owns the release-wide re-runs, the version change, the release actions and the final checks; the work of M1 to M3 is verified in their own details. Every file of the WARs that changed since the tag Ahsoka is in `src/main`: 25 static files of the Analyzer and the viewer and `DroppedEventsTypeChangeReport.java`; `pom.xml` did not change. The verification is the full set of checks of release Ahsoka (D10), none omitted: its seventeen Release Verification rows are rows 1 to 15, 17 and 18 below, in the order of this plan, so the numbers differ from those of that release. Row 12 reads the Maven run of its check of that release and not the Pages run, which the merge of this release does not start (decision of 2026-12-02); row 16 compares the published manual with the tag, in place of the inspection of the published manual in that check. The check of the closed issues (row 17) applies to the issues that Release Execution 2 creates for M1 to M3, since the rows have none.
+Release 2026-11 is the production release of the fixes made on master after the tag Ahsoka: the rows M1, M2 and M3 (D10). It also carries the fix of the engine defect of M20, made on the release branch (D12). It follows release Ahsoka, whose tag is on the merge commit 8c3ba50eb9e271c9ce0eecc51f9e3b04dc8aeb7b, and it is a dated release (D9) that takes the course of release Ahsoka (D10): the branch release-2026-11 is cut from master, the checks run on it, the version commit is made on it, it is merged into master with a merge commit, the annotated tag 2026-11 is created on the merge commit, and the branch is deleted after the tag. The release row owns the release-wide re-runs, the version change, the release actions and the final checks; the work of M1 to M3 and of M20 is verified in their own details. Every file of the WARs that changed since the tag Ahsoka is in `src/main`: 25 static files of the Analyzer and the viewer, `DroppedEventsTypeChangeReport.java`, and the engine classes that M20 changes; `pom.xml` did not change. The verification is the full set of checks of release Ahsoka (D10), none omitted: its seventeen Release Verification rows are rows 1 to 15, 17 and 18 below, in the order of this plan, so the numbers differ from those of that release. Row 12 reads the Maven run of its check of that release and not the Pages run, which the merge of this release does not start (decision of 2026-12-02); row 16 compares the published manual with the tag, in place of the inspection of the published manual in that check. The check of the closed issues (row 17) applies to the issues that Release Execution 2 creates for M1 to M3, since the rows have none, and to the issue of M20.
 
 ##### Scope
 
 - M1, M2 and M3 are Complete before this row starts its checks.
+- M20 is Complete before the pre-change checks are read on the candidate that carries its fix (D12).
 - The branch release-2026-11 is cut from master after the accepted plan is committed on master. The project version in `pom.xml` is set to 2026-11 in a version commit on that branch, the branch is merged into master with a merge commit, and the annotated tag 2026-11 is created on the merge commit after the checks that precede it read Pass; the branch is deleted after the tag.
-- One GitHub issue is created for each of M1, M2 and M3, and the three are closed before the merge.
+- One GitHub issue is created for each of M1, M2 and M3, M20 has its own, and the four are closed before the merge.
 - The Integrated Verification and the standing checks of release Ahsoka run on WARs built from the candidate, the tip of the branch, before the version commit and before the merge.
 - The documented install-from-bundle path runs on Debian 13 and on Rocky Linux 8.10 with the bundle built from the tag 2026-11.
 - A 24-hour run of the form of the run that accepted release 2026-10 runs on the appliance that the installer of the environment repository builds from the version commit, before the merge.
@@ -284,16 +287,17 @@ Out of scope: every other row of this register, in particular release Ghost (M19
 
 ##### Completion Criteria
 
-- M1, M2 and M3 are Complete.
+- M1, M2, M3 and M20 are Complete.
 - Every Release Verification row below reads Pass with reachable evidence.
 - The tag 2026-11 is an annotated tag on the merge commit of the branch release-2026-11, that commit is on origin/master, the Maven workflow succeeded on the version commit, on the merge commit and on the tag, and the branch is deleted.
-- The issues of M1, M2 and M3 are closed.
+- The issues of M1, M2, M3 and M20 are closed.
 - The documented install from the bundle of the tag works on Debian 13 and on Rocky Linux 8.10.
 
 ##### Dependencies And Decisions
 
 - D9 (Decision Date 2026-11-28): the form of a release name and of its tag.
 - D10 (Decision Date 2026-11-29): the scope of this release and its verification, the full set of checks of release Ahsoka with none omitted.
+- D12 (Decision Date 2026-12-03): the fix of M20 is part of this release, and the pre-change checks are read on the candidate that carries it; a result read on an earlier candidate does not count.
 - Release Ahsoka (previous document, commit 2fe32046): the checks that this plan takes as its baseline are the Integrated Verification and Release Verification rows of its M21 (previous document, commit 2fe32046); their methods are cited by row.
 - Decision Date 2026-12-03: Release Verification 4 reads the Maven run on the candidate and not the run that Release Execution 1 started. A commit on the branch after its cut changes files under `src`, so the run on the commit of the cut is not a run on the tree that Release Verification 5 to 8 build.
 - Decision Date 2026-12-02: Release Verification 12 reads the Maven run on the merge commit and no Pages run. The Pages workflow starts on a push to master that changes `docs/book/src`, `docs/book/book.toml`, `scripts/check-book-links.pl` or `.github/workflows/pages.yml`; the fixes of M1 to M3 are on master already, so the merge brings none of these files to master and starts no Pages run. The check of release Ahsoka that this row repeats also read a Pages run; that part has nothing to read in this release, and the published manual is compared with the tag in Release Verification 16.
@@ -304,15 +308,15 @@ Out of scope: every other row of this register, in particular release Ghost (M19
 ##### Implementation Plan
 
 Plan Status: accepted
-Plan Acceptance: 2026-12-03, the plan as committed at dde9945bf6fd708045985c2c6e22c447b6246ccb with the revision of Release Verification 4 (Decision Date 2026-12-03 in Dependencies And Decisions)
-Implementation Authorization: 2026-12-03, for this plan with that revision; each Release Execution step runs under the authorization named in its row
-Superseded Plan Artifacts: none
+Plan Acceptance: 2026-12-03, this plan with the fix of M20 (D12)
+Implementation Authorization: 2026-12-03, for this plan; each Release Execution step runs under the authorization named in its row
+Superseded Plan Artifacts: the plan accepted and authorized on 2026-12-03, as committed at 990e43fd5642c83e082a7753bb460c7de1de0876
 
-1. When M1, M2 and M3 are Complete and the plan is accepted, commit the accepted plan on master, cut the branch release-2026-11, push it and start the Maven workflow on its tip with `workflow_dispatch` (Release Execution 1). Closes with Release Verification 1 and 2.
+1. When M1, M2 and M3 are Complete and the plan is accepted, commit the accepted plan on master, cut the branch release-2026-11, push it and start the Maven workflow on its tip with `workflow_dispatch` (Release Execution 1).
 2. Create the issues of M1, M2 and M3 and record their numbers in this register (Release Execution 2).
-3. Read the Maven workflow run on the candidate, the tip of the branch, and run the pre-change checks on it: the browser contracts of the Analyzer, the metadata integration test, the limits and type change check, and the operator network tests. Closes with Release Verification 4, 5, 6, 7 and 8.
-4. Run the pre-check, change the version, run the post-check, commit the version commit on the branch with the trailers that close the three issues (Release Execution 3), push the branch (Release Execution 4) and read the Maven workflow run on the version commit; build the bundle from that commit and run the 24-hour run on the appliance that the installer builds from it. Closes with Release Verification 3, 9, 10 and 11.
-5. Close the three issues (Release Execution 5). After Release Verification 1 to 11 read Pass, merge the branch into master, push master (Release Execution 6 and 7), and read the Maven run on the merge commit. Closes with Release Verification 12.
+3. When M20 is Complete, read the Maven workflow run on the candidate, the tip of the branch that carries the fix of M20, and run the pre-change checks on it: the Status lines of M1, M2, M3 and M20, the release line of `README.md`, the browser contracts of the Analyzer, the metadata integration test, the limits and type change check, and the operator network tests. Closes with Release Verification 1, 2, 4, 5, 6, 7 and 8.
+4. Run the pre-check, change the version, run the post-check, commit the version commit on the branch with the trailers that close the four issues (Release Execution 3), push the branch (Release Execution 4) and read the Maven workflow run on the version commit; build the bundle from that commit and run the 24-hour run on the appliance that the installer builds from it. Closes with Release Verification 3, 9, 10 and 11.
+5. Close the four issues (Release Execution 5). After Release Verification 1 to 11 read Pass, merge the branch into master, push master (Release Execution 6 and 7), and read the Maven run on the merge commit. Closes with Release Verification 12.
 6. After Release Verification 12 reads Pass, create and push the annotated tag 2026-11 on the merge commit (Release Execution 8 and 9) and read the Maven workflow run that the tag push starts. Closes with Release Verification 13.
 7. Install from the bundle of the tag on the two supported distributions, compare the published manual with the tag, read the states of the issues, delete the branch (Release Execution 10) and record the results in this register (Release Execution 11). Closes with Release Verification 14 to 18.
 
@@ -323,6 +327,7 @@ Superseded Plan Artifacts: none
 | M1 / T1 | M1 changes the Analyzer and viewer code after the browser contracts of release Ahsoka ran | the static content that the retrieval WAR serves to the contracts | Release Verification 5 | the browser contracts and drivers of release Ahsoka (Release Verification 16 of its M21, previous document, commit 2fe32046), as listed in Release Verification 5 below, pass on WARs built from the candidate | Pending |
 | M2 / T1 | M2 changes the management report that the type change check reads | the management WAR, `DroppedEventsTypeChangeReport` | Release Verification 10 | the Maven workflow on the version commit succeeds, which runs `DroppedEventsTypeChangeReportRowsTest` | Pending |
 | M3 / T2 | M3 changes tests, fixtures and checks that the version commit runs | the suite of the Maven workflow | Release Verification 10 | the three jobs of the Maven workflow on the version commit succeed | Pending |
+| M20 / T1 | M20 changes how the engine holds the search ports of its CA command threads | the engine WAR, `EngineContext` and `JCACommandThread` | Release Verification 10 | the Maven workflow on the version commit succeeds, which runs `CommandThreadSearchPortReuseTest` | Pending |
 
 ##### Production Environment Tests
 
@@ -346,9 +351,9 @@ The owner's push trigger covers the outgoing commits named in the step; the exec
 | --- | --- | --- | --- | --- |
 | 1 | After M1, M2 and M3 read Complete and the plan is accepted and committed on master, run `git fetch` and require `git rev-parse master origin/master` to print one ID twice, cut the branch with `git switch -c release-2026-11`, push it with the initial-upstream push, record the tip with `git rev-parse HEAD`, and start the Maven workflow on it with `gh workflow run maven.yml --ref release-2026-11`, since the push of a tip that changed only the register would start no run | branch creation user-run; push delegation and dispatch delegation | origin/release-2026-11 equals the tip, which equals master, and the workflow run has the event workflow_dispatch and that tip as its head | Done: after `git fetch`, `git rev-parse release-2026-11 origin/release-2026-11 master origin/master` printed 6066b2807e49a5f362c4c9eed7303ee6d5fa3ce6 four times (observed 2026-12-03 09:27 UTC), and that is the recorded tip; the owner started the workflow with `gh workflow run maven.yml --ref release-2026-11`: run 47069409241, event workflow_dispatch, head commit 6066b2807e49a5f362c4c9eed7303ee6d5fa3ce6, created 2026-12-03T08:45:22Z |
 | 2 | Create one issue for each of M1, M2 and M3 with a body that states the problem and lists what closes it as boxes, and record the three numbers in the GitHub Issue field and the GitHub Projection of the three details | issue delegation; the register edit follows the commit procedure | three issues exist, each with the label of its kind, the assignee jeonghanlee and no milestone, and the register names them | Done: `gh issue view` read #87 (M1), #88 (M2) and #89 (M3) OPEN, each with the label bug, the assignee jeonghanlee and no milestone (observed 2026-12-03 09:24 UTC), and the GitHub Issue field and the GitHub Projection of the three details name them |
-| 3 | After Release Verification 1, 2 and 4 to 8 read Pass, run the pre-check (Release Verification 3), edit the version line of `pom.xml` (`  <version>Ahsoka</version>` to `  <version>2026-11</version>`), run the post-check (Release Verification 9), commit it on the branch with the trailers `Closes #<M1 issue>`, `Closes #<M2 issue>` and `Closes #<M3 issue>`, and record the commit with `git rev-parse HEAD` | commit delegation | `git show --stat` lists only `pom.xml` with one line changed, and the commit ID is recorded | pending |
+| 3 | After Release Verification 1, 2 and 4 to 8 read Pass, run the pre-check (Release Verification 3), edit the version line of `pom.xml` (`  <version>Ahsoka</version>` to `  <version>2026-11</version>`), run the post-check (Release Verification 9), commit it on the branch with the trailers `Closes #<M1 issue>`, `Closes #<M2 issue>`, `Closes #<M3 issue>` and `Closes #<M20 issue>`, and record the commit with `git rev-parse HEAD` | commit delegation | `git show --stat` lists only `pom.xml` with one line changed, and the commit ID is recorded | pending |
 | 4 | Push the branch release-2026-11 | push delegation | the Maven workflow runs on the version commit recorded at step 3 | pending |
-| 5 | After Release Verification 10 and 11 read Pass, edit the body of each of the three issues so that its boxes match what shipped and close it with `gh issue close <number> --reason completed` | issue delegation | the three issues read CLOSED; the trailers of the version commit then have no effect | pending |
+| 5 | After Release Verification 10 and 11 read Pass, edit the body of each of the four issues so that its boxes match what shipped and close it with `gh issue close <number> --reason completed` | issue delegation | the four issues read CLOSED; the trailers of the version commit then have no effect | pending |
 | 6 | After Release Verification 1 to 11 read Pass, run `git fetch`, check that no file that can go into the WARs changed after the version commit that Release Verification 11 tested (`git diff --name-only <version-commit> release-2026-11 -- . ':(exclude)docs' ':(exclude).github' ':(exclude)README.md' ':(exclude)TESTING.md'` prints nothing; when it prints a path, stop, since the 24-hour run does not cover that change, and the owner decides), check out master (`git rev-list --count release-2026-11..master` prints 0 and `git rev-parse master origin/master` prints one ID twice), merge with `git merge --no-ff release-2026-11 -m "Merge release-2026-11: Release 2026-11"` and record the merge commit with `git rev-parse HEAD` | user-run | the merge commit has two parents, the tip of the branch and the previous tip of master, and its ID is recorded | pending |
 | 7 | Push master | push delegation | origin/master equals the merge commit and the Maven workflow runs on it; the Pages workflow does not run, since the merge changes no file that starts it | pending |
 | 8 | After Release Verification 12 reads Pass, create the annotated tag 2026-11 on the merge commit with the message `Release 2026-11` | tag create delegation | the tag object peels to the merge commit | pending |
@@ -360,8 +365,8 @@ The owner's push trigger covers the outgoing commits named in the step; the exec
 
 | Label | Layer | Timing | Method | Environment | Expected Result | Evidence Target |
 | --- | --- | --- | --- | --- | --- | --- |
-| Release Verification 1 | Status | pre-change | read the Status line of the details of M1, M2 and M3 in this register | this register | all three read Complete | the three Status lines |
-| Release Verification 2 | Documentation | pre-change | `grep -n "annotated tag" README.md` on the tip recorded at Release Execution 1 | the working tree | the line names the tag as the name of the release and not as a form `YYYY-MM` | the command output |
+| Release Verification 1 | Status | pre-change | read the Status line of the details of M1, M2, M3 and M20 in this register | this register | all four read Complete | the four Status lines |
+| Release Verification 2 | Documentation | pre-change | `grep -n "annotated tag" README.md` on the candidate | the working tree | the line names the tag as the name of the release and not as a form `YYYY-MM` | the command output |
 | Release Verification 3 | Version | pre-change | the pre-check of Version Changes | the working tree | the version line reads Ahsoka | the command output |
 | Release Verification 4 | Suite | pre-change | the newest Maven workflow run on the branch release-2026-11 (`gh run list --workflow maven.yml --branch release-2026-11 --json databaseId,headSha,conclusion,createdAt,url`) whose head commit has the build inputs of the candidate: `git diff --name-only <head commit> <candidate>` prints nothing, or only `README.md`, `docs/milestone-*.md` and `docs/CLOSED_DOORS.md`, the paths that `.github/workflows/maven.yml` ignores | GitHub Actions: Ubuntu 24.04, Debian 13, Rocky Linux 8.10 | the three jobs succeed | the run URL, its head commit, the candidate and the output of that `git diff` |
 | Release Verification 5 | Integration | pre-change | the run that Release Verification 16 of release Ahsoka made, on WARs built from the candidate tree, with one appliance at a time: the 14 runs of the log of release Ahsoka, `scripts/ui-contracts/regress/run-regress.sh`, which this release writes anew and tracks (decision of 2026-11-29: the script of release Ahsoka depended on files under `work/`, which git does not track, and they no longer exist), in this order: `step3-contract`, `step4-contract` and `step5-contract` (the contracts of steps 3 to 5 of M5), `m3step3`, `m3step3t`, `m3step4`, `m3step5`, `m3step6`, `m4step3`, `m4step4`, `m4step5`, `m4step6`, `m4step7` and `m2t3` (the drivers of M3, M4 and M2 of the previous document, commit 2fe32046), then the contract of step 6 of M5 of that document (`m5step6`) and the browser contract of step 5 of M42 of that document (`m42step5`). The 14 runs include the step 4 driver of M4 of that document, which ends with `checks 40, failed 5` and exit 1; the decision of 2026-11-18 in that document judges the run without it, because the contract of M42 replaced the five checks that failed: "the exponential model refuses the pairs with values at or below zero, naming their number", "the weighted Gaussian fit of the histogram equals SciPy curve_fit with Poisson weights from the same start values", "a model fitted in a transformed variable says that the Poisson weights do not apply to it", "a fixed offset keeps its value, has no error, and the other parameters equal SciPy's constrained fit" and "a bounded width stops at its bound ... and the table says at its bound". Precondition: the runner, the drivers, the oracles and the soft IOC scripts of the 16 runs are tracked under `scripts/ui-contracts/`; `scripts/ui-contracts/regress/README.md` names each run with its expected result lines and says which drivers are restored copies of the files of release Ahsoka whose card checks follow the current page; the contracts of steps 3 to 5 of M5 are written anew from the check names and recorded values of that release (`scripts/ui-contracts/waveform/`) | JDK 21, Tomcat 9.0.122, soft IOC, headless browser, the launcher `scripts/ui-appliance.sh` | every check of the contracts and drivers of that run passes, except the five checks named above that fail in the step 4 driver of M4 (`checks 40, failed 5`), as in the result of Release Verification 16 of release Ahsoka (step 6 declared 21, ran 22, failed 0; each VERDICT Passed; no page error); `m3step3` ends with `checks 47`, because its two checks of a Waveform tab that was not yet available are removed | the summary lines of the contracts and the run folders |
@@ -376,7 +381,7 @@ The owner's push trigger covers the outgoing commits named in the step; the exec
 | Release Verification 14 | Production | post-release | the production test of the Debian 13 row | Debian 13 | the expected result of that row | the record named there |
 | Release Verification 15 | Production | post-release | the production test of the Rocky Linux 8.10 row | Rocky Linux 8.10 | the expected result of that row | the record named there |
 | Release Verification 16 | Published documentation | post-release | read the published manual at https://jeonghanlee.github.io/epicsarchiverap-maven/ and compare the pages that changed since the tag Ahsoka (`git diff --name-only 8c3ba50e 2026-11 -- docs/book/src`) with `git show 2026-11:<file>` | GitHub Pages | the published pages hold the text of the tag 2026-11 | the page URLs, the file list and the observed time |
-| Release Verification 17 | Tracker | post-release | `gh issue view <number> --json state` of the three issues created at Release Execution 2 | GitHub | every one of the three issues is closed | the observed states |
+| Release Verification 17 | Tracker | post-release | `gh issue view <number> --json state` of the three issues created at Release Execution 2 and of the issue of M20 | GitHub | every one of the four issues is closed | the observed states |
 | Release Verification 18 | Branch | post-release | `git branch --list release-2026-11` and `git ls-remote --heads origin release-2026-11` after Release Execution 10 | the repository and origin | both print nothing | the command output |
 
 ##### Release Verification Results
@@ -1504,6 +1509,76 @@ Superseded Plan Artifacts: none
 ##### GitHub Projection
 
 none: this row has no issue.
+
+#### M20 - Keep the pvAccess client of the engine off the search ports of the CA command threads
+
+Origin: 2026-11 / M20
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+The engine gives each CA command thread its own CA context. CAJ (jca 2.4.12) binds the search socket of a context to port 0 with `SO_REUSEADDR` set, and the pvAccess client of the engine (core-pva 5.0.5, `Network.createUDP`) binds its UDP sockets the same way. The Linux kernel can give two such sockets one port, and a unicast search reply to that port then reaches only one of them. `EngineContext.createCommandThreads` recreates a CA context whose search port another CA context shares (commit 7adc7d5a7a6a9097dc6fda3be1a0d4948f7a952f), but the engine creates the pvAccess client after the command threads and compares its sockets with none of them. When a socket of the pvAccess client has the search port of a command thread, the search replies for the PVs of that thread reach the pvAccess client, which discards them, and those PVs never connect. Observed on 2026-12-03 in one of the sixteen runs of the browser contracts on WARs built from 990e43fd5642c83e082a7753bb460c7de1de0876: the receiver thread of the pvAccess client on port 59190 logged 13 warnings `Received UDP packet with invalid magic startbyte from /127.0.0.1:5064` within seven minutes, the one PV of the ten of that run that is assigned to command thread 5 was not archived within 900 s, and the engine logged no `shares search port` line. The search port of a command thread is not logged; that it was 59190 follows from the CA replies that arrived there. Every engine start creates the pvAccess client, so every start can meet the defect: with ten command threads the chance is estimated at about 0.1 % a start, from ten search ports, the few sockets that the client binds to port 0 and 28232 ephemeral ports, and is not measured.
+
+##### Scope
+
+- `JCACommandThread` and `EngineContext`: no UDP socket of a pvAccess client that the engine creates after its CA command threads has the search port of a command thread.
+- A test in the default suite, beside `CommandThreadSearchPortTest`, reproduces the shared port on the code before the change.
+- The guard of `EngineContext.createCommandThreads` that keeps the CA contexts off the search ports of each other stays as it is.
+
+Out of scope: a change in jca or in core-pva; the UDP sockets of the pvAccess client among themselves; a socket of another process that holds a port with `SO_REUSEADDR` before a CA context binds it; the port assignment of operating systems other than Linux.
+
+##### Completion Criteria
+
+- A test in the default suite, on the real `EngineContext.createCommandThreads` and the real socket code of core-pva 5.0.5, shows that no UDP socket of a pvAccess client created after the command threads has the search port of a command thread; the same test fails on the code before the change.
+- `CommandThreadSearchPortTest` passes.
+- The default suite passes.
+
+##### Dependencies And Decisions
+
+- D12 (Decision Date 2026-12-03): this defect is fixed in release 2026-11, on the branch release-2026-11 before the version commit.
+- Decision Date 2026-12-03: the fix clears `SO_REUSEADDR` on the search socket of each CA context; reading the ports of the pvAccess client from the private fields of core-pva by reflection is not used.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: 2026-12-03, this plan
+Implementation Authorization: 2026-12-03, for this plan; the issue, the commits and the pushes run under the authorization that each needs
+Superseded Plan Artifacts: none
+
+1. After the register change that adds this row is committed and pushed on the branch release-2026-11, create the issue of M20 under issue delegation, with the label bug, the assignee jeonghanlee and no milestone, and record its number in the GitHub Issue field and the GitHub Projection of this detail; Release Execution 3 and Release Verification 17 of M4 name it.
+2. Reproduce the shared port in `CommandThreadSearchPortReuseTest`, beside `CommandThreadSearchPortTest` in `src/test/org/epics/archiverappliance/engine/pv`: create 200 command threads with `EngineContext.createCommandThreads`, bind 2000 UDP sockets to the wildcard address of their family and port 0 with `org.epics.pva.common.Network.createUDP`, the function with which the pvAccess client binds its own, half of each address family, and require that none has the search port of a command thread. On the code before the change about 14 of the 2000 are expected to have one, so the test fails. The start of an appliance does not serve as the reproduction, since about one start in a thousand meets the defect. Closes with T1.
+3. In `JCACommandThread.initializeContextAndGetSearchPort`, once the CA context is initialized, clear `SO_REUSEADDR` on the bound search socket of the context, so that the kernel gives that port to no socket that binds port 0 afterwards; no class of core-pva is read. Observed on Linux 6.12.111 with JDK 21, outside the engine, on sockets opened as the two libraries open theirs: of 2000 later sockets, 0 got a port of 200 such sockets in each of three rounds, and 12 to 15 did while the option stayed set. Closes with T1.
+4. Run the default suite, commit the test and the fix on the branch release-2026-11, and read the Maven workflow on that commit. Closes with T2.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Unit, sockets | `./mvnw -B -ntp -Dtest=CommandThreadSearchPortReuseTest test`: the real `EngineContext.createCommandThreads` and the real `Network.createUDP` of core-pva 5.0.5 | JDK 21, Linux | no later socket has the search port of a command thread; fails on the code before the change |
+| T2 | Suite | `./mvnw -B -ntp clean verify`; the Maven workflow on the commit | JDK 21; GitHub Actions | Pass |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | JDK 21, Linux | Pending | none |
+| T2 | Not run | JDK 21; GitHub Actions | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: The pvAccess client of the engine can take the search port of a CA command thread
+Labels: bug
+GitHub Milestone: none
+Observed State: none
+Observed Labels: none
+Observed Milestone: none
+Last Compared: never
 
 ## Backlog
 
