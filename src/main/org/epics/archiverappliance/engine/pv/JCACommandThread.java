@@ -19,6 +19,9 @@ import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.config.exception.ConfigException;
 import org.epics.archiverappliance.engine.model.ContextErrorHandler;
 
+import java.io.IOException;
+import java.net.StandardSocketOptions;
+import java.nio.channels.DatagramChannel;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -129,13 +132,21 @@ public class JCACommandThread extends Thread {
 
     /**
      * Initializes this thread's CA context if the constructor has not already done so and returns the
-     * local UDP port of the context's search socket.
+     * local UDP port of the context's search socket. The search socket is bound to an ephemeral port with
+     * SO_REUSEADDR set; the option is cleared once the socket is bound, so that the kernel gives the port
+     * to no socket that binds port 0 afterwards, such as the UDP sockets of the pvAccess client.
      */
     public int initializeContextAndGetSearchPort() throws CAException {
         if (!this.jca_context.isInitialized()) {
             this.jca_context.initialize();
         }
-        return this.jca_context.getBroadcastTransport().getChannel().socket().getLocalPort();
+        DatagramChannel searchChannel = this.jca_context.getBroadcastTransport().getChannel();
+        try {
+            searchChannel.setOption(StandardSocketOptions.SO_REUSEADDR, false);
+        } catch (IOException ex) {
+            throw new CAException("Cannot clear SO_REUSEADDR on the CA search socket", ex);
+        }
+        return searchChannel.socket().getLocalPort();
     }
 
     /** Returns the local UDP port of the initialized context's search socket. */

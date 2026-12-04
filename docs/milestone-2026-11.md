@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2026-11.md`, M20 (the pvAccess client of the engine and the search ports of the CA command threads): its plan and the revised plan of M4 (release 2026-11), which carries the fix (D12, decision of 2026-12-03), are accepted and authorized (2026-12-03), and the next action is step 1 of its plan: create its issue after the register change that adds it is pushed. Release Execution 1 and 2 of M4 are done (2026-12-03): the branch release-2026-11 was cut from master at 6066b280 and pushed, with the Maven workflow run 47069409241 on that commit, and the issues #87, #88 and #89 are open. The pre-change checks of M4, Release Verification 1, 2 and 4 to 8, are read on the candidate that carries the fix of M20, and Release Execution 3 follows them; Release Verification 1, 2 and 4 were read on 990e43fd (2026-12-03), a candidate without the fix. The plan runs release 2026-11 as release Ahsoka ran (D10, decision of 2026-11-29): a release branch, the full set of Ahsoka checks with none omitted, and the issues of M1 to M3 created for the release. Release Ahsoka is Complete (annotated tag Ahsoka, object b5bd8d3eb9d89f594f589743870fbd62b7556cb8, on the merge commit 8c3ba50eb9e271c9ce0eecc51f9e3b04dc8aeb7b), and its register is the commit 2fe32046758948dd20e17e139cc306d5f3a4cc55 of `docs/milestone-bfb0dc71.md`.
+Next session entry point: `docs/milestone-2026-11.md`, M20 (the pvAccess client of the engine and the search ports of the CA command threads): its plan and the revised plan of M4 (release 2026-11), which carries the fix (D12, decision of 2026-12-03), are accepted and authorized (2026-12-03); its issue is #90 (2026-12-04), the test and the fix of its steps 2 and 3 are committed on the branch release-2026-11 together with this register change, with T1 and the local run of T2 read (2026-12-04), and the next action is the rest of step 4 of its plan: push that commit and read the Maven workflow on it. M21 (the pvAccess servers of mgmt and retrieval with IPv6 disabled for pvAccess) is Backlog work for the release after 2026-11 (D13, decision of 2026-12-04), and its issue is #91 (2026-12-04). Release Execution 1 and 2 of M4 are done (2026-12-03): the branch release-2026-11 was cut from master at 6066b280 and pushed, with the Maven workflow run 47069409241 on that commit, and the issues #87, #88 and #89 are open. The pre-change checks of M4, Release Verification 1, 2 and 4 to 8, are read on the candidate that carries the fix of M20, and Release Execution 3 follows them; Release Verification 1, 2 and 4 were read on 990e43fd (2026-12-03), a candidate without the fix. The plan runs release 2026-11 as release Ahsoka ran (D10, decision of 2026-11-29): a release branch, the full set of Ahsoka checks with none omitted, and the issues of M1 to M3 created for the release. Release Ahsoka is Complete (annotated tag Ahsoka, object b5bd8d3eb9d89f594f589743870fbd62b7556cb8, on the merge commit 8c3ba50eb9e271c9ce0eecc51f9e3b04dc8aeb7b), and its register is the commit 2fe32046758948dd20e17e139cc306d5f3a4cc55 of `docs/milestone-bfb0dc71.md`.
 
 ## Milestone
 
@@ -36,7 +36,7 @@ Next session entry point: `docs/milestone-2026-11.md`, M20 (the pvAccess client 
 | Appliance defects | M17 | Archive an array PV of millions of elements within the engine heap | Milestone | Not started | Yes |  | The engine builds the archived event of every numeric array type (byte, short, int, enum, float, double; Channel Access and PV Access) with no object for each element and no protobuf list, one write of the message and one counting escape, the event keeping the escaped bytes, wire-identical to the one built before, and the element count it records for each event read without parsing; a test in the default suite on an integer waveform of 5,529,600 elements whose every byte is escaped shows at most 12 allocated bytes an element, which the code before the change exceeds; the default suite passes |
 | Appliance defects | M18 | Decide the limits on the array PVs that the engine archives | Milestone | Open | No | M17 | The owner decides, with the measurements of M17, which of a maximum element count for archiving, the memory kept by buffered events and the number of large conversions alive at once is worked, and the row then gets its scope, criteria and plan |
 | Release Ghost | M19 | Release Ghost | Milestone | Not started | No | M10, M12, M7, M6, M8, M13, M11, M5, G1, M9, M14, M15, M4, D5, D8, D11 | Release Ghost is the long-term release: release 2026-11 is Complete, the rows that leave release Ahsoka or stay outside it are Complete, and the owner has set its version, branch and tests; [detail](#m19---release-ghost) |
-| Appliance defects | M20 | Keep the pvAccess client of the engine off the search ports of the CA command threads | Milestone | Not started | Yes | D12 | No UDP socket of a pvAccess client that the engine creates after its CA command threads has the search port of a command thread: a test in the default suite shows it and fails on the code before the change, and the default suite passes; [detail](#m20---keep-the-pvaccess-client-of-the-engine-off-the-search-ports-of-the-ca-command-threads) |
+| Appliance defects | M20 | Keep the pvAccess client of the engine off the search ports of the CA command threads | Milestone | In progress | No | D12 | No UDP socket of a pvAccess client that the engine creates after its CA command threads has the search port of a command thread: a test in the default suite shows it and fails on the code before the change, and the default suite passes; [detail](#m20---keep-the-pvaccess-client-of-the-engine-off-the-search-ports-of-the-ca-command-threads) |
 
 ### Decisions
 
@@ -54,6 +54,7 @@ Next session entry point: `docs/milestone-2026-11.md`, M20 (the pvAccess client 
 | D10 | Release 2026-11 is the production release of the fixes made on master after the tag Ahsoka (M1, M2 and M3), made as release Ahsoka was made: a release branch cut from master, the version commit on it, a merge commit on master, and the annotated tag on the merge commit. Its verification is the full set of checks that release Ahsoka ran, none omitted; the issues of M1 to M3 are created for the release so that the check of the closed issues applies. | 2026-11-29 |
 | D11 | This document is a reset of the previous document (commit 2fe32046758948dd20e17e139cc306d5f3a4cc55): the rows that were Complete leave it, the unfinished rows carry new IDs, and release Ghost (M19) is the next line, which resets this document again when release 2026-11 is Complete. The pin "previous document, commit 2fe32046" names `docs/milestone-bfb0dc71.md` at that commit, and the older pin "previous document, commit bfb0dc71" names `docs/milestone-daff1b7.md` at commit bfb0dc71f6c3e3eca3846e4cc1f3183d19b6e5c1, the register that `docs/milestone-bfb0dc71.md` reset; the IDs next to a pin are the IDs of the document it names. | 2026-11-28 |
 | D12 | Release 2026-11 also carries the fix of the engine defect of M20, which a pre-change check of the release met: the fix is committed on the branch release-2026-11 before the version commit, the candidate is the tip of the branch that carries it, and the pre-change checks of the release are read on that candidate; a result read on an earlier candidate does not count. The issue of M20 is closed with those of M1 to M3. | 2026-12-03 |
+| D13 | Release 2026-11 does not carry the fix of the defect of M21. Until that fix, an appliance that disables IPv6 for pvAccess gives the mgmt and retrieval JVMs a server address list without IPv6 entries (`EPICS_PVAS_INTF_ADDR_LIST`, for example `0.0.0.0 224.0.0.128,1@127.0.0.1`); the setting is made in the environment repository (jeonghanlee/epicsarchiverap-env), which installs the appliance. M21 is Backlog work for the release after 2026-11, with an issue of its own. | 2026-12-04 |
 
 ### Milestone Details
 
@@ -1514,8 +1515,8 @@ none: this row has no issue.
 
 Origin: 2026-11 / M20
 Identity History: none
-GitHub Issue: none
-Status: Not started
+GitHub Issue: #90 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/90)
+Status: In progress
 
 ##### Summary
 
@@ -1543,12 +1544,12 @@ Out of scope: a change in jca or in core-pva; the UDP sockets of the pvAccess cl
 ##### Implementation Plan
 
 Plan Status: accepted
-Plan Acceptance: 2026-12-03, this plan
-Implementation Authorization: 2026-12-03, for this plan; the issue, the commits and the pushes run under the authorization that each needs
+Plan Acceptance: 2026-12-03, this plan; 2026-12-04, step 2 with 10,000 later sockets in place of 2000
+Implementation Authorization: 2026-12-03, for this plan; 2026-12-04, for step 2 with 10,000 later sockets; the issue, the commits and the pushes run under the authorization that each needs
 Superseded Plan Artifacts: none
 
 1. After the register change that adds this row is committed and pushed on the branch release-2026-11, create the issue of M20 under issue delegation, with the label bug, the assignee jeonghanlee and no milestone, and record its number in the GitHub Issue field and the GitHub Projection of this detail; Release Execution 3 and Release Verification 17 of M4 name it.
-2. Reproduce the shared port in `CommandThreadSearchPortReuseTest`, beside `CommandThreadSearchPortTest` in `src/test/org/epics/archiverappliance/engine/pv`: create 200 command threads with `EngineContext.createCommandThreads`, bind 2000 UDP sockets to the wildcard address of their family and port 0 with `org.epics.pva.common.Network.createUDP`, the function with which the pvAccess client binds its own, half of each address family, and require that none has the search port of a command thread. On the code before the change about 14 of the 2000 are expected to have one, so the test fails. The start of an appliance does not serve as the reproduction, since about one start in a thousand meets the defect. Closes with T1.
+2. Reproduce the shared port in `CommandThreadSearchPortReuseTest`, beside `CommandThreadSearchPortTest` in `src/test/org/epics/archiverappliance/engine/pv`: create 200 command threads with `EngineContext.createCommandThreads`, bind 10,000 UDP sockets to the wildcard address of their family and port 0 with `org.epics.pva.common.Network.createUDP`, the function with which the pvAccess client binds its own, half of each address family, and require that none has the search port of a command thread. On the code before the change about 70 of the 10,000 are expected to have one, so the test fails. The start of an appliance does not serve as the reproduction, since about one start in a thousand meets the defect. Closes with T1.
 3. In `JCACommandThread.initializeContextAndGetSearchPort`, once the CA context is initialized, clear `SO_REUSEADDR` on the bound search socket of the context, so that the kernel gives that port to no socket that binds port 0 afterwards; no class of core-pva is read. Observed on Linux 6.12.111 with JDK 21, outside the engine, on sockets opened as the two libraries open theirs: of 2000 later sockets, 0 got a port of 200 such sockets in each of three rounds, and 12 to 15 did while the option stayed set. Closes with T1.
 4. Run the default suite, commit the test and the fix on the branch release-2026-11, and read the Maven workflow on that commit. Closes with T2.
 
@@ -1557,6 +1558,88 @@ Superseded Plan Artifacts: none
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
 | T1 | Unit, sockets | `./mvnw -B -ntp -Dtest=CommandThreadSearchPortReuseTest test`: the real `EngineContext.createCommandThreads` and the real `Network.createUDP` of core-pva 5.0.5 | JDK 21, Linux | no later socket has the search port of a command thread; fails on the code before the change |
+| T2 | Suite | `./mvnw -B -ntp clean verify`; the Maven workflow on the commit | JDK 21; GitHub Actions | Pass |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-12-04 16:20 UTC | JDK 21.0.13.1, Linux 6.12.111; the working tree of release-2026-11 at be41f82f with the test and the fix | Pass | `./mvnw -B -ntp -Dtest=CommandThreadSearchPortReuseTest test` read Tests run 1, Failures 0, Errors 0 and BUILD SUCCESS; the same test on the code of be41f82f, 2026-12-04 08:31 UTC, failed with 71 of the 10,000 later sockets on the search ports of 63 of the 200 command threads |
+| T2 | 2026-12-04 16:20 to 16:37 UTC, the local run only | JDK 21.0.13.1, Linux 6.12.111; the same working tree | Pending | `./mvnw -B -ntp clean verify` read Tests run 1266, Failures 0, Errors 0, Skipped 0 and BUILD SUCCESS, with `CommandThreadSearchPortReuseTest` and `CommandThreadSearchPortTest` passing; the Maven workflow on the commit is not yet read |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: The pvAccess client of the engine can take the search port of a CA command thread
+Labels: bug
+GitHub Milestone: none
+Observed State: OPEN (2026-12-04)
+Observed Labels: bug
+Observed Milestone: none
+Last Compared: 2026-12-04 04:17 UTC; `gh issue view 90` read #90 OPEN after its creation under Issue authority, with the label bug, the assignee jeonghanlee and no milestone, updated 2026-12-04T04:17:09Z
+
+## Backlog
+
+Backlog rows are unassigned, use the same schema, and are excluded from the release tally.
+
+### Work
+
+| Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Appliance defects | M21 | Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess | Milestone | Not started | Yes | D13 | With IPv6 disabled for pvAccess (`EPICS_PVA_ENABLE_IPV6=NO`) the pvAccess servers of mgmt and retrieval start: a test in the default suite creates the two servlets under that setting and fails on the code before the change, and the default suite passes; [detail](#m21---start-the-pvaccess-servers-of-mgmt-and-retrieval-when-ipv6-is-disabled-for-pvaccess) |
+
+### Backlog Details
+
+#### M21 - Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess
+
+Origin: 2026-11 / M21
+Identity History: none
+GitHub Issue: #91 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/91)
+Status: Not started
+
+##### Summary
+
+The mgmt and the retrieval web application each create a pvAccess server of core-pva 5.0.5 in the constructor of a servlet that Tomcat loads at startup: `PvaServlet` for `pvaMgmtService` and `PvaDataRetrievalServlet` for `pvaDataRetrievalService`, both with `load-on-startup` in their `web.xml`. The server takes its UDP addresses from `EPICS_PVAS_INTF_ADDR_LIST`, whose default in core-pva 5.0.5 holds IPv4 and IPv6 entries (`0.0.0.0 [::] 224.0.0.128,1@127.0.0.1 [ff02::42:1],1@::1`), and it throws `Must have IPv6 enabled for IPv6 address!` for an IPv6 entry when `EPICS_PVA_ENABLE_IPV6` is false. The library does not take the IPv6 entries out of its own default when IPv6 is disabled, so a JVM that runs with `EPICS_PVA_ENABLE_IPV6=NO` and no list of its own cannot create the server: the constructor of the servlet throws, and the web application has no pvAccess service. With `EPICS_PVA_ENABLE_IPV6=NO` the pvAccess client of the engine opens two UDP sockets and not three (observed on 2026-12-04 with core-pva 5.0.5), which is a reason to set it for an appliance, and an appliance that sets it for all four JVMs meets this defect in mgmt and retrieval. Observed on 2026-12-04 with core-pva 5.0.5 outside the appliance, in a private network namespace on Linux 6.12.111 with JDK 21: `new PVAServer()` started in the default environment with the UDP sockets `0.0.0.0:5076` and `*:5076`; with `EPICS_PVA_ENABLE_IPV6=NO` it threw that exception; with `EPICS_PVA_ENABLE_IPV6=NO` it started on the one UDP socket `0.0.0.0:5076` when `EPICS_PVAS_INTF_ADDR_LIST` was `0.0.0.0 224.0.0.128,1@127.0.0.1`, and also when the IPv6 entries were taken out of `PVASettings.EPICS_PVAS_INTF_ADDR_LIST` before the constructor ran. The two servlets themselves are not yet observed: that their constructors throw follows from the code, which calls `new PVAServer()` and nothing before it, and step 2 of the plan observes it. The environment repository (jeonghanlee/epicsarchiverap-env) reports the same exception from both servlets of an installed appliance built from the tag 2026-10.
+
+##### Scope
+
+- `PvaServlet` and `PvaDataRetrievalServlet`: before each creates its `PVAServer`, the IPv6 entries are taken out of the server address list in effect (`PVASettings.EPICS_PVAS_INTF_ADDR_LIST`) when IPv6 is disabled for pvAccess (`PVASettings.EPICS_PVA_ENABLE_IPV6` is false), by one class that both servlets call, and the entries taken out are logged.
+- With IPv6 enabled the list is not changed.
+- An entry that the library cannot parse stays in the list, and a list with no IPv4 entry stays as it is, so the library reports both as it does now.
+- A test in the default suite creates the two servlets with IPv6 disabled and reproduces the failure on the code before the change.
+
+Out of scope: a change in core-pva; the pvAccess client of the engine (M20); the values of `EPICS_PVA_ENABLE_IPV6` and `EPICS_PVAS_INTF_ADDR_LIST` that an installer or `scripts/run-local-appliance.bash` gives the JVMs; that an appliance reports a finished start and a passing health check while a servlet loaded at startup failed, which the environment repository reports and this repository has not observed.
+
+##### Completion Criteria
+
+- A test in the default suite, on the real `PvaServlet`, the real `PvaDataRetrievalServlet` and the real `PVAServer` of core-pva 5.0.5, with IPv6 disabled for pvAccess and the default server address list of the library, creates each servlet, initializes it and destroys it with no exception; the same test fails on the code before the change with `Must have IPv6 enabled for IPv6 address!`.
+- The same test class shows that the list is unchanged when IPv6 is enabled.
+- The default suite passes.
+
+##### Dependencies And Decisions
+
+- D13 (Decision Date 2026-12-04): release 2026-11 does not carry this fix; until it ships, an appliance that disables IPv6 for pvAccess sets a server address list without IPv6 entries for mgmt and retrieval, and this row is Backlog work for the release after 2026-11, with an issue of its own.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Create the issue of M21 under issue delegation, with the label bug, the assignee jeonghanlee and no milestone, and record its number in the GitHub Issue field and the GitHub Projection of this detail.
+2. Reproduce the failed start in `PvaServletIPv6DisabledTest`, in `src/test/org/epics/archiverappliance/common`: assign false to `PVASettings.EPICS_PVA_ENABLE_IPV6` and the default list of core-pva 5.0.5 to `PVASettings.EPICS_PVAS_INTF_ADDR_LIST`, the two public static fields in which the library keeps the settings after it reads the environment once; create `PvaServlet`, call `init` with a `ServletConfig` whose context holds a `ConfigServiceForTests`, built with `java.lang.reflect.Proxy` as `EngineRequestLoggingTest` builds its own, and call `destroy`; do the same with `PvaDataRetrievalServlet`; restore the two fields, since the JVM of the suite is shared by the test classes. On the code before the change the constructor of each servlet throws `Must have IPv6 enabled for IPv6 address!`, so the test fails. A second test method requires the list to be unchanged when IPv6 is enabled. Closes with T1.
+3. Add the class `PvaServerAddresses` to `src/main/org/epics/archiverappliance/common`, with one static method: when `PVASettings.EPICS_PVA_ENABLE_IPV6` is false, it parses each entry of `PVASettings.EPICS_PVAS_INTF_ADDR_LIST` with `org.epics.pva.common.Network.parseAddress`, keeps the entries that are not IPv6 and the entries that cannot be parsed, logs the entries it takes out, and assigns the remaining list; when no entry would remain, it leaves the list as it is. `PvaServlet` and `PvaDataRetrievalServlet` call it in their constructors before `new PVAServer()`; no class of core-pva changes. Closes with T1.
+4. Run the default suite, commit the test and the fix on the branch of the release that takes this row, and read the Maven workflow on that commit. Closes with T2.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Unit, servlets | `./mvnw -B -ntp -Dtest=PvaServletIPv6DisabledTest test`: the real `PvaServlet`, the real `PvaDataRetrievalServlet` and the real `PVAServer` of core-pva 5.0.5; the test assigns the two public static fields of `PVASettings` and restores them | JDK 21, Linux | with IPv6 disabled and the default list, both servlets are created, initialized and destroyed with no exception; with IPv6 enabled the list is unchanged; fails on the code before the change |
 | T2 | Suite | `./mvnw -B -ntp clean verify`; the Maven workflow on the commit | JDK 21; GitHub Actions | Pass |
 
 ##### Verification Results
@@ -1572,26 +1655,13 @@ Superseded Plan Artifacts: none
 
 ##### GitHub Projection
 
-Title: The pvAccess client of the engine can take the search port of a CA command thread
+Title: The pvAccess servers of mgmt and retrieval do not start when IPv6 is disabled for pvAccess
 Labels: bug
 GitHub Milestone: none
-Observed State: none
-Observed Labels: none
+Observed State: OPEN (2026-12-04)
+Observed Labels: bug
 Observed Milestone: none
-Last Compared: never
-
-## Backlog
-
-Backlog rows are unassigned, use the same schema, and are excluded from the release tally.
-
-### Work
-
-| Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-
-### Backlog Details
-
-No row is unassigned.
+Last Compared: 2026-12-04 16:11 UTC; `gh issue view 91` read #91 OPEN after its creation under Issue authority, with the label bug, the assignee jeonghanlee and no milestone, updated 2026-12-04T16:11:28Z
 
 ## History
 
