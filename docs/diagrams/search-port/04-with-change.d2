@@ -1,0 +1,28 @@
+...@style
+title: "Option cleared: the CA socket keeps its port" {class: heading; left: 24; top: 0}
+folio: 4 / 4 {class: folio; left: 746; top: 6}
+exchange: {
+  class: exchange
+  left: 0
+  top: 76
+  ca: "CA socket" {class: ca}
+  space-1: {class: hspace}
+  pva: "PVA socket" {class: pva}
+  space-2: {class: hspace}
+  ioc: "IOC\nUDP 5064" {class: ioc}
+  space-1.row-1: {class: vspace}
+  ca.bind: "1. bind port 0\nport = E" {class: step; height: 86}
+  space-1.row-2: {class: vspace}
+  ca.clear: "2. clear\nSO_REUSEADDR" {class: step; height: 86}
+  space-1.row-3: {class: vspace}
+  pva.bind: "3. bind port 0\nport = F, never E" {class: step; height: 86}
+}
+key-head: Legend {class: keyhead; left: 24; top: 602}
+key-ca: {class: keyca; left: 24; top: 640}
+key-ca-text: CA search socket {class: keytext; left: 116; top: 641}
+key-pva: {class: keypva; left: 292; top: 640}
+key-pva-text: PVAccess client socket {class: keytext; left: 384; top: 641}
+key-ioc: {class: keyioc; left: 606; top: 640}
+key-ioc-text: IOC {class: keytext; left: 698; top: 641}
+key-step: {class: keystep; left: 24; top: 680}
+key-step-text: Step of the socket above it {class: keytext; left: 116; top: 681}

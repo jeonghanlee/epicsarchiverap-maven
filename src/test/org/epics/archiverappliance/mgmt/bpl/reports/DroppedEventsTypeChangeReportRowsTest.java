@@ -101,7 +101,7 @@ public class DroppedEventsTypeChangeReportRowsTest {
 
     @Test
     public void aLimitThatIsNotANonNegativeIntegerFailsAsItDoesInTheEngines() {
-        // The engines parse the same text first and fail on it, so the call never reaches these rows with such a limit.
+        // The engines fail on the same text, and their failure only leaves their rows out, so the call reaches these rows with such a limit.
         assertThrows(NumberFormatException.class, () -> names(engineRows(), "many"));
         assertThrows(NumberFormatException.class, () -> names(engineRows(), ""));
         assertThrows(IllegalArgumentException.class, () -> names(engineRows(), "-1"));

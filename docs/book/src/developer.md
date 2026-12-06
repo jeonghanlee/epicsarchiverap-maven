@@ -123,6 +123,8 @@ unchanged.
 | `--port-base PORT` | `17665` | Four HTTP ports starting at `PORT`; cluster port at `PORT+5` |
 | `--start-timeout SEC` | `180` | Startup timeout, 1 through 86400 seconds |
 | `--stop-timeout SEC` | `300` | Total graceful shutdown timeout, 1 through 86400 seconds |
+| `--retrieval-heap SIZE` | `256m` | Maximum heap of the retrieval JVM, a whole number of megabytes or gigabytes such as `512m` or `2g` |
+| `--engine-heap SIZE` | `256m` | Maximum heap of the engine JVM, in the same form |
 | `--property KEY=VALUE` | none | Adds or replaces one line of `config/archappl.properties` in the run folder; repeat the option for more lines |
 
 The launcher writes `config/archappl.properties` from the mgmt WAR at every
@@ -156,8 +158,11 @@ records `SR:BPM:03:X`, `SR:BPM:03:Y`, `SR:BPM:04:X` and `SR:BPM:04:Y`:
 `ConsoleChartPVsRecordChange.db` (scalar doubles, the default) or
 `ConsoleChartPVsRecordChangeTypes.db` (the same names as a waveform, an
 integer, an integer and a string), chosen by the `RECORD_CHANGE` variable
-of the IOC configuration. The `CAV2_*` variables of the same file give
-`SR:RF:CAV2:TEMP` and `SR:RF:CAV2:POWER` another unit, precision and limits.
+of the IOC configuration. The `CAV2_*` variables, which you add to that file
+as lines of the form `CAV2_TEMP_EGU=<value>`, give `SR:RF:CAV2:TEMP` and
+`SR:RF:CAV2:POWER` another unit, precision and limits. For each of the two
+names, `CAV2_TEMP` and `CAV2_POWER`, the variables end in `_EGU`, `_PREC`,
+`_HOPR`, `_LOPR`, `_HIGH` and `_LOW`; the defaults are in `st.cmd`.
 
 Prerequisites:
 
@@ -233,7 +238,7 @@ Prerequisites:
    ```
 
    An empty `RECORD_CHANGE=` and the same three commands put the scalar
-   doubles back. The `CAV2_*` variables change the same way.
+   doubles back. The `CAV2_*` lines you add change the same way.
 
 6. To stop the IOC, stop its service:
 

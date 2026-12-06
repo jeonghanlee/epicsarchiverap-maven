@@ -48,10 +48,9 @@ counts of the cluster library when the four web applications run in one
 JVM. This project runs them in four Tomcat instances, so the variable is
 not used.
 
-The engine also reads the EPICS Channel Access (CA) client variables `EPICS_CA_ADDR_LIST`,
-`EPICS_CA_AUTO_ADDR_LIST`, `EPICS_CA_CONN_TMO`,
-`EPICS_CA_BEACON_PERIOD`, `EPICS_CA_REPEATER_PORT`,
-`EPICS_CA_SERVER_PORT` and `EPICS_CA_MAX_ARRAY_BYTES`.
+The libraries in the web applications also read EPICS Channel Access (CA)
+and PVAccess variables. [EPICS variables read by the web applications](epics-variables.md)
+lists them with their defaults and the applications that read them.
 
 ## Configuration files
 
@@ -69,7 +68,8 @@ on several hosts.
 ## archappl.properties
 
 The keys below are read by the code. The `default` site's file sets each
-one or carries it as a comment. Each entry gives the value in that file
+one or carries it as a comment, except the entries marked "Not in the site
+file". Each entry gives the value in that file
 and the behavior when the key is unset, which matters for a file kept
 outside the WAR ([Configuration files](#configuration-files)); one value
 stands for both when they are equal. Each key starts with
@@ -291,7 +291,9 @@ read when the retrieval starts, and an invalid value fails that start; the
 log names `Invalid retrieval memory protection settings`. The budget must be
 above 0 and below 1. The admission fraction must be above 0 and below the
 pressure fraction, which must be below 1. The floor must be at least 0 and
-below 1.
+below 1. The number of events between two checks must be at least 1, the
+collection interval above 0, the scalar bin bytes and the retained point
+bytes at least 1, and the vector bin bytes at least the scalar bin bytes.
 
 ## Policies
 

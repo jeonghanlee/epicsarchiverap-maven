@@ -122,8 +122,54 @@ jobs:
           path: ~/.m2/wrapper
           key: maven-wrapper-${{ matrix.report }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
 
+      # The dependencies that the build resolves are kept between runs for the same reason. Maven keeps them under the
+      # home directory that the JVM reports, which in a container is the home of the user in the password file and not
+      # the HOME that the runner sets, so the path comes from the JVM. A job whose build files have changed restores
+      # the newest set of an earlier build, and a job keeps a set only after a build that passed. The settings of the
+      # container jobs take part in the key because Maven records the repository that each file came from.
+      - name: Find the dependency directory of Maven
+        id: maven-repository
+        run: |
+          home="$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *user\.home = //p')"
+          test -n "$home"
+          echo "path=$home/.m2/repository" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Restore the Maven dependencies
+        id: maven-repository-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.maven-repository.outputs.path }}
+          key: maven-repository-${{ matrix.report }}-${{ hashFiles('pom.xml', '.mvn/wrapper/maven-wrapper.properties', '.github/maven-settings.xml') }}
+          restore-keys: |
+            maven-repository-${{ matrix.report }}-
+
+      # A job that restored the set of exactly its build files holds every file of the build, so Maven runs offline and
+      # asks no repository. Any other job resolves through the settings of the container jobs: it asks the mirror once
+      # for a file, and then Maven Central with longer waits between the tries than the Maven default.
       - name: Build, test, and check dependencies
-        run: ./mvnw -B -ntp clean verify
+        env:
+          MAVEN_DEPENDENCIES_COMPLETE: ${{ steps.maven-repository-cache.outputs.cache-hit }}
+        run: |
+          if [ "$MAVEN_DEPENDENCIES_COMPLETE" = "true" ]; then
+            echo "Maven runs offline on the restored dependencies"
+            ./mvnw -B -ntp -s .github/maven-settings.xml -o clean verify
+          else
+            echo "Maven resolves through the mirror and Maven Central"
+            ./mvnw -B -ntp -s .github/maven-settings.xml \
+              -Daether.connector.http.retryHandler.count.google-maven-central=0 \
+              -Daether.connector.http.retryHandler.count.central=6 \
+              -Daether.connector.http.retryHandler.interval.central=10000 \
+              clean verify
+          fi
+
+      # Each file in the dependency directory carries the name of the repository that served it.
+      - name: Show the repository that served the dependencies
+        if: ${{ always() }}
+        run: |
+          find "$MAVEN_REPOSITORY" -name _remote.repositories -exec cat {} + 2>/dev/null |
+            sed -n 's/^[^#].*>\(.*\)=$/\1/p' | sort | uniq -c
+        env:
+          MAVEN_REPOSITORY: ${{ steps.maven-repository.outputs.path }}
 
       - name: Keep the Maven distribution of the wrapper
         if: ${{ always() && steps.maven-wrapper-cache.outputs.cache-hit != 'true' }}
@@ -131,6 +177,13 @@ jobs:
         with:
           path: ~/.m2/wrapper
           key: maven-wrapper-${{ matrix.report }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+
+      - name: Keep the Maven dependencies
+        if: ${{ success() && steps.maven-repository-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.maven-repository.outputs.path }}
+          key: maven-repository-${{ matrix.report }}-${{ hashFiles('pom.xml', '.mvn/wrapper/maven-wrapper.properties', '.github/maven-settings.xml') }}
 
       # The Maven Wrapper hides the error of curl when it cannot fetch the Maven distribution. After a failed build this
       # step fetches the same files with the same flags and prints the tools, the name resolution and the answer, in the

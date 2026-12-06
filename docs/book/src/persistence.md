@@ -55,10 +55,12 @@ layer use it.
    GRANT ALL PRIVILEGES ON archappl.* TO 'archappl'@'localhost';
    ```
 
-2. Load the schema from the release bundle:
+2. Load the schema from the release bundle. `<bundle_dir>` is the folder that
+   holds the unpacked bundle, `${DEPLOY_DIR}/bundle` in the
+   [installation from the bundle](install-bundle.md#steps):
 
    ```bash
-   mysql -u archappl -p archappl < install_scripts/archappl_mysql.sql
+   mysql -u archappl -p archappl < <bundle_dir>/install_scripts/archappl_mysql.sql
    ```
 
 3. Define the DataSource in the mgmt instance's `conf/context.xml`, as a
@@ -85,10 +87,13 @@ layer use it.
    shared-memory files beside the database:
 
    ```bash
-   sudo -u <tomcat_user> sqlite3 /arch/config/archappl.sqlite < install_scripts/archappl_sqlite.sql
+   sudo -u <tomcat_user> sqlite3 /arch/config/archappl.sqlite < <bundle_dir>/install_scripts/archappl_sqlite.sql
    ```
 
-   `<tomcat_user>` is the account the Tomcat instances run as.
+   `<tomcat_user>` is the account the Tomcat instances run as, and
+   `<bundle_dir>` is the folder that holds the unpacked bundle,
+   `${DEPLOY_DIR}/bundle` in the
+   [installation from the bundle](install-bundle.md#steps).
 
 2. Define the DataSource with one connection, because SQLite locks the
    file on every write. Put the `<Resource>` element inside the

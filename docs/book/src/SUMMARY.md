@@ -7,6 +7,8 @@
 - [Install the appliance from the release bundle](install-bundle.md)
 - [Installation layout and settings](installing.md)
 - [Configuration](configuration.md)
+- [EPICS variables read by the web applications](epics-variables.md)
+- [UDP search ports on the appliance host](search-port.md)
 - [Persistence](persistence.md)
 - [Operating](operating.md)
 - [Management interface](interface.md)

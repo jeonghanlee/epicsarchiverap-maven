@@ -373,7 +373,11 @@ that carries `-Xmx` for each instance: `JAVA_OPTS`
 ([installation page](installing.md#environment)), or `CATALINA_OPTS` in an
 installation from the bundle ([step 13](install-bundle.md#steps)), where a
 `-Xmx` in `JAVA_OPTS` has no effect because Tomcat passes `CATALINA_OPTS`
-after it. Archive and read the largest array once on a test appliance
+after it. The local appliance of `scripts/run-local-appliance.bash` clears
+the environment of its instances and sets `-Xmx` itself, so use its
+options `--retrieval-heap` and `--engine-heap`
+([Developer guide](developer.md#tomcat-selection-and-options)). Archive and
+read the largest array once on a test appliance
 before such a PV is archived in production.
 
 An **i** button beside each tool opens a card that states its calculation

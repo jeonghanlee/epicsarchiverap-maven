@@ -11,6 +11,12 @@ SQLite as the configuration database. The steps need no root privileges; install
 - The release bundle `aa-<date>-<commit>.tar.gz` on the host ([Building](building.md#outputs)).
 - Network access from the host to `archive.apache.org` over HTTPS, and to the IOCs over Channel Access
   ([Configuration](configuration.md)).
+- A host on which the conditions of
+  [UDP search ports on the appliance host](search-port.md#host-conditions-for-unshared-search-ports)
+  hold. This procedure does not set the second condition, `EPICS_PVA_ENABLE_IPV6=NO` for the engine, because that value
+  also needs an interface list without IPv6 entries for the PVAccess servers of mgmt and retrieval
+  ([PVAccess client sockets without IPv6](search-port.md#pvaccess-client-sockets-without-ipv6)). Check each condition
+  on the host.
 - The TCP ports 17665 to 17668, 17670 and 17675 to 17678 free on the host. To use other ports, change them in steps 9 and 10
   ([Installation layout and settings](installing.md#tomcat-instances)).
 
@@ -158,8 +164,10 @@ SQLite as the configuration database. The steps need no root privileges; install
     ```
 
     The backslash before `${CATALINA_BASE}` keeps that variable for Tomcat to fill in at start, so one file serves all
-    four instances. The heap of `-Xmx512m` suits a first check; size it for the site
-    ([Configuration](configuration.md)).
+    four instances. The heap of `-Xmx512m` suits a first check. To size it for the site, change `-Xms` and `-Xmx` in
+    the first `CATALINA_OPTS` line of this file, copy the file again as in step 14, and restart the instances. An
+    `-Xmx` set in `JAVA_OPTS` has no effect here, because `catalina.sh` places `CATALINA_OPTS` after `JAVA_OPTS` and
+    the later `-Xmx` wins.
 
 14. Copy the environment file into the `bin/` folder of each instance, where `catalina.sh` reads it as `setenv.sh`:
 
@@ -180,6 +188,8 @@ SQLite as the configuration database. The steps need no root privileges; install
     `retrieval`.
 
 ## Verification
+
+The calls below use the ports 17665 to 17668. If you changed the HTTP ports in step 9 and 10, use yours.
 
 Wait until every instance reports that its start-up is complete. Each of the four calls prints a JSON object:
 
@@ -225,4 +235,4 @@ The reply is a JSON array whose `data` holds the stored samples of the PV.
 
 Open `http://<host_name>:17665/mgmt/ui/system.html` in a browser, where `<host_name>` is the name or address of the host. The *Components* row must read *all running*.
 
-To stop the appliance, see [Starting and stopping](installing.md#starting-and-stopping).
+To stop the appliance, follow [Starting and stopping](installing.md#starting-and-stopping). In a new shell, set `JAVA_HOME`, `DEPLOY_DIR` and `CATALINA_HOME` again as in step 1 first.

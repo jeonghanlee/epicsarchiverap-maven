@@ -37,6 +37,9 @@ Use it to understand and to troubleshoot a deployment.
   term store (MTS) and the long term store (LTS).
 - Network access to the IOCs over Channel Access (CA) and PVAccess
   (PVA).
+- A host on which the conditions of
+  [UDP search ports on the appliance host](search-port.md#host-conditions-for-unshared-search-ports)
+  hold, so that no search socket of the engine shares its port.
 
 ### Tomcat instances
 
@@ -119,6 +122,12 @@ service unit that starts the instances:
 | `JAVA_OPTS` | JVM options, for example `-Xmx4G -Xms4G` |
 
 The other variables are listed in [Configuration](configuration.md).
+
+In an installation from the bundle, the `setenv.sh` of
+[step 13](install-bundle.md#steps) sets the heap and the OOM options in
+`CATALINA_OPTS`, not in `JAVA_OPTS`. `catalina.sh` places `CATALINA_OPTS`
+after `JAVA_OPTS`, so an `-Xmx` in `CATALINA_OPTS` wins; change the heap
+there.
 
 Include `-XX:+ExitOnOutOfMemoryError` and `-XX:+HeapDumpOnOutOfMemoryError`
 in each instance's `JAVA_OPTS`, with `-XX:HeapDumpPath` pointing to that

@@ -1,0 +1,35 @@
+...@style
+title: "Normal case: each socket has its own port" {class: heading; left: 24; top: 0}
+folio: 1 / 4 {class: folio; left: 746; top: 6}
+exchange: {
+  class: exchange
+  left: 0
+  top: 76
+  ca: "CA socket\nport E" {class: ca}
+  space-1: {class: hspace}
+  pva: "PVA socket\nport F" {class: pva}
+  space-2: {class: hspace}
+  ioc: "IOC\nUDP 5064" {class: ioc}
+  ca -> ioc: 1. SEARCH pvname {class: udp}
+  ioc -> ca: 2. reply to port E {class: udp}
+  ca -> ioc: 3. TCP connect {class: tcp}
+  ca -> ioc: 4. CREATE_CHAN {class: tcp}
+  ioc -> ca: 5. reply {class: tcp}
+  ca -> ioc: 6. EVENT_ADD {class: tcp}
+  ioc -> ca: 7. value updates {class: tcp}
+}
+key-head: Legend {class: keyhead; left: 24; top: 578}
+key-ca: {class: keyca; left: 24; top: 616}
+key-ca-text: CA search socket {class: keytext; left: 116; top: 617}
+key-pva: {class: keypva; left: 292; top: 616}
+key-pva-text: PVAccess client socket {class: keytext; left: 384; top: 617}
+key-ioc: {class: keyioc; left: 606; top: 616}
+key-ioc-text: IOC {class: keytext; left: 698; top: 617}
+key-udp-from: {class: keydot; left: 24; top: 666}
+key-udp-to: {class: keydot; left: 96; top: 666}
+key-udp-from -> key-udp-to: {class: keyudp}
+key-udp-text: UDP datagram {class: keytext; left: 116; top: 657}
+key-tcp-from: {class: keydot; left: 292; top: 666}
+key-tcp-to: {class: keydot; left: 364; top: 666}
+key-tcp-from -> key-tcp-to: {class: keytcp}
+key-tcp-text: TCP {class: keytext; left: 384; top: 657}
