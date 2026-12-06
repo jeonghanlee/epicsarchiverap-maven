@@ -55,6 +55,7 @@ Next session entry point: `docs/milestone-2026-11.md`, M4 (release 2026-11), ste
 | D11 | This document is a reset of the previous document (commit 2fe32046758948dd20e17e139cc306d5f3a4cc55): the rows that were Complete leave it, the unfinished rows carry new IDs, and release Ghost (M19) is the next line, which resets this document again when release 2026-11 is Complete. The pin "previous document, commit 2fe32046" names `docs/milestone-bfb0dc71.md` at that commit, and the older pin "previous document, commit bfb0dc71" names `docs/milestone-daff1b7.md` at commit bfb0dc71f6c3e3eca3846e4cc1f3183d19b6e5c1, the register that `docs/milestone-bfb0dc71.md` reset; the IDs next to a pin are the IDs of the document it names. | 2026-11-28 |
 | D12 | Release 2026-11 also carries the fix of the engine defect of M20, which a pre-change check of the release met: the fix is committed on the branch release-2026-11 before the version commit, the candidate is the tip of the branch that carries it, and the pre-change checks of the release are read on that candidate; a result read on an earlier candidate does not count. The issue of M20 is closed with those of M1 to M3. | 2026-12-03 |
 | D13 | Release 2026-11 does not carry the fix of the defect of M21. Until that fix, an appliance that disables IPv6 for pvAccess gives the mgmt and retrieval JVMs a server address list without IPv6 entries (`EPICS_PVAS_INTF_ADDR_LIST`, for example `0.0.0.0 224.0.0.128,1@127.0.0.1`); the setting is made in the environment repository (jeonghanlee/epicsarchiverap-env), which installs the appliance. M21 is Backlog work for the release after 2026-11, with an issue of its own. | 2026-12-04 |
+| D14 | Release 2026-11 keeps the manual as the merge commit holds it, with two known gaps: the landing page `docs/book/src/index.md` lists 17 of the 19 chapters that `SUMMARY.md` lists besides itself (it lacks `epics-variables.md` and `search-port.md`), and `install-bundle.md` reads "step 9 and 10" where it means steps 9 and 10. A change under `docs/book/src` after the merge starts a Pages run and makes the published manual differ from the tag 2026-11, which Release Verification 16 compares. M22 is Backlog work for the release after 2026-11. | 2026-12-06 |
 
 ### Milestone Details
 
@@ -1594,6 +1595,7 @@ Backlog rows are unassigned, use the same schema, and are excluded from the rele
 | Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Appliance defects | M21 | Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess | Milestone | Not started | Yes | D13 | With IPv6 disabled for pvAccess (`EPICS_PVA_ENABLE_IPV6=NO`) the pvAccess servers of mgmt and retrieval start: a test in the default suite creates the two servlets under that setting and fails on the code before the change, and the default suite passes; [detail](#m21---start-the-pvaccess-servers-of-mgmt-and-retrieval-when-ipv6-is-disabled-for-pvaccess) |
+| Manual | M22 | Complete the landing page of the manual and the step reference of the bundle install | Milestone | Not started | Yes | D14 | `docs/book/src/index.md` links `epics-variables.md` and `search-port.md` as it links the other chapters, `docs/book/src/install-bundle.md` reads "steps 9 and 10" in its Verification section, and the Pages workflow builds the book and passes its link check; [detail](#m22---complete-the-landing-page-of-the-manual-and-the-step-reference-of-the-bundle-install) |
 
 ### Backlog Details
 
@@ -1666,6 +1668,64 @@ Observed State: OPEN (2026-12-04)
 Observed Labels: bug
 Observed Milestone: none
 Last Compared: 2026-12-04 16:11 UTC; `gh issue view 91` read #91 OPEN after its creation under Issue authority, with the label bug, the assignee jeonghanlee and no milestone, updated 2026-12-04T16:11:28Z
+
+#### M22 - Complete the landing page of the manual and the step reference of the bundle install
+
+Origin: 2026-11 / M22
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+`docs/book/src/SUMMARY.md` lists 20 pages, the landing page `index.md` and 19 chapters. `index.md` links 17 of the 19 chapters and lacks `epics-variables.md` and `search-port.md`, which commit 3fef73a9 added to `SUMMARY.md` after the last commit that changed `index.md` (124a5320). Both chapters are reachable from the sidebar of the book. In `install-bundle.md`, the prerequisite on the free ports reads "change them in steps 9 and 10", and the Verification section reads "If you changed the HTTP ports in step 9 and 10"; step 9 sets the HTTP port in `conf/server.xml` and step 10 writes `appliances.xml`, so both sentences refer to the right steps and only the second has the wrong number form. Observed on 2026-12-06 on master cd5a4f8a by comparing the links of `SUMMARY.md` with the links of `index.md` and by reading the step list of `install-bundle.md`.
+
+##### Scope
+
+- `docs/book/src/index.md`: add the two chapters to the list of chapters in the form of the other entries.
+- `docs/book/src/install-bundle.md`: write "steps 9 and 10" in the Verification section.
+
+Out of scope: any other page of the book and any change of code.
+
+##### Completion Criteria
+
+- Every chapter of `SUMMARY.md` other than `index.md` is linked from `index.md`.
+- `install-bundle.md` has no "step 9 and 10".
+- The Pages workflow builds the book and its link check passes.
+
+##### Dependencies And Decisions
+
+- D14 (Decision Date 2026-12-06): release 2026-11 keeps the manual as the merge commit holds it; this row is Backlog work for the release after 2026-11.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Add the two entries to `index.md` and correct the sentence of `install-bundle.md`. Closes with T1.
+2. Commit on the branch of the release that takes this row and read the Pages workflow on that commit after the merge. Closes with T1.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Manual | the Pages workflow on the commit: the steps "Build the book" and "Check book links"; and a comparison of the links of `SUMMARY.md` with the links of `index.md` | GitHub Actions | the build and the link check succeed, and the comparison lists no chapter missing from `index.md` |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | GitHub Actions | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+none: this row has no issue.
 
 ## History
 
