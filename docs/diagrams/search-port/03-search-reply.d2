@@ -1,0 +1,37 @@
+...@style
+title: "Search reply: the PVA socket receives it" {class: heading; left: 24; top: 0}
+folio: 3 / 4 {class: folio; left: 746; top: 6}
+exchange: {
+  class: exchange
+  left: 0
+  top: 76
+  ca: "CA socket\nport E" {class: ca}
+  space-1: {class: hspace}
+  pva: "PVA socket\nport E" {class: pva}
+  space-2: {class: hspace}
+  ioc: "IOC\nUDP 5064" {class: ioc}
+  ca -> ioc: 1. SEARCH pvname {class: udp}
+  ioc -> pva: 2. reply to port E {class: udp}
+  space-1.row-1: {class: vspace}
+  pva.drop1: "3. discard, warn" {class: failure}
+  space-1.row-2: {class: vspace}
+  ca -> ioc: 4. SEARCH again {class: udp}
+  ioc -> pva: 5. reply to port E {class: udp}
+  space-1.row-3: {class: vspace}
+  pva.drop2: "6. discard, warn" {class: failure}
+  space-1.row-4: {class: vspace}
+  ca.result: "no reply, no TCP:\nPV never archived" {class: failure; height: 86}
+}
+key-head: Legend {class: keyhead; left: 24; top: 824}
+key-ca: {class: keyca; left: 24; top: 862}
+key-ca-text: CA search socket {class: keytext; left: 116; top: 863}
+key-pva: {class: keypva; left: 292; top: 862}
+key-pva-text: PVAccess client socket {class: keytext; left: 384; top: 863}
+key-ioc: {class: keyioc; left: 606; top: 862}
+key-ioc-text: IOC {class: keytext; left: 698; top: 863}
+key-udp-from: {class: keydot; left: 24; top: 912}
+key-udp-to: {class: keydot; left: 96; top: 912}
+key-udp-from -> key-udp-to: {class: keyudp}
+key-udp-text: UDP datagram {class: keytext; left: 116; top: 903}
+key-failure: {class: keyfailure; left: 292; top: 902}
+key-failure-text: Failure {class: keytext; left: 384; top: 903}

@@ -13,8 +13,11 @@ a card; this page holds the same definitions for the manual.
 | BPL | Business process layer: the HTTP calls of the management web application, at `/mgmt/bpl/<call>`. See [Scripting](scripting.md). |
 | Budget | The largest size a single request may declare to the retrieval application, 20 percent of the maximum heap by default. A request that declares more is refused with HTTP 400. |
 | CA | Channel Access: the EPICS protocol over which the engine reads PVs from an IOC. |
+| CA context | One CAJ client instance of the engine, with a CA search socket of its own. The channel of a PV archived over CA belongs to one CA context. See [UDP search ports on the appliance host](search-port.md#search-sockets-of-the-engine). |
+| CA search socket | The UDP socket through which one CA context sends its searches and receives the replies. See [UDP search ports on the appliance host](search-port.md#search-sockets-of-the-engine). |
 | Capacity plan | A scheduled task of the management that reads, from every appliance, the sums of the sample and storage rates measured at the archive requests of its PVs. |
 | Cluster | The word of the software for several appliances that work together, as in the `cluster_inetport` setting of `appliances.xml`. This project does not support running several appliances as a cluster. |
+| Command thread | A thread of the engine that runs one CA context. The key `engine.epics.commandThreadCount` sets how many the engine creates ([archappl.properties](configuration.md#archapplproperties)). |
 | Console | The web interface of the appliance, served by the management process; its pages are listed under [Pages](interface.md#pages). |
 | Deadline | The duration limit of an HTTP retrieval request, measured from servlet entry; 900 seconds by default. A request that runs past it is stopped. |
 | Declared size | The memory that a post-processor such as `mean` or `firstFill` needs for its bins or points, computed before the request reads data: the number of bins or points times a byte count for each. A raw read declares none. |
@@ -40,6 +43,7 @@ a card; this page holds the same definitions for the manual.
 | Pressure | The state of the retrieval application while the memory after garbage collection is above 60 percent of the maximum heap. A running request that has allocated more than 1 percent of the heap is then stopped with HTTP 503. |
 | PV | Process variable: one named value of the control system, for example a beam current, read from a record of an IOC. A name with a field (`X:Y.RBV`) is a PV of its own. |
 | PVA | PVAccess: the EPICS protocol over which the engine reads PVs, including structured data, from an IOC. |
+| PVA search socket | A UDP socket through which the PVAccess client of the engine sends its searches and receives the replies. See [UDP search ports on the appliance host](search-port.md#search-sockets-of-the-engine). |
 | Retrieval | The process that answers requests for stored data, from the console, the analyzer or a script. |
 | Sample | One reading of a PV: its value, with the time stamp and the alarm severity the IOC gave it. |
 | Sample buffer | The memory in which the engine holds the samples of one PV between two writes. Its size follows the write period, the sampling period of the PV and a margin of `sampleBufferMarginSeconds`; a record that posts faster overflows it. |

@@ -48,10 +48,9 @@ counts of the cluster library when the four web applications run in one
 JVM. This project runs them in four Tomcat instances, so the variable is
 not used.
 
-The engine also reads the EPICS Channel Access (CA) client variables `EPICS_CA_ADDR_LIST`,
-`EPICS_CA_AUTO_ADDR_LIST`, `EPICS_CA_CONN_TMO`,
-`EPICS_CA_BEACON_PERIOD`, `EPICS_CA_REPEATER_PORT`,
-`EPICS_CA_SERVER_PORT` and `EPICS_CA_MAX_ARRAY_BYTES`.
+The libraries in the web applications also read EPICS Channel Access (CA)
+and PVAccess variables. [EPICS variables read by the web applications](epics-variables.md)
+lists them with their defaults and the applications that read them.
 
 ## Configuration files
 

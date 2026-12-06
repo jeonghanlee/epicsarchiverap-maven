@@ -1,0 +1,27 @@
+vars: {d2-config: {layout-engine: tala; theme: 0; pad: 48}}
+classes: {
+  heading: {shape: text; style: {font-size: 30; bold: true; font-color: "#16324F"}}
+  folio: {shape: text; style: {font-size: 21; font-color: "#5B6B79"}}
+  exchange: {shape: sequence-diagram; label: ""; style: {fill: white; stroke: transparent}}
+  ca: {shape: oval; width: 220; height: 90; style: {fill: "#E2F3EA"; stroke: "#287155"; stroke-width: 3; font-size: 24}}
+  pva: {width: 220; height: 90; style: {fill: "#EBF2F7"; stroke: "#42647D"; stroke-width: 3; border-radius: 6; font-size: 24}}
+  ioc: {shape: hexagon; width: 220; height: 90; style: {fill: "#183F60"; stroke: "#183F60"; font-color: white; font-size: 24}}
+  udp: {style: {stroke: "#245B49"; stroke-width: 3; stroke-dash: 6; font-size: 22; font-color: "#16324F"}}
+  tcp: {style: {stroke: "#365D78"; stroke-width: 5; font-size: 22; font-color: "#16324F"}}
+  step: {shape: page; width: 220; height: 64; style: {fill: "#FFF4C2"; stroke: "#7A621C"; font-size: 21; font-color: "#3D3208"}}
+  failure: {shape: page; width: 220; height: 64; style: {fill: "#FBE3E0"; stroke: "#A33A2B"; stroke-width: 3; font-size: 21; font-color: "#6E1F14"; bold: true}}
+  # Invisible actor and note. The sequence layout has no gap setting, so these
+  # widen the gap between two actors and the gap above or below a note.
+  hspace: {label: ""; width: 16; height: 90; style: {opacity: 0; fill: transparent; stroke: transparent}}
+  vspace: {label: ""; shape: page; width: 8; height: 8; style: {opacity: 0; fill: transparent; stroke: transparent}}
+  keyhead: {shape: text; style: {font-size: 21; bold: true; font-color: "#5B6B79"}}
+  keytext: {shape: text; style: {font-size: 21; font-color: "#243746"}}
+  keydot: {label: ""; shape: circle; width: 8; height: 8; style: {opacity: 0}}
+  keyca: {label: ""; shape: oval; width: 80; height: 28; style: {fill: "#E2F3EA"; stroke: "#287155"; stroke-width: 2}}
+  keypva: {label: ""; width: 80; height: 28; style: {fill: "#EBF2F7"; stroke: "#42647D"; stroke-width: 2; border-radius: 4}}
+  keyioc: {label: ""; shape: hexagon; width: 80; height: 28; style: {fill: "#183F60"; stroke: "#183F60"}}
+  keystep: {label: ""; shape: page; width: 80; height: 28; style: {fill: "#FFF4C2"; stroke: "#7A621C"}}
+  keyfailure: {label: ""; shape: page; width: 80; height: 28; style: {fill: "#FBE3E0"; stroke: "#A33A2B"; stroke-width: 3}}
+  keyudp: {style: {stroke: "#245B49"; stroke-width: 3; stroke-dash: 6}}
+  keytcp: {style: {stroke: "#365D78"; stroke-width: 5}}
+}

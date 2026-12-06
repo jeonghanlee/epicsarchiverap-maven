@@ -37,6 +37,9 @@ Use it to understand and to troubleshoot a deployment.
   term store (MTS) and the long term store (LTS).
 - Network access to the IOCs over Channel Access (CA) and PVAccess
   (PVA).
+- A host on which the conditions of
+  [UDP search ports on the appliance host](search-port.md#host-conditions-for-unshared-search-ports)
+  hold, so that no search socket of the engine shares its port.
 
 ### Tomcat instances
 
