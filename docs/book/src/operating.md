@@ -183,11 +183,15 @@ When a store runs full, ETL follows the `OutOfSpaceHandling` key
 
 ## Monitoring
 
-- **Logs:** watch for ERROR and FATAL lines with `journalctl -p err`
-  ([Logging](logging.md)). An error in the engine or ETL needs attention;
-  one in retrieval or mgmt may come from a bad request. Search for
-  `OutOfMemoryError` with no priority filter, because a line without a
-  priority prefix arrives at priority 6 ([Known
+- **Logs:** in an installation from the bundle, the log of each instance is
+  `${DEPLOY_DIR}/<instance>/logs/catalina.out`
+  ([step 15](install-bundle.md#steps)), and an ERROR line starts with `<3>`
+  and a FATAL line with `<2>` ([Logging](logging.md#line-format)). In a
+  deployment made with epicsarchiverap-env, watch for ERROR and FATAL
+  lines with `journalctl -p err` ([Logging](logging.md)). An error in the
+  engine or ETL needs attention; one in retrieval or mgmt may come from a
+  bad request. Search for `OutOfMemoryError` with no priority filter,
+  because a line without a priority prefix arrives at priority 6 ([Known
   limits](logging.md#known-limits)) and `-p err` misses it:
   `journalctl -u epicsarchiverap-maven.service | grep OutOfMemoryError`.
 - **Refused requests:** the retrieval application refuses a request that

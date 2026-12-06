@@ -2,13 +2,17 @@
 
 ## Where are the logs?
 
-Each of the four web applications writes its log to standard output,
-and the service passes it to the systemd journal under the identifier
-`archappl-<component>`:
+Each of the four web applications writes its log to standard output.
+In a deployment made with epicsarchiverap-env, the service passes it to
+the systemd journal under the identifier `archappl-<component>`:
 
 ```bash
 journalctl -u epicsarchiverap-maven.service -t archappl-etl
 ```
+
+In an installation from the bundle there is no such service. The output
+of each instance is in `${DEPLOY_DIR}/<instance>/logs/catalina.out`
+([step 15](install-bundle.md#steps)).
 
 See [Logging](logging.md).
 

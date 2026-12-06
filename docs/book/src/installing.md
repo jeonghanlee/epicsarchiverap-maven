@@ -123,6 +123,12 @@ service unit that starts the instances:
 
 The other variables are listed in [Configuration](configuration.md).
 
+In an installation from the bundle, the `setenv.sh` of
+[step 13](install-bundle.md#steps) sets the heap and the OOM options in
+`CATALINA_OPTS`, not in `JAVA_OPTS`. `catalina.sh` places `CATALINA_OPTS`
+after `JAVA_OPTS`, so an `-Xmx` in `CATALINA_OPTS` wins; change the heap
+there.
+
 Include `-XX:+ExitOnOutOfMemoryError` and `-XX:+HeapDumpOnOutOfMemoryError`
 in each instance's `JAVA_OPTS`, with `-XX:HeapDumpPath` pointing to that
 instance's writable logs directory. These options terminate a JVM after an

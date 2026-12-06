@@ -2,9 +2,13 @@
 
 The appliance runs as four Tomcat JVMs, one each for the `mgmt`,
 `engine`, `etl` and `retrieval` components. Each JVM writes its log to
-standard output only. The service that launches the JVMs passes each
-stream to the systemd journal, and journald timestamps, stores and
-rotates the lines. The appliance writes no log files of its own.
+standard output only. In a deployment made with epicsarchiverap-env, the
+service that launches the JVMs passes each stream to the systemd
+journal, and journald timestamps, stores and rotates the lines. In an
+installation from the bundle, no such service exists, and the output of
+each instance is in `${DEPLOY_DIR}/<instance>/logs/catalina.out`
+([step 15](install-bundle.md#steps)); the rest of this page describes the
+journal. The appliance writes no log files of its own.
 
 ## Scope
 
@@ -89,7 +93,12 @@ host, which `archappl.conf` carries as `LOG4J_CONFIGURATION_FILE`), in the
 site configuration file `CONFIG_SITE.local` of that repository. The
 operator regenerates `archappl.conf` with `make conf.archapplproperties`
 and applies it with the stop, install and start procedure of the
-repository, which restarts the instances.
+repository, which restarts the instances. In an installation from the
+bundle, add `export ARCHAPPL_ROOT_LOGGER_LEVEL=<level>` to
+`${DEPLOY_DIR}/config/setenv.sh`, copy that file into each instance as in
+[step 14](install-bundle.md#steps), and restart the instances. The
+variable `LOG4J_CONFIGURATION_FILE` goes into the same file only once the
+copy of `log4j2.xml` that the paragraph below describes exists.
 
 The shipped file lists the loggers operators most often tune, commented
 out:

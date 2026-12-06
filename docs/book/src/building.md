@@ -35,7 +35,10 @@ this repository, and building them for a site.
   (dependency convergence, upper-bound versions, duplicate classes, and
   unused or undeclared dependencies). The continuous integration (CI)
   workflow first runs `bash scripts/ui-static-checks.bash`, which checks
-  the interface files, and then `./mvnw -B -ntp clean verify`. It does so on
+  the interface files, then `bash scripts/ui-routine-checks.bash`, which
+  checks the routines of the Analyzer pages (with `--optional` on Debian 13
+  and Rocky Linux 8.10, where a missing or too old Node skips it), and then
+  `./mvnw -B -ntp clean verify`. It does so on
   Ubuntu 24.04, Debian 13 and Rocky Linux 8.10, and it does not run the
   integration tests. It runs on every push except one that changes only
   `README.md`, `docs/milestone-*.md` and `docs/CLOSED_DOORS.md`.
