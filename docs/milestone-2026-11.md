@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2026-11.md`, M4 (release 2026-11), step 5 of its plan: Release Execution 5, which closes the four issues #87 to #90 after Release Verification 10 and 11 read Pass. Release Execution 3 and 4 are done (2026-12-05): the version commit is 86832e17 and the Maven run 47492697550 on it read success (Release Verification 10). Release Verification 11, the 24-hour run from 2026-12-05 10:40 UTC to 2026-12-06 10:40 UTC, read Pass (2026-12-06), so Release Verification 10 and 11 both read Pass. The pre-change checks, Release Verification 1, 2 and 4 to 8, read Pass on 2026-12-04 on the candidate b34a8b88, which carries the fix of M20 (D12, decision of 2026-12-03). M20 (the pvAccess client of the engine and the search ports of the CA command threads) is Complete (2026-12-04): its test and its fix are the commit d7f3f90a on that branch, the Maven workflow passed on 5c989c25, the commit after it, and its issue #90 stays open until Release Execution 5 of M4. M21 (the pvAccess servers of mgmt and retrieval with IPv6 disabled for pvAccess) is Backlog work for the release after 2026-11 (D13, decision of 2026-12-04), and its issue is #91 (2026-12-04). Release Execution 1 and 2 of M4 are done (2026-12-03): the branch release-2026-11 was cut from master at 6066b280 and pushed, with the Maven workflow run 47069409241 on that commit, and the issues #87, #88 and #89 are open. The plan runs release 2026-11 as release Ahsoka ran (D10, decision of 2026-11-29): a release branch, the full set of Ahsoka checks with none omitted, and the issues of M1 to M3 created for the release. Release Ahsoka is Complete (annotated tag Ahsoka, object b5bd8d3eb9d89f594f589743870fbd62b7556cb8, on the merge commit 8c3ba50eb9e271c9ce0eecc51f9e3b04dc8aeb7b), and its register is the commit 2fe32046758948dd20e17e139cc306d5f3a4cc55 of `docs/milestone-bfb0dc71.md`.
+Next session entry point: `docs/milestone-2026-11.md`, M4 (release 2026-11), step 6 of its plan: Release Execution 6, which merges the branch into master after Release Verification 1 to 11 read Pass (they do). Release Execution 5 is done (2026-12-06): the four issues #87 to #90 are closed. Release Execution 3 and 4 are done (2026-12-05): the version commit is 86832e17 and the Maven run 47492697550 on it read success (Release Verification 10). Release Verification 11, the 24-hour run from 2026-12-05 10:40 UTC to 2026-12-06 10:40 UTC, read Pass (2026-12-06), so Release Verification 10 and 11 both read Pass. The pre-change checks, Release Verification 1, 2 and 4 to 8, read Pass on 2026-12-04 on the candidate b34a8b88, which carries the fix of M20 (D12, decision of 2026-12-03). M20 (the pvAccess client of the engine and the search ports of the CA command threads) is Complete (2026-12-04): its test and its fix are the commit d7f3f90a on that branch, the Maven workflow passed on 5c989c25, the commit after it, and its issue #90 was closed by Release Execution 5 of M4 (2026-12-06). M21 (the pvAccess servers of mgmt and retrieval with IPv6 disabled for pvAccess) is Backlog work for the release after 2026-11 (D13, decision of 2026-12-04), and its issue is #91 (2026-12-04). Release Execution 1 and 2 of M4 are done (2026-12-03): the branch release-2026-11 was cut from master at 6066b280 and pushed, with the Maven workflow run 47069409241 on that commit, and the issues #87, #88 and #89 are open. The plan runs release 2026-11 as release Ahsoka ran (D10, decision of 2026-11-29): a release branch, the full set of Ahsoka checks with none omitted, and the issues of M1 to M3 created for the release. Release Ahsoka is Complete (annotated tag Ahsoka, object b5bd8d3eb9d89f594f589743870fbd62b7556cb8, on the merge commit 8c3ba50eb9e271c9ce0eecc51f9e3b04dc8aeb7b), and its register is the commit 2fe32046758948dd20e17e139cc306d5f3a4cc55 of `docs/milestone-bfb0dc71.md`.
 
 ## Milestone
 
@@ -128,10 +128,10 @@ Superseded Plan Artifacts: none
 Title: Fix the coherence defects of the Analyzer and viewer pages found by the review of release Ahsoka
 Labels: bug
 GitHub Milestone: none
-Observed State: OPEN (2026-12-03)
+Observed State: CLOSED (2026-12-06)
 Observed Labels: bug
 Observed Milestone: none
-Last Compared: 2026-12-03 09:24 UTC; `gh issue view 87` read #87 OPEN after its creation under Issue authority: title Fix the coherence defects of the Analyzer and viewer pages found by the review of release Ahsoka, label bug, assignee jeonghanlee and milestone none; remote updated_at 2026-12-03T09:22:51Z
+Last Compared: 2026-12-06 19:28 UTC; `gh issue view 87` read #87 CLOSED (closed 2026-12-06T19:27:13Z) with the label bug and milestone none, after its body was replaced and it was closed under Issue authority; remote updated_at 2026-12-06T19:27:13Z
 
 #### M2 - Read the limit of the type change report as the engine reports do
 
@@ -190,10 +190,10 @@ Superseded Plan Artifacts: none
 Title: Read the limit of the type change report as the engine reports do
 Labels: bug
 GitHub Milestone: none
-Observed State: OPEN (2026-12-03)
+Observed State: CLOSED (2026-12-06)
 Observed Labels: bug
 Observed Milestone: none
-Last Compared: 2026-12-03 09:24 UTC; `gh issue view 88` read #88 OPEN after its creation under Issue authority: title Read the limit of the type change report as the engine reports do, label bug, assignee jeonghanlee and milestone none; remote updated_at 2026-12-03T09:22:54Z
+Last Compared: 2026-12-06 19:28 UTC; `gh issue view 88` read #88 CLOSED (closed 2026-12-06T19:27:14Z) with the label bug and milestone none, after its body was replaced and it was closed under Issue authority; remote updated_at 2026-12-06T19:27:14Z
 
 #### M3 - Correct the checks, the test fixtures, the manual and the closed doors found by the review of release Ahsoka
 
@@ -258,10 +258,10 @@ Superseded Plan Artifacts: none
 Title: Correct the checks, the test fixtures, the manual and the closed doors found by the review of release Ahsoka
 Labels: bug
 GitHub Milestone: none
-Observed State: OPEN (2026-12-03)
+Observed State: CLOSED (2026-12-06)
 Observed Labels: bug
 Observed Milestone: none
-Last Compared: 2026-12-03 09:24 UTC; `gh issue view 89` read #89 OPEN after its creation under Issue authority: title Correct the checks, the test fixtures, the manual and the closed doors found by the review of release Ahsoka, label bug, assignee jeonghanlee and milestone none; remote updated_at 2026-12-03T09:22:57Z
+Last Compared: 2026-12-06 19:28 UTC; `gh issue view 89` read #89 CLOSED (closed 2026-12-06T19:27:15Z) with the label bug and milestone none, after its body was replaced and it was closed under Issue authority; remote updated_at 2026-12-06T19:27:15Z
 
 #### M4 - Release 2026-11
 
@@ -354,7 +354,7 @@ The owner's push trigger covers the outgoing commits named in the step; the exec
 | 2 | Create one issue for each of M1, M2 and M3 with a body that states the problem and lists what closes it as boxes, and record the three numbers in the GitHub Issue field and the GitHub Projection of the three details | issue delegation; the register edit follows the commit procedure | three issues exist, each with the label of its kind, the assignee jeonghanlee and no milestone, and the register names them | Done: `gh issue view` read #87 (M1), #88 (M2) and #89 (M3) OPEN, each with the label bug, the assignee jeonghanlee and no milestone (observed 2026-12-03 09:24 UTC), and the GitHub Issue field and the GitHub Projection of the three details name them |
 | 3 | After Release Verification 1, 2 and 4 to 8 read Pass, run the pre-check (Release Verification 3), edit the version line of `pom.xml` (`  <version>Ahsoka</version>` to `  <version>2026-11</version>`), run the post-check (Release Verification 9), commit it on the branch with the trailers `Closes #<M1 issue>`, `Closes #<M2 issue>`, `Closes #<M3 issue>` and `Closes #<M20 issue>`, and record the commit with `git rev-parse HEAD` | commit delegation | `git show --stat` lists only `pom.xml` with one line changed, and the commit ID is recorded | Done: the version commit is 86832e17e37ffdc857aa9e9228c1bb82dc5ed7a3, committed 2026-12-05 07:10 UTC on the branch release-2026-11 with the parent 3d5e8c13f7398e18877bdaaee1d8af76847fa9f5 and the trailers `Closes #87`, `Closes #88`, `Closes #89` and `Closes #90`; `git show --stat` lists only `pom.xml` with 1 insertion and 1 deletion (observed 2026-12-06 between 03:50 and 03:55 UTC); the pre-check and the post-check are in the rows of Release Verification 3 and 9 |
 | 4 | Push the branch release-2026-11 | push delegation | the Maven workflow runs on the version commit recorded at step 3 | Done: the Maven run 47492697550 (https://github.com/jeonghanlee/epicsarchiverap-maven/actions/runs/47492697550) has the head commit 86832e17e37ffdc857aa9e9228c1bb82dc5ed7a3 and was created 2026-12-05T07:10:38Z (observed 2026-12-06 between 03:50 and 03:55 UTC) |
-| 5 | After Release Verification 10 and 11 read Pass, edit the body of each of the four issues so that its boxes match what shipped and close it with `gh issue close <number> --reason completed` | issue delegation | the four issues read CLOSED; the trailers of the version commit then have no effect | pending |
+| 5 | After Release Verification 10 and 11 read Pass, edit the body of each of the four issues so that its boxes match what shipped and close it with `gh issue close <number> --reason completed` | issue delegation | the four issues read CLOSED; the trailers of the version commit then have no effect | Done: the bodies of #87, #88, #89 and #90 were replaced from their drafts, with the boxes checked and the result of the Maven run 47492697550 written beside each, and the four issues were closed with `gh issue close <number> --reason completed` at 2026-12-06T19:27:13Z to 19:27:16Z; `gh issue view` read each CLOSED with the label bug and no milestone (observed 2026-12-06 19:28 UTC), and `gh api repos/jeonghanlee/epicsarchiverap-maven/issues/87` and `.../90` read the state reason completed |
 | 6 | After Release Verification 1 to 11 read Pass, run `git fetch`, check that no file that can go into the WARs changed after the version commit that Release Verification 11 tested (`git diff --name-only <version-commit> release-2026-11 -- . ':(exclude)docs' ':(exclude).github' ':(exclude)README.md' ':(exclude)TESTING.md'` prints nothing; when it prints a path, stop, since the 24-hour run does not cover that change, and the owner decides), check out master (`git rev-list --count release-2026-11..master` prints 0 and `git rev-parse master origin/master` prints one ID twice), merge with `git merge --no-ff release-2026-11 -m "Merge release-2026-11: Release 2026-11"` and record the merge commit with `git rev-parse HEAD` | user-run | the merge commit has two parents, the tip of the branch and the previous tip of master, and its ID is recorded | pending |
 | 7 | Push master | push delegation | origin/master equals the merge commit and the Maven workflow runs on it; the Pages workflow does not run, since the merge changes no file that starts it | pending |
 | 8 | After Release Verification 12 reads Pass, create the annotated tag 2026-11 on the merge commit with the message `Release 2026-11` | tag create delegation | the tag object peels to the merge commit | pending |
@@ -1573,17 +1573,17 @@ Superseded Plan Artifacts: none
 - Commit on the branch release-2026-11: d7f3f90a, which carries `src/main/org/epics/archiverappliance/engine/pv/JCACommandThread.java` and `src/test/org/epics/archiverappliance/engine/pv/CommandThreadSearchPortReuseTest.java`.
 - Landing: observed 2026-12-04 21:10 UTC, after `git fetch`: origin/release-2026-11 is 5c989c25, `git branch -r --contains d7f3f90a` prints origin/release-2026-11, and `git diff --stat d7f3f90a origin/release-2026-11 -- src` prints nothing.
 - Results: T1 and T2 (Verification Results).
-- Issue: #90 stays open until the release closes it (D12): the version commit of M4 carries the trailer `Closes #90` (Release Execution 3), and Release Execution 5 of M4 closes it with the issues of M1 to M3.
+- Issue: #90 was closed by Release Execution 5 of M4 on 2026-12-06 (D12), with the issues of M1 to M3; the version commit of M4 carries the trailer `Closes #90` (Release Execution 3).
 
 ##### GitHub Projection
 
 Title: The pvAccess client of the engine can take the search port of a CA command thread
 Labels: bug
 GitHub Milestone: none
-Observed State: OPEN (2026-12-04)
+Observed State: CLOSED (2026-12-06)
 Observed Labels: bug
 Observed Milestone: none
-Last Compared: 2026-12-04 21:02 UTC; `gh issue view 90` read #90 OPEN with the same title, the label bug, the assignee jeonghanlee, no milestone and one comment, updated 2026-12-04T20:39:05Z, after its body was replaced and the comment was added under Issue authority; the body names d7f3f90a and the measurement of T1, and the comment states how the defect arises and under which conditions no port-0 socket of the engine shares its port
+Last Compared: 2026-12-06 19:28 UTC; `gh issue view 90` read #90 CLOSED (closed 2026-12-06T19:27:16Z) with the label bug and milestone none, after its body was replaced and it was closed under Issue authority; remote updated_at 2026-12-06T19:27:16Z; the body names d7f3f90a, the measurement of T1 and the manual pages of the search ports
 
 ## Backlog
 
