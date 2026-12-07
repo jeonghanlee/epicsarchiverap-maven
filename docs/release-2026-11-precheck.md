@@ -2,11 +2,11 @@
 
 ## Scope
 
-This document records the results of running the methods of Release Verification 5 to 8 of `milestone-2026-11.md` on `master`, before the branch
+This document records the results of running the methods of Release Verification 5 to 8 of `docs/milestone-2026-11.md` at commit 2aecc361 on `master`, before the branch
 `release-2026-11` exists, and the runs that show that the checks of `scripts/release-verification/check-type-change.sh` can fail.
 
 **Out of scope:** the results of the release verification. Its runs repeat on the tip of `release-2026-11` and are recorded in the Release
-Verification Results of `milestone-2026-11.md`. No row of this document stands in for one of them.
+Verification Results of `docs/milestone-2026-11.md` at commit 2aecc361. No row of this document stands in for one of them.
 
 ## Environment
 
