@@ -129,7 +129,7 @@ Last Compared: 2026-12-07 with `gh issue view 84`
 
 Origin: 2aecc361 / M2
 Identity History: none
-GitHub Issue: none
+GitHub Issue: #92 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/92)
 Status: Not started
 
 ##### Summary
@@ -181,7 +181,13 @@ Superseded Plan Artifacts: none
 
 ##### GitHub Projection
 
-none: this row has no issue.
+Title: Complete the landing page of the manual and the step reference of the bundle install
+Labels: documentation
+GitHub Milestone: none
+Observed State: open
+Observed Labels: documentation
+Observed Milestone: none
+Last Compared: 2026-12-07 08:27 UTC with `gh issue view 92`, updated 2026-12-07T08:27:31Z
 
 #### M3 - Make ValveConcurrencyTest wait for the retrieval application before it sends its load
 
@@ -460,7 +466,7 @@ Last Compared: 2026-11-12 07:54 UTC; `gh issue view 81` read #81 OPEN after its 
 
 Origin: 2aecc361 / M7
 Identity History: none
-GitHub Issue: none
+GitHub Issue: #93 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/93)
 Status: Not started
 
 ##### Summary
@@ -523,12 +529,12 @@ Superseded Plan Artifacts: none
 ##### GitHub Projection
 
 Title: Verify the handling of several aliases of one record in storage, management and retrieval
-Labels: none
+Labels: enhancement
 GitHub Milestone: none
-Observed State: none
-Observed Labels: none
+Observed State: open
+Observed Labels: enhancement
 Observed Milestone: none
-Last Compared: never
+Last Compared: 2026-12-07 08:27 UTC with `gh issue view 93`, updated 2026-12-07T08:27:33Z
 
 #### M8 - Verify the proxy to an external Archiver Appliance
 
@@ -1112,7 +1118,7 @@ Last Compared: 2026-10-31 00:14 PDT; issue #68 read back with the acceptance cri
 
 Origin: 2aecc361 / M16
 Identity History: none
-GitHub Issue: none
+GitHub Issue: #94 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/94)
 Status: Open
 
 ##### Summary
@@ -1165,12 +1171,12 @@ Superseded Plan Artifacts: none
 ##### GitHub Projection
 
 Title: Decide the limits on the array PVs that the engine archives
-Labels: none
+Labels: enhancement
 GitHub Milestone: none
-Observed State: none
-Observed Labels: none
+Observed State: open
+Observed Labels: enhancement
 Observed Milestone: none
-Last Compared: never
+Last Compared: 2026-12-07 08:27 UTC with `gh issue view 94`, updated 2026-12-07T08:27:35Z
 
 #### G1 - Ansible tools ready for the integrated 24-hour campaign
 
