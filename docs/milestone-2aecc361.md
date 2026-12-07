@@ -107,9 +107,9 @@ Superseded Plan Artifacts: none
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | JDK 21, Linux | Pending | none |
-| T2 | Not run | JDK 21, Linux | Pending | none |
-| T3 | Not run | JDK 21; GitHub Actions | Pending | none |
+| T1 | 2026-12-07, before the commit | JDK 21, Linux | Pass | `./mvnw -B -ntp -o -Dtest=FileEventStreamSearchTest test`: 1 test, 0 failures, 5.238 s. With the search path of the test temporarily pointed at `.absent` it failed with `Exception when searching for -1000: java.io.IOException: Exception searching in input stream`; the change was reverted and the diff was clean |
+| T2 | 2026-12-07, before the commit | JDK 21, Linux | Pass | With `target/test-storage/mts` set to mode 555 the test failed in setUp with `FileNotFoundException ... (Permission denied)`; the mode was restored to 755 |
+| T3 | 2026-12-07 | JDK 21; GitHub Actions | Pass after one rerun | Local `./mvnw -B -ntp clean verify` from 09:00:25Z to 09:20:35Z: BUILD SUCCESS, 1266 tests, 0 failures, 0 errors, 0 skipped. Maven workflow run 47873762772 on commit 979017d2 (code commit 9ca63922): the first attempt failed the JDK 21 job in `PVAccessMetadataTest.scanRetainsMetadataUntilAValueIsStored` (timed out waiting for a PVA update, 1 of 1266 tests, a test that this row does not change) while the Debian 13 and Rocky Linux 8.10 jobs passed; the rerun of the failed job finished at 2026-12-07T19:13:33Z and all three jobs passed. Recheck: `gh run view 47873762772 --json jobs` |
 
 ##### Closure Evidence
 
@@ -173,7 +173,7 @@ Superseded Plan Artifacts: the plan as it read when it was a draft, whose step 2
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | GitHub Actions | Pending | none |
+| T1 | 2026-12-07T17:02:45Z | GitHub Actions | Pass | Pages workflow run 47873762952 on commit 979017d2: the steps "Build the book" and "Check book links" succeeded. The links of `SUMMARY.md` that `index.md` does not link are `index.md` itself only, and `install-bundle.md` holds no "step 9 and 10". Recheck: `gh run view 47873762952 --json jobs` |
 
 ##### Closure Evidence
 
