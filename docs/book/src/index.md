@@ -49,6 +49,8 @@ the mgmt web application (see [Scripting](scripting.md)).
 | [Install the appliance from the release bundle](install-bundle.md) | installing the release bundle on one host |
 | [Installation layout and settings](installing.md) | the layout, ports, environment and valves of an installation |
 | [Configuration](configuration.md) | environment variables, properties, policies and stores |
+| [EPICS variables read by the web applications](epics-variables.md) | the Channel Access and PVAccess environment variables that the web applications read, with their defaults |
+| [UDP search ports on the appliance host](search-port.md) | how the engine binds its search sockets, and the host conditions under which each is alone on its port |
 | [Persistence](persistence.md) | the configuration database |
 | [Operating](operating.md) | the web interface, PV lifecycle, reports and backup |
 | [Management interface](interface.md) | the pages of the web interface, their judgements, limits and site skin |

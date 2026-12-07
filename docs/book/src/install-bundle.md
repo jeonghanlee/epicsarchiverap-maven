@@ -189,7 +189,7 @@ SQLite as the configuration database. The steps need no root privileges; install
 
 ## Verification
 
-The calls below use the ports 17665 to 17668. If you changed the HTTP ports in step 9 and 10, use yours.
+The calls below use the ports 17665 to 17668. If you changed the HTTP ports in steps 9 and 10, use yours.
 
 Wait until every instance reports that its start-up is complete. Each of the four calls prints a JSON object:
 
