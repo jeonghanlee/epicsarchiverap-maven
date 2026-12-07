@@ -63,6 +63,43 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # The next long-term support release of Java. The sources still compile for release 21, so this job runs the same
+  # build on a JDK 25 runtime. It is informational: a failure shows in the job and does not fail the workflow.
+  verify-jdk25:
+    name: Build and test on JDK 25 (informational)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    continue-on-error: true
+    steps:
+      - name: Check out source and release history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: '25'
+          check-latest: true
+          cache: maven
+          cache-dependency-path: |
+            pom.xml
+            .mvn/wrapper/maven-wrapper.properties
+
+      - name: Build, test, and check dependencies
+        run: ./mvnw -B -ntp clean verify
+
+      - name: Preserve test reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: test-reports-jdk-25
+          path: target/surefire-reports/
+          if-no-files-found: warn
+          retention-days: 14
+
   # The production targets of the appliance. Each job installs JDK 21 and the build tools from the packages of its
   # distribution in a container, then runs the same checks as the job above. The integration tests are not part of it.
   verify-distribution:
