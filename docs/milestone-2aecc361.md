@@ -16,8 +16,8 @@ Next session entry point: `docs/milestone-2aecc361.md`, M1 (FileEventStreamSearc
 
 | Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Scripts and checks | M1 | Make FileEventStreamSearchTest fail when a search throws | Milestone | Not started | Yes | | A search that throws an exception fails the test and the message names the number that was searched, and the test does not pass when its sample file cannot be written; the full Maven build passes; [detail](#m1---make-fileeventstreamsearchtest-fail-when-a-search-throws) |
-| Manual | M2 | Complete the landing page of the manual and the step reference of the bundle install | Milestone | Not started | Yes | D11 | `docs/book/src/index.md` links `epics-variables.md` and `search-port.md` as it links the other chapters, `docs/book/src/install-bundle.md` reads "steps 9 and 10" in its Verification section, and the Pages workflow builds the book and passes its link check; [detail](#m2---complete-the-landing-page-of-the-manual-and-the-step-reference-of-the-bundle-install) |
+| Scripts and checks | M1 | Make FileEventStreamSearchTest fail when a search throws | Milestone | In progress | No | | A search that throws an exception fails the test and the message names the number that was searched, and the test does not pass when its sample file cannot be written; the full Maven build passes; [detail](#m1---make-fileeventstreamsearchtest-fail-when-a-search-throws) |
+| Manual | M2 | Complete the landing page of the manual and the step reference of the bundle install | Milestone | In progress | No | D11 | `docs/book/src/index.md` links `epics-variables.md` and `search-port.md` as it links the other chapters, `docs/book/src/install-bundle.md` reads "steps 9 and 10" in its Verification section, and the Pages workflow builds the book and passes its link check; [detail](#m2---complete-the-landing-page-of-the-manual-and-the-step-reference-of-the-bundle-install) |
 | Scripts and checks | M3 | Make ValveConcurrencyTest wait for the retrieval application before it sends its load | Milestone | Not started | Yes | | The second test of the class sends its requests only after the retrieval application answers with something other than "has not started", counts a request stopped by the interrupt of the valve as a stopped admitted request, and passes on a loaded host; [detail](#m3---make-valveconcurrencytest-wait-for-the-retrieval-application-before-it-sends-its-load) |
 | Appliance defects | M4 | Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess | Milestone | Not started | Yes | D10 | With IPv6 disabled for pvAccess (`EPICS_PVA_ENABLE_IPV6=NO`) the pvAccess servers of mgmt and retrieval start: a test in the default suite creates the two servlets under that setting and fails on the code before the change, and the default suite passes; [detail](#m4---start-the-pvaccess-servers-of-mgmt-and-retrieval-when-ipv6-is-disabled-for-pvaccess) |
 | Appliance defects | M5 | Read the limit of the reports by one rule | Milestone | Not started | Yes | | Every report that takes `limit` answers HTTP 400 with the reason for a value that is not an integer of at least 1 and applies a valid value, the scripting page names the rule for each call, and a test of the default suite drives each report with `abc`, an empty value, `0`, `-1`, `2147483648` and a valid value; [detail](#m5---read-the-limit-of-the-reports-by-one-rule) |
@@ -62,7 +62,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M1 (FileEventStreamSearc
 Origin: 2aecc361 / M1
 Identity History: none
 GitHub Issue: #84 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/84)
-Status: Not started
+Status: In progress
 
 ##### Summary
 
@@ -86,9 +86,9 @@ Out of scope: the other tests of the PB search family, which do not swallow exce
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-07, the owner's go-ahead to start this row with the plan as written here
+Implementation Authorization: 2026-12-07, for this plan; each commit and push runs under its own delegation trigger
 Superseded Plan Artifacts: none
 
 1. Remove the catch of `Exception` in `seekAndCheck`, or rethrow with the searched number in the message.
@@ -130,7 +130,7 @@ Last Compared: 2026-12-07 with `gh issue view 84`
 Origin: 2aecc361 / M2
 Identity History: none
 GitHub Issue: #92 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/92)
-Status: Not started
+Status: In progress
 
 ##### Summary
 
@@ -155,13 +155,13 @@ Out of scope: any other page of the book and any change of code.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
-Superseded Plan Artifacts: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-07, the owner's go-ahead to the next row, with step 2 as written here
+Implementation Authorization: 2026-12-07, for this plan; each commit and push runs under its own delegation trigger
+Superseded Plan Artifacts: the plan as it read when it was a draft, whose step 2 named the branch of a release
 
 1. Add the two entries to `index.md` and correct the sentence of `install-bundle.md`. Closes with T1.
-2. Commit on the branch of the release that takes this row and read the Pages workflow on that commit after the merge. Closes with T1.
+2. Commit on master, push, and read the Pages workflow run on that commit. Closes with T1.
 
 ##### Test Plan
 
