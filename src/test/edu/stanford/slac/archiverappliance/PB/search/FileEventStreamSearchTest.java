@@ -41,19 +41,21 @@ public class FileEventStreamSearchTest {
     String pathName = ConfigServiceForTests.getDefaultPBTestFolder() + "/" + "FileEventStreamSearchTest.txt";
     Path path = Paths.get(pathName);
 
-    private void generateSampleFile(String fileName) {
+    private void generateSampleFile(String fileName) throws IOException {
         DecimalFormat df = new DecimalFormat("0000000000");
         try(PrintStream fos = new PrintStream(new BufferedOutputStream(new FileOutputStream(new File(fileName), false)))) {
             for(int i = 0; i <= MAXSAMPLEINT; i=i+2) {
                 fos.print("" + df.format(i) + LineEscaper.NEWLINE_CHAR_STR);
             }
-        } catch (IOException ex){
-            logger.error(ex.getMessage(), ex);
+            if (fos.checkError()) {
+                throw new IOException("Could not write the sample file " + fileName);
+            }
         }
     }
 
     @BeforeEach
     public void setUp() throws Exception {
+        Files.createDirectories(path.getParent());
         Files.deleteIfExists(path);
         generateSampleFile(pathName);
     }
@@ -184,7 +186,7 @@ public class FileEventStreamSearchTest {
             }
         } catch (Exception ex) {
             logger.error(ex.getMessage(), ex);
-            System.err.println("Exception when searching for " + searchNum);
+            Assertions.fail("Exception when searching for " + searchNum + ": " + ex, ex);
         }
     }
 }
