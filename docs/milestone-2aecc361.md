@@ -54,6 +54,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M3 (ValveConcurrencyTest
 | D10 | Release 2026-11 does not carry the fix of the defect of M4. Until that fix, an appliance that disables IPv6 for pvAccess gives the mgmt and retrieval JVMs a server address list without IPv6 entries (`EPICS_PVAS_INTF_ADDR_LIST`, for example `0.0.0.0 224.0.0.128,1@127.0.0.1`); the setting is made in the environment repository (jeonghanlee/epicsarchiverap-env), which installs the appliance. M4 is worked on master after release 2026-11 (D12), with an issue of its own. | 2026-12-04 |
 | D11 | Release 2026-11 keeps the manual as the merge commit holds it, with two known gaps: the landing page `docs/book/src/index.md` lists 17 of the 19 chapters that `SUMMARY.md` lists besides itself (it lacks `epics-variables.md` and `search-port.md`), and `install-bundle.md` reads "step 9 and 10" where it means steps 9 and 10. A change under `docs/book/src` after the merge starts a Pages run and makes the published manual differ from the tag 2026-11, which Release Verification 16 compares. M2 is worked on master after release 2026-11 (D12). | 2026-12-06 |
 | D12 | Release 2026-11 is Complete (annotated tag 2026-11, object 4c7d29c0cfa912986be8eb8f25c1c8bf475a84df, on the merge commit 0f6d1ccaf756d2364142134bc539d0109a3cbfa1). This document is the reset of `docs/milestone-2026-11.md` at commit 2aecc361: the rows that were Complete leave it, and the other rows carry new IDs in the order in which the owner works them, from the easiest. The owner works these rows on master one at a time, and release Ghost (M20) starts when most of them are Complete or retired. | 2026-12-07 |
+| D13 | The JDK 25 job of the Maven workflow stays informational as commit 99ec67bc added it. Its results are not read under a register row; a failure shows in the job of the run. The row that held this reading is retired. | 2026-12-07 |
 
 ### Milestone Details
 
@@ -1502,7 +1503,7 @@ Backlog rows are unassigned, use the same schema, and are excluded from the rele
 | Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Scripts and checks | M21 | Find the cause of the timeout of PVAccessMetadataTest | Milestone | Not started | Yes | | The cause of the timeout of `PVAccessMetadataTest.scanRetainsMetadataUntilAValueIsStored` that failed once on the JDK 21 job is named from the test and its wait, and the test is changed so that it does not time out on a loaded host, or the failure is recorded as not reproduced with the runs that were made; [detail](#m21---find-the-cause-of-the-timeout-of-pvaccessmetadatatest) |
-| Scripts and checks | M22 | Read the informational JDK 25 job of the Maven workflow | Milestone | Not started | Yes | | The result of the JDK 25 job is read on the Maven runs that follow its commit and recorded, a failure it shows is recorded as separate work with its cause, and the owner decides whether the job stays informational; [detail](#m22---read-the-informational-jdk-25-job-of-the-maven-workflow) |
+| Scripts and checks | M22 | Read the informational JDK 25 job of the Maven workflow | Milestone | Complete | No | D13 | Retired on 2026-12-07 by D13: the JDK 25 job stays informational and its later results are not read under this row; the result of the job on the Maven run after its commit is recorded; [detail](#m22---read-the-informational-jdk-25-job-of-the-maven-workflow) |
 | Scripts and checks | M23 | Find why the push of 99ec67bc started no Maven run | Milestone | Not started | Yes | | The cause of the missing Maven run on the push of 99ec67bc is named, or the next push of a path outside `paths-ignore` is observed to start a Maven run and the missing run is recorded as not reproduced; [detail](#m23---find-why-the-push-of-99ec67bc-started-no-maven-run) |
 
 ### Backlog Details
@@ -1571,7 +1572,7 @@ none: this row has no issue.
 Origin: 2aecc361 / M22
 Identity History: none
 GitHub Issue: none (tracked in this register only)
-Status: Not started
+Status: Complete
 
 ##### Summary
 
@@ -1592,7 +1593,7 @@ Out of scope: a change of the Java release of the sources, and a change of the r
 
 ##### Dependencies And Decisions
 
-- none
+- D13 (Decision Date 2026-12-07): the job stays informational and its later results are not read under this row.
 
 ##### Implementation Plan
 
@@ -1614,11 +1615,13 @@ Superseded Plan Artifacts: none
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | 2026-12-07T20:20:15Z | GitHub Actions | Pending | Run 47905275181 on 184905eb: the JDK 25 job concluded success; later runs are not read yet. Recheck: `gh run view 47905275181 --json jobs` |
+| T1 | 2026-12-07T20:20:15Z | GitHub Actions | Waived after one run | Run 47905275181 on 184905eb: the JDK 25 job concluded success; the reading of later runs is waived by the retirement in Closure Evidence. Recheck: `gh run view 47905275181 --json jobs` |
 
 ##### Closure Evidence
 
-- none
+- Retired on 2026-12-07 by the owner's decision D13: the JDK 25 job stays informational as commit 99ec67bc added it, and the results of later Maven runs are not read under this row.
+- Waived checks: T1 for the Maven runs after 184905eb, and the first and second Completion Criteria for those runs.
+- Observed before the retirement: run 47905275181 on 184905eb, JDK 25 job concluded success. Recheck: `gh run view 47905275181 --json jobs`.
 
 ##### GitHub Projection
 
