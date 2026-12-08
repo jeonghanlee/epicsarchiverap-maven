@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M1 (FileEventStreamSearchTest): the plan is a draft, so the owner reads and accepts it, then the test is fixed and checked as its Test Plan says. The rows are worked from M1 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M3 (ValveConcurrencyTest): the plan is a draft, so the owner reads and accepts it, then the test is changed and checked as its Test Plan says. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -16,8 +16,8 @@ Next session entry point: `docs/milestone-2aecc361.md`, M1 (FileEventStreamSearc
 
 | Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Scripts and checks | M1 | Make FileEventStreamSearchTest fail when a search throws | Milestone | In progress | No | | A search that throws an exception fails the test and the message names the number that was searched, and the test does not pass when its sample file cannot be written; the full Maven build passes; [detail](#m1---make-fileeventstreamsearchtest-fail-when-a-search-throws) |
-| Manual | M2 | Complete the landing page of the manual and the step reference of the bundle install | Milestone | In progress | No | D11 | `docs/book/src/index.md` links `epics-variables.md` and `search-port.md` as it links the other chapters, `docs/book/src/install-bundle.md` reads "steps 9 and 10" in its Verification section, and the Pages workflow builds the book and passes its link check; [detail](#m2---complete-the-landing-page-of-the-manual-and-the-step-reference-of-the-bundle-install) |
+| Scripts and checks | M1 | Make FileEventStreamSearchTest fail when a search throws | Milestone | Complete | No | | A search that throws an exception fails the test and the message names the number that was searched, and the test does not pass when its sample file cannot be written; the full Maven build passes; [detail](#m1---make-fileeventstreamsearchtest-fail-when-a-search-throws) |
+| Manual | M2 | Complete the landing page of the manual and the step reference of the bundle install | Milestone | Complete | No | D11 | `docs/book/src/index.md` links `epics-variables.md` and `search-port.md` as it links the other chapters, `docs/book/src/install-bundle.md` reads "steps 9 and 10" in its Verification section, and the Pages workflow builds the book and passes its link check; [detail](#m2---complete-the-landing-page-of-the-manual-and-the-step-reference-of-the-bundle-install) |
 | Scripts and checks | M3 | Make ValveConcurrencyTest wait for the retrieval application before it sends its load | Milestone | Not started | Yes | | The second test of the class sends its requests only after the retrieval application answers with something other than "has not started", counts a request stopped by the interrupt of the valve as a stopped admitted request, and passes on a loaded host; [detail](#m3---make-valveconcurrencytest-wait-for-the-retrieval-application-before-it-sends-its-load) |
 | Appliance defects | M4 | Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess | Milestone | Not started | Yes | D10 | With IPv6 disabled for pvAccess (`EPICS_PVA_ENABLE_IPV6=NO`) the pvAccess servers of mgmt and retrieval start: a test in the default suite creates the two servlets under that setting and fails on the code before the change, and the default suite passes; [detail](#m4---start-the-pvaccess-servers-of-mgmt-and-retrieval-when-ipv6-is-disabled-for-pvaccess) |
 | Appliance defects | M5 | Read the limit of the reports by one rule | Milestone | Not started | Yes | | Every report that takes `limit` answers HTTP 400 with the reason for a value that is not an integer of at least 1 and applies a valid value, the scripting page names the rule for each call, and a test of the default suite drives each report with `abc`, an empty value, `0`, `-1`, `2147483648` and a valid value; [detail](#m5---read-the-limit-of-the-reports-by-one-rule) |
@@ -62,7 +62,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M1 (FileEventStreamSearc
 Origin: 2aecc361 / M1
 Identity History: none
 GitHub Issue: #84 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/84)
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -113,24 +113,26 @@ Superseded Plan Artifacts: none
 
 ##### Closure Evidence
 
-- none
+- Landing, observed 2026-12-07T22:48Z after `git fetch origin`: `origin/master` and the local `master` both stand at 184905eb, and `origin/master` contains the code commit 9ca63922 and the register commits 979017d2 and 184905eb. Recheck: `git branch -r --contains 9ca63922`.
+- Maven workflow run 47905275181 (`workflow_dispatch` on 184905eb), completed 2026-12-07T20:21:39Z: the JDK 21, Debian 13 and Rocky Linux 8.10 jobs passed, and so did the informational JDK 25 job. Recheck: `gh run view 47905275181 --json jobs`.
+- Issue #84 observed closed at 2026-12-07T22:39:57Z with reason completed, after a closing comment that names 9ca63922. The commits carried `Refs`, so the push did not close the issue; a separate `gh issue close` did. Recheck: `gh api repos/jeonghanlee/epicsarchiverap-maven/issues/84 --jq .state`.
 
 ##### GitHub Projection
 
 Title: FileEventStreamSearchTest passes without checking anything when an exception is thrown
 Labels: bug
 GitHub Milestone: none
-Observed State: open
+Observed State: closed
 Observed Labels: bug
 Observed Milestone: none
-Last Compared: 2026-12-07 with `gh issue view 84`
+Last Compared: 2026-12-07 22:40 UTC with `gh api repos/jeonghanlee/epicsarchiverap-maven/issues/84`
 
 #### M2 - Complete the landing page of the manual and the step reference of the bundle install
 
 Origin: 2aecc361 / M2
 Identity History: none
 GitHub Issue: #92 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/92)
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -177,17 +179,18 @@ Superseded Plan Artifacts: the plan as it read when it was a draft, whose step 2
 
 ##### Closure Evidence
 
-- none
+- Landing, observed 2026-12-07T22:48Z after `git fetch origin`: `origin/master` and the local `master` both stand at 184905eb, and `origin/master` contains the change commit 325fb308 and the register commit 979017d2. Recheck: `git branch -r --contains 325fb308`.
+- Issue #92 observed closed at 2026-12-07T22:39:59Z with reason completed, after a closing comment that names 325fb308. The commits carried `Refs`, so the push did not close the issue; a separate `gh issue close` did. Recheck: `gh api repos/jeonghanlee/epicsarchiverap-maven/issues/92 --jq .state`.
 
 ##### GitHub Projection
 
 Title: Complete the landing page of the manual and the step reference of the bundle install
 Labels: documentation
 GitHub Milestone: none
-Observed State: open
+Observed State: closed
 Observed Labels: documentation
 Observed Milestone: none
-Last Compared: 2026-12-07 08:27 UTC with `gh issue view 92`, updated 2026-12-07T08:27:31Z
+Last Compared: 2026-12-07 22:40 UTC with `gh api repos/jeonghanlee/epicsarchiverap-maven/issues/92`
 
 #### M3 - Make ValveConcurrencyTest wait for the retrieval application before it sends its load
 
@@ -1498,8 +1501,184 @@ Backlog rows are unassigned, use the same schema, and are excluded from the rele
 
 | Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| Scripts and checks | M21 | Find the cause of the timeout of PVAccessMetadataTest | Milestone | Not started | Yes | | The cause of the timeout of `PVAccessMetadataTest.scanRetainsMetadataUntilAValueIsStored` that failed once on the JDK 21 job is named from the test and its wait, and the test is changed so that it does not time out on a loaded host, or the failure is recorded as not reproduced with the runs that were made; [detail](#m21---find-the-cause-of-the-timeout-of-pvaccessmetadatatest) |
+| Scripts and checks | M22 | Read the informational JDK 25 job of the Maven workflow | Milestone | Not started | Yes | | The result of the JDK 25 job is read on the Maven runs that follow its commit and recorded, a failure it shows is recorded as separate work with its cause, and the owner decides whether the job stays informational; [detail](#m22---read-the-informational-jdk-25-job-of-the-maven-workflow) |
+| Scripts and checks | M23 | Find why the push of 99ec67bc started no Maven run | Milestone | Not started | Yes | | The cause of the missing Maven run on the push of 99ec67bc is named, or the next push of a path outside `paths-ignore` is observed to start a Maven run and the missing run is recorded as not reproduced; [detail](#m23---find-why-the-push-of-99ec67bc-started-no-maven-run) |
 
 ### Backlog Details
+
+#### M21 - Find the cause of the timeout of PVAccessMetadataTest
+
+Origin: 2aecc361 / M21
+Identity History: none
+GitHub Issue: none (tracked in this register only)
+Status: Not started
+
+##### Summary
+
+On the first attempt of Maven workflow run 47873762772 (commit 979017d2, code commit 9ca63922) the JDK 21 job failed in `PVAccessMetadataTest.scanRetainsMetadataUntilAValueIsStored`: the test timed out waiting for a PVA update, 1 of 1266 tests. The Debian 13 and Rocky Linux 8.10 jobs of the same run passed, the rerun of the failed job passed, a local `./mvnw -B -ntp clean verify` passed with 1266 tests, and the Maven run 47905275181 on commit 184905eb passed all jobs. Commit 9ca63922 changed `FileEventStreamSearchTest` only and did not touch this test, so the failure is a candidate for a timing dependence of the test; the cause is not established.
+
+##### Scope
+
+- Read the test and the wait that timed out, and name what the wait depends on.
+- Change the test so that it does not depend on that timing, or record that the failure was not reproduced with the runs that were made.
+
+Out of scope: the other tests of the PVA family and the PVA server code, unless the cause is found there, in which case the finding is recorded as separate work.
+
+##### Completion Criteria
+
+- The cause of the timeout is named with the line of the test or of the code it waits on, or the failure is recorded as not reproduced with the number and the kind of the runs.
+- The test passes in repeated runs on an idle host and on a host loaded by one busy loop for each core.
+
+##### Dependencies And Decisions
+
+- none
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Read `PVAccessMetadataTest` and the wait of `scanRetainsMetadataUntilAValueIsStored`.
+2. Repeat the test on an idle host and on a loaded host, and change the test as the cause requires.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Unit | `./mvnw -B -ntp -Dtest=PVAccessMetadataTest test`, repeated on an idle host | JDK 21, Linux | Every run passes |
+| T2 | Unit | the same command, repeated with the host loaded by one busy loop for each core | JDK 21, Linux | Every run passes after the change; the runs before the change show whether the failure is reproduced |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | JDK 21, Linux | Pending | none |
+| T2 | Not run | JDK 21, Linux | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+none: this row has no issue.
+
+#### M22 - Read the informational JDK 25 job of the Maven workflow
+
+Origin: 2aecc361 / M22
+Identity History: none
+GitHub Issue: none (tracked in this register only)
+Status: Not started
+
+##### Summary
+
+Commit 99ec67bc added the job "Build and test on JDK 25 (informational)" to `.github/workflows/maven.yml`. JDK 25 is the next long-term support release of Java. The job runs `./mvnw -B -ntp clean verify` on Temurin 25 with `continue-on-error: true`, so a failure shows in the job and does not fail the workflow; the sources still compile for release 21. The first result is the Maven run 47905275181 (`workflow_dispatch` on 184905eb, completed 2026-12-07T20:20:15Z), whose JDK 25 job concluded success. No other run of the job exists.
+
+##### Scope
+
+- Read the conclusion of the JDK 25 job on the Maven runs that follow, through the conclusion of the job and not through the conclusion of the workflow.
+- Record a failure of the job with its cause as separate work for the owner's direction, and record the owner's decision on whether the job stays informational.
+
+Out of scope: a change of the Java release of the sources, and a change of the required jobs.
+
+##### Completion Criteria
+
+- The conclusion of the JDK 25 job is recorded for the Maven runs that follow its commit, with the run IDs.
+- Each failure of the job is recorded as separate work with its cause, or no failure is observed.
+- The owner has decided whether the job stays informational, with the decision date.
+
+##### Dependencies And Decisions
+
+- none
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Read the JDK 25 job of each Maven run that follows its commit.
+2. Record the results and the failures, and ask the owner for the decision on the job.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Suite | `gh run view <run-id> --json jobs` for each Maven run after 99ec67bc, reading the job "Build and test on JDK 25 (informational)" | GitHub Actions | Every conclusion is recorded with its run ID |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-12-07T20:20:15Z | GitHub Actions | Pending | Run 47905275181 on 184905eb: the JDK 25 job concluded success; later runs are not read yet. Recheck: `gh run view 47905275181 --json jobs` |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+none: this row has no issue.
+
+#### M23 - Find why the push of 99ec67bc started no Maven run
+
+Origin: 2aecc361 / M23
+Identity History: none
+GitHub Issue: none (tracked in this register only)
+Status: Not started
+
+##### Summary
+
+Commit 99ec67bc changed `.github/workflows/maven.yml`, a path that `paths-ignore` of the workflow does not list, and was pushed to master. The workflow was active, but no Maven run was created for that commit: a query by head commit found none, and the run list held none 36 minutes after the push. The Maven run 47905275181 exists only because a `workflow_dispatch` was run on master afterwards. The cause is not established.
+
+##### Scope
+
+- Find the cause of the missing run, from the workflow file, the repository settings and the push events of the following commits.
+- Observe whether the next push of a path outside `paths-ignore` starts a Maven run.
+
+Out of scope: a change of the workflow triggers before the cause is known.
+
+##### Completion Criteria
+
+- The cause is named with its evidence, or the next push of a path outside `paths-ignore` is observed to start a Maven run and the missing run of 99ec67bc is recorded as not reproduced.
+
+##### Dependencies And Decisions
+
+- none
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Read the trigger section of `.github/workflows/maven.yml` and the repository Actions settings.
+2. At the next push of a path outside `paths-ignore`, read the runs of that commit.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Manual | at the next push to master of a path outside `paths-ignore`, `gh run list --workflow maven.yml --commit <sha>` | GitHub Actions | A Maven run of event push exists for the commit |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | GitHub Actions | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+none: this row has no issue.
 
 ## History
 
