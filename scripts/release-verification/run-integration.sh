@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Runs named integration tests of the default Maven project inside a private network namespace: a private loopback, Channel Access and
+# Runs integration tests of the default Maven project inside a private network namespace: a private loopback, Channel Access and
 # PV Access restricted to it, Tomcat 9 and softIocPVX from the locations named below. The WARs must already be built in target/ by
-# "./mvnw clean package".
-# Usage:  unshare -rn bash scripts/release-verification/run-integration.sh LOG_FILE TEST_CLASS[,TEST_CLASS...]
+# "./mvnw clean package". With test classes named, it runs those classes; with none named, it runs the whole integration profile with
+# the test selection of the profile.
+# Usage:  unshare -rn bash scripts/release-verification/run-integration.sh LOG_FILE [TEST_CLASS[,TEST_CLASS...]]
 # Environment (required): EPICS_BIN  folder with the EPICS base tools (caget, ...)
 #                         PVXS_BIN   folder with softIocPVX
-#                         TOMCAT_HOME  Tomcat 9 folder
+#                         TOMCAT_HOME  Tomcat 9 folder that holds conf_original, a copy of its unchanged conf folder
 # Environment (optional): JAVA_HOME  JDK 21 folder (default /usr/lib/jvm/java-21-openjdk-amd64)
 set -euo pipefail
 
@@ -14,8 +15,20 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 : "${PVXS_BIN:?set PVXS_BIN to the folder with softIocPVX}"
 : "${TOMCAT_HOME:?set TOMCAT_HOME to the Tomcat 9 folder}"
 
-log="${1:?usage: run-integration.sh LOG_FILE TEST_CLASS[,TEST_CLASS...]}"
-tests="${2:?usage: run-integration.sh LOG_FILE TEST_CLASS[,TEST_CLASS...]}"
+log="${1:?usage: run-integration.sh LOG_FILE [TEST_CLASS[,TEST_CLASS...]]}"
+tests="${2:-}"
+
+# TomcatSetup builds the conf folder of every test appliance from conf_original.
+if [[ ! -d "${TOMCAT_HOME}/conf_original" ]]; then
+    printf 'run-integration.sh: %s does not exist; copy the unchanged conf folder of the Tomcat there first\n' \
+        "${TOMCAT_HOME}/conf_original" >&2
+    exit 2
+fi
+
+mvn_args=(-B -ntp -o test -P integration)
+if [[ -n "${tests}" ]]; then
+    mvn_args+=("-Dtest=${tests}")
+fi
 
 cd "${ROOT}"
 ip link set lo up
@@ -31,7 +44,8 @@ export JAVA_TOOL_OPTIONS="-Duser.home=${HOME}"
     date -u +%FT%TZ
     git rev-parse HEAD
     command -v softIocPVX
-    ./mvnw -B -ntp -o test -P integration -Dtest="${tests}" 2>&1 && rc=0 || rc=$?
+    printf './mvnw %s\n' "${mvn_args[*]}"
+    ./mvnw "${mvn_args[@]}" 2>&1 && rc=0 || rc=$?
     echo "mvn exit ${rc}"
     date -u +%FT%TZ
 } > "${log}" 2>&1 || true

@@ -5,22 +5,29 @@ built first: `./mvnw -B -ntp -o clean package -DskipTests` writes them to `targe
 
 | File | Purpose |
 | --- | --- |
-| `run-integration.sh` | Runs named Maven integration tests (`-P integration`) inside a private network namespace: a private loopback, Channel Access and PV Access restricted to it. |
+| `run-integration.sh` | Runs named Maven integration tests (`-P integration`), or the whole profile when none is named, inside a private network namespace: a private loopback, Channel Access and PV Access restricted to it. |
 | `check-display-limits.py` | Checks the display limits of `SR:RF:CAV2:TEMP` after an IOC restart through the running local appliance and the management API, then restores the deployment. It covers the display and control limits only. |
 | `check-type-change.sh` | Checks the type, the unit and the precision that the appliance stores for `SR:BPM:03:Y` before and after `changeTypeForPV`, with its own `softIocPVX` and its own local appliance inside a private network namespace. |
 
 ## run-integration.sh
 
-    unshare -rn bash scripts/release-verification/run-integration.sh LOG_FILE TEST_CLASS[,TEST_CLASS...]
+    unshare -rn bash scripts/release-verification/run-integration.sh LOG_FILE [TEST_CLASS[,TEST_CLASS...]]
 
-`LOG_FILE` receives the start time, the commit, the path of `softIocPVX`, the Maven output, the line `mvn exit N` and the end time. The tests of the
-release verification are `PVAccessMetadataIntegrationTest` and `RetrievalOperatorMemoryNetworkTest,PvaOperatorMemoryNetworkTest`.
+`LOG_FILE` receives the start time, the commit, the path of `softIocPVX`, the Maven command, the Maven output, the line `mvn exit N` and the end
+time. The tests of the release verification are `PVAccessMetadataIntegrationTest` and
+`RetrievalOperatorMemoryNetworkTest,PvaOperatorMemoryNetworkTest`.
+
+With no `TEST_CLASS`, the script runs the whole integration profile with the test selection of the profile, without `-Dtest`. A pattern such as
+`*` replaces that selection and also runs the classes that `PvaTest` runs as a suite (`PvaSuiteTst*`) on their own, where they fail.
+
+The script stops with exit status 2 before Maven starts when `$TOMCAT_HOME/conf_original` does not exist. `TomcatSetup` builds the `conf` folder of
+every test appliance from it; make it once with `cp -r "$TOMCAT_HOME/conf" "$TOMCAT_HOME/conf_original"`.
 
 | Variable | Meaning |
 | --- | --- |
 | `EPICS_BIN` | Folder with the EPICS base tools (required). |
 | `PVXS_BIN` | Folder with `softIocPVX` (required). |
-| `TOMCAT_HOME` | Tomcat 9 folder (required). |
+| `TOMCAT_HOME` | Tomcat 9 folder that holds `conf_original` (required). |
 | `JAVA_HOME` | JDK 21 folder (default `/usr/lib/jvm/java-21-openjdk-amd64`). |
 
 ## check-display-limits.py
