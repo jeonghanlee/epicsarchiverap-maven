@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. Next: M3 (ValveConcurrencyTest): two ways to keep its second test on a loaded host failed on 2026-12-08 and 2026-12-09, and the second test repeats `RetrievalProtectedValveNetworkTest`, so M3 removed it and keeps the first test, which T1 and T2 passed; the startup defect of mgmt under load is M24. Next: the change of M3 is committed, issue #85, which still describes the earlier cause, is brought in line with the detail and closed by a separate issue operation, and M3 is Complete once #85 is observed closed. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. Next: M24, whose draft plan waits for the two owner questions in its step 1. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -21,7 +21,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Platform | M26 | Move the build, the launcher and the manual to Tomcat 9.0.124 | Milestone | Complete | No | D15 | `pom.xml`, `scripts/run-local-appliance.bash`, `docs/book/src/developer.md`, `docs/book/src/install-bundle.md` and `scripts/ui-static-checks.bash` name Tomcat 9.0.124 and no 9.0.122 is left outside the records of earlier runs; the download of the install page passes its checksum, the static checks and the default suite pass, and the integration profile passes on Tomcat 9.0.124 through `run-integration.sh`, which runs the whole profile when no test class is named and refuses a Tomcat without `conf_original`; [detail](#m26---move-the-build-the-launcher-and-the-manual-to-tomcat-90124) |
 | Scripts and checks | M27 | Make RetrievalAdmissionNetworkTest place its pair again after a refusal by memory pressure | Milestone | Complete | No | | A pair whose request is refused by memory pressure before the admission window is reached is drained and placed again within the attempts of the test, and each attempt and the reason it was given up are written to `admission-outcomes.txt`; every check made after the window is reached fails at once as before, and the absence of pressure and cancellation messages is checked on the console written after the accepted attempt started; the class passes five runs through `run-integration.sh`; [detail](#m27---make-retrievaladmissionnetworktest-place-its-pair-again-after-a-refusal-by-memory-pressure) |
 | Scripts and checks | M28 | Find the built WARs of the commit when the build day has passed | Milestone | Complete | No | | The integration tests use the WARs named by the final name of the Maven run when they exist, and otherwise the latest build day of the same commit for which all four WARs exist; with no such WAR they stop with a message naming the folder and the commit; `TomcatSetup` and `RetrievalProtectedValveNetworkTest` find the WARs by one method; an integration class passes through `run-integration.sh` with WARs of an earlier UTC day only; [detail](#m28---find-the-built-wars-of-the-commit-when-the-build-day-has-passed) |
-| Scripts and checks | M3 | Remove the retrieval valve test of ValveConcurrencyTest that RetrievalProtectedValveNetworkTest repeats | Milestone | In progress | No | | `ValveConcurrencyTest` keeps only its first test, which sends real requests above the concurrency to mgmt; the second test, which `RetrievalProtectedValveNetworkTest` repeats, and the constants, helpers and imports that only it used are removed, and the class comment describes the first test; the class passes through `run-integration.sh` on a host without added load and on a loaded host; [detail](#m3---remove-the-retrieval-valve-test-of-valveconcurrencytest-that-retrievalprotectedvalvenetworktest-repeats) |
+| Scripts and checks | M3 | Remove the retrieval valve test of ValveConcurrencyTest that RetrievalProtectedValveNetworkTest repeats | Milestone | Complete | No | | `ValveConcurrencyTest` keeps only its first test, which sends real requests above the concurrency to mgmt; the second test, which `RetrievalProtectedValveNetworkTest` repeats, and the constants, helpers and imports that only it used are removed, and the class comment describes the first test; the class passes through `run-integration.sh` on a host without added load and on a loaded host; [detail](#m3---remove-the-retrieval-valve-test-of-valveconcurrencytest-that-retrievalprotectedvalvenetworktest-repeats) |
 | Appliance defects | M24 | Record a component as started only when its post startup has completed | Milestone | Not started | Yes | | mgmt logs that all components of the appliance have started up only when each of them reports `STARTUP_COMPLETE`; an integration test that runs the startup with the valve thresholds at 1 s on a loaded host fails on the code before the change; the default suite passes; [detail](#m24---record-a-component-as-started-only-when-its-post-startup-has-completed) |
 | Appliance defects | M4 | Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess | Milestone | Not started | Yes | D10 | With IPv6 disabled for pvAccess (`EPICS_PVA_ENABLE_IPV6=NO`) the pvAccess servers of mgmt and retrieval start: a test in the default suite creates the two servlets under that setting and fails on the code before the change, and the default suite passes; [detail](#m4---start-the-pvaccess-servers-of-mgmt-and-retrieval-when-ipv6-is-disabled-for-pvaccess) |
 | Appliance defects | M5 | Read the limit of the reports by one rule | Milestone | Not started | Yes | | Every report that takes `limit` answers HTTP 400 with the reason for a value that is not an integer of at least 1 and applies a valid value, the scripting page names the rule for each call, and a test of the default suite drives each report with `abc`, an empty value, `0`, `-1`, `2147483648` and a valid value; [detail](#m5---read-the-limit-of-the-reports-by-one-rule) |
@@ -424,7 +424,7 @@ Last Compared: never
 Origin: 2aecc361 / M3
 Identity History: none
 GitHub Issue: #85 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/85)
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -474,17 +474,18 @@ Superseded Plan Artifacts: the plan accepted and authorized on 2026-12-08, whose
 
 ##### Closure Evidence
 
-- none
+- Landed on origin/master, observed 2026-12-09 10:37 UTC with `git fetch` and `git branch -r --contains`: f7b4c253 (the test) and 12d63ed6 (this register). T1 and T2 passed.
+- Issue #85: title and body brought in line with the removal, closing comment posted, and closed as completed; observed closed at 2026-12-09 10:37:16 UTC with `gh issue view 85` and `gh api repos/jeonghanlee/epicsarchiverap-maven/issues/85` (state_reason completed).
 
 ##### GitHub Projection
 
-Title: ValveConcurrencyTest fails on a loaded host because its valve thresholds stop the startup
+Title: ValveConcurrencyTest repeats a retrieval valve test that fails on a loaded host
 Labels: bug
 GitHub Milestone: none
-Observed State: open
+Observed State: closed
 Observed Labels: bug
 Observed Milestone: none
-Last Compared: 2026-12-07 with `gh issue view 85`
+Last Compared: 2026-12-09 10:37 UTC with `gh issue view 85`, updated 2026-12-09T10:37:16Z
 
 #### M24 - Record a component as started only when its post startup has completed
 
