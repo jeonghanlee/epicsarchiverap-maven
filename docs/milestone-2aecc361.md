@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. Next: M3 (ValveConcurrencyTest): the whole scenario of the test was examined again on 2026-12-07 and the plan of M3 was revised as a draft from it; the startup defect of mgmt that the examination found is M24. Next: the owner reads and accepts the revised plan of M3, then the test is changed and checked as its Test Plan says. Issue #85 still describes the earlier cause and is brought in line with the detail by a separate issue operation. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. Next: M3 (ValveConcurrencyTest): two ways to keep its second test on a loaded host failed on 2026-12-08 and 2026-12-09, and the second test repeats `RetrievalProtectedValveNetworkTest`, so M3 removed it and keeps the first test, which T1 and T2 passed; the startup defect of mgmt under load is M24. Next: the change of M3 is committed, issue #85, which still describes the earlier cause, is brought in line with the detail and closed by a separate issue operation, and M3 is Complete once #85 is observed closed. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -21,7 +21,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Platform | M26 | Move the build, the launcher and the manual to Tomcat 9.0.124 | Milestone | Complete | No | D15 | `pom.xml`, `scripts/run-local-appliance.bash`, `docs/book/src/developer.md`, `docs/book/src/install-bundle.md` and `scripts/ui-static-checks.bash` name Tomcat 9.0.124 and no 9.0.122 is left outside the records of earlier runs; the download of the install page passes its checksum, the static checks and the default suite pass, and the integration profile passes on Tomcat 9.0.124 through `run-integration.sh`, which runs the whole profile when no test class is named and refuses a Tomcat without `conf_original`; [detail](#m26---move-the-build-the-launcher-and-the-manual-to-tomcat-90124) |
 | Scripts and checks | M27 | Make RetrievalAdmissionNetworkTest place its pair again after a refusal by memory pressure | Milestone | Complete | No | | A pair whose request is refused by memory pressure before the admission window is reached is drained and placed again within the attempts of the test, and each attempt and the reason it was given up are written to `admission-outcomes.txt`; every check made after the window is reached fails at once as before, and the absence of pressure and cancellation messages is checked on the console written after the accepted attempt started; the class passes five runs through `run-integration.sh`; [detail](#m27---make-retrievaladmissionnetworktest-place-its-pair-again-after-a-refusal-by-memory-pressure) |
 | Scripts and checks | M28 | Find the built WARs of the commit when the build day has passed | Milestone | Complete | No | | The integration tests use the WARs named by the final name of the Maven run when they exist, and otherwise the latest build day of the same commit for which all four WARs exist; with no such WAR they stop with a message naming the folder and the commit; `TomcatSetup` and `RetrievalProtectedValveNetworkTest` find the WARs by one method; an integration class passes through `run-integration.sh` with WARs of an earlier UTC day only; [detail](#m28---find-the-built-wars-of-the-commit-when-the-build-day-has-passed) |
-| Scripts and checks | M3 | Make ValveConcurrencyTest pass on a loaded host | Milestone | Not started | Yes | | The second test of the class starts the appliance with the default valve thresholds, lowers the stuck and interrupt thresholds to 1 s through JMX after the startup and before its requests, counts a request stopped by the interrupt of the valve as a stopped admitted request, and passes on an idle and on a loaded host; [detail](#m3---make-valveconcurrencytest-pass-on-a-loaded-host) |
+| Scripts and checks | M3 | Remove the retrieval valve test of ValveConcurrencyTest that RetrievalProtectedValveNetworkTest repeats | Milestone | In progress | No | | `ValveConcurrencyTest` keeps only its first test, which sends real requests above the concurrency to mgmt; the second test, which `RetrievalProtectedValveNetworkTest` repeats, and the constants, helpers and imports that only it used are removed, and the class comment describes the first test; the class passes through `run-integration.sh` on a host without added load and on a loaded host; [detail](#m3---remove-the-retrieval-valve-test-of-valveconcurrencytest-that-retrievalprotectedvalvenetworktest-repeats) |
 | Appliance defects | M24 | Record a component as started only when its post startup has completed | Milestone | Not started | Yes | | mgmt logs that all components of the appliance have started up only when each of them reports `STARTUP_COMPLETE`; an integration test that runs the startup with the valve thresholds at 1 s on a loaded host fails on the code before the change; the default suite passes; [detail](#m24---record-a-component-as-started-only-when-its-post-startup-has-completed) |
 | Appliance defects | M4 | Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess | Milestone | Not started | Yes | D10 | With IPv6 disabled for pvAccess (`EPICS_PVA_ENABLE_IPV6=NO`) the pvAccess servers of mgmt and retrieval start: a test in the default suite creates the two servlets under that setting and fails on the code before the change, and the default suite passes; [detail](#m4---start-the-pvaccess-servers-of-mgmt-and-retrieval-when-ipv6-is-disabled-for-pvaccess) |
 | Appliance defects | M5 | Read the limit of the reports by one rule | Milestone | Not started | Yes | | Every report that takes `limit` answers HTTP 400 with the reason for a value that is not an integer of at least 1 and applies a valid value, the scripting page names the rule for each call, and a test of the default suite drives each report with `abc`, an empty value, `0`, `-1`, `2147483648` and a valid value; [detail](#m5---read-the-limit-of-the-reports-by-one-rule) |
@@ -419,59 +419,58 @@ Observed Labels: none
 Observed Milestone: none
 Last Compared: never
 
-#### M3 - Make ValveConcurrencyTest pass on a loaded host
+#### M3 - Remove the retrieval valve test of ValveConcurrencyTest that RetrievalProtectedValveNetworkTest repeats
 
 Origin: 2aecc361 / M3
 Identity History: none
 GitHub Issue: #85 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/85)
-Status: Not started
+Status: In progress
 
 ##### Summary
 
-`requestsAboveTheConcurrencyAreRefusedAtOnceAndALongRequestIsReported` of `ValveConcurrencyTest` starts the appliance with the stuck and interrupt thresholds of the valves at 1 s (the JVM properties `archappl.valve.stuckThresholdSeconds` and `archappl.valve.interruptThresholdSeconds`), and those thresholds are in force during the startup: the startup calls between the web applications are requests and pass the valves of `META-INF/context.xml`. With the host loaded by one busy loop for each of its 16 cores, 3 of 5 runs on 2026-11-26 failed, and in each of the three the `StuckThreadDetectionValve` of retrieval interrupted the request `/retrieval/bpl/postStartup` after about 1.8 s; retrieval never logged "Start complete for webapp RETRIEVAL", and mgmt still logged "All components in this appliance have started up", the log that `TomcatSetup.setUpWebApps` waits for (M24). In the two runs that passed no startup request was interrupted. The logs of these runs are local files (`work/valve-load-1.log` to `work/valve-load-5.log`, not tracked). The test then sends its requests to a retrieval application that answers HTTP 503 "Retrieval application has not started" and stays in that state, which is why a wait of 30 s for the application to start was not enough in 4 of 5 runs, and the test counts every 503 that does not name the deadline as a valve refusal, so `assertEquals(REQUESTS - CONCURRENCY, refused)` fails with five refusals instead of three. A second assumption also fails: a request ends either at the application deadline or at the interrupt of the valve, `Cancellation.reason()` checks the interrupt first, and the test counts only the deadline message as a stop; one of three runs without added load ended with one request of each kind. The test carries the `integration` tag and does not run in the default CI job.
+`requestsAboveTheConcurrencyAreRefusedAtOnceAndALongRequestIsReported` of `ValveConcurrencyTest` starts the appliance with the stuck and interrupt thresholds of the valves at 1 s (the JVM properties `archappl.valve.stuckThresholdSeconds` and `archappl.valve.interruptThresholdSeconds`), and those thresholds are in force during the startup: the startup calls between the web applications are requests and pass the valves of `META-INF/context.xml`. With the host loaded by one busy loop for each of its 16 cores, 3 of 5 runs on 2026-11-26 failed, and in each of the three the `StuckThreadDetectionValve` of retrieval interrupted the request `/retrieval/bpl/postStartup` after about 1.8 s; retrieval never logged "Start complete for webapp RETRIEVAL", and mgmt still logged "All components in this appliance have started up", the log that `TomcatSetup.setUpWebApps` waits for (M24). In the two runs that passed no startup request was interrupted. The logs of these runs are local files (`work/valve-load-1.log` to `work/valve-load-5.log`, not tracked). The test then sends its requests to a retrieval application that answers HTTP 503 "Retrieval application has not started" and stays in that state, which is why a wait of 30 s for the application to start was not enough in 4 of 5 runs, and the test counts every 503 that does not name the deadline as a valve refusal, so `assertEquals(REQUESTS - CONCURRENCY, refused)` fails with five refusals instead of three. A second assumption also fails: a request ends either at the application deadline or at the interrupt of the valve, `Cancellation.reason()` checks the interrupt first, and the test counts only the deadline message as a stop; one of three runs without added load ended with one request of each kind. The application deadline is read once, when retrieval starts: the constructor of `RetrievalMemoryProtection` (line 159 at commit f9b5e8c0) takes the larger of the two thresholds from the JVM properties. The thresholds cannot be lowered after the startup: the JMX descriptor of `StuckThreadDetectionValve` in Tomcat 9.0.124 (`org/apache/catalina/valves/mbeans-descriptors.xml` in `catalina.jar`) exposes `threshold` and not `interruptThreadThreshold`, and setting `interruptThreadThreshold` through JMX failed with `AttributeNotFoundException` on 2026-12-08. The stuck threshold alone only reports a long request; the interrupt threshold interrupts it. The test carries the `integration` tag and does not run in the default CI job. Measured on 2026-12-08 with the stuck threshold at 1 s and the interrupt threshold at its default (logs `work/tmp/m3-measure.log` and `work/tmp/m3-measure-idle.log`, not tracked): the longest startup call took 2.78 s on the host loaded by one busy loop for each core (load average 22.9), and an admitted request of the test took 16.4 s and 19.2 s there and 4.9 s on a host without added load, so no interrupt threshold leaves a margin on both sides. The second test repeats `RetrievalProtectedValveNetworkTest`, which starts the appliance with the same concurrency of 2 and thresholds of 1 s, sends five retrieval requests, and requires three valve refusals and two stops at the deadline. The first test of the class, `managementRequestsAboveTheConcurrencyAreRefusedWhileRealSearchesRun`, is the only test that sends real requests above the concurrency to mgmt; it does not lower the thresholds.
 
 ##### Scope
 
-- Start the appliance with the default stuck and interrupt thresholds, and lower both to 1 s on the valves of mgmt and retrieval through JMX after the startup and before the requests are sent; the concurrency stays set by its JVM property.
-- Count a request stopped by the interrupt of the valve as a stopped admitted request, as one stopped by the deadline is, and keep a plain valve refusal counted as a refusal.
+- Remove `requestsAboveTheConcurrencyAreRefusedAtOnceAndALongRequestIsReported` from `ValveConcurrencyTest`, with the constants, helpers and imports that only it uses, and describe the first test in the class comment.
 
-Out of scope: the first test of the class; the valve settings of `META-INF/context.xml`; the startup defect of mgmt that the thresholds exposed, which is M24.
+Out of scope: the first test of the class; `RetrievalProtectedValveNetworkTest`, `RetrievalFrontSnapshotDeadlineNetworkTest` and the other tests that start the appliance with thresholds of 1 s, whose startup carries the same risk on a loaded host; the startup defect of mgmt that the thresholds exposed, which is M24.
 
 ##### Completion Criteria
 
-- The stuck and interrupt thresholds of 1 s are in force when the requests are sent and not during the startup; the test reads them back through JMX before it sends the requests.
-- A request stopped by the interrupt of the valve is counted as a stopped admitted request, and a plain valve refusal is still counted as a refusal.
-- The class passes five runs on an idle host and five runs on a host loaded by one busy loop for each core.
+- `ValveConcurrencyTest` holds only its first test, and no constant, helper or import is left that nothing uses.
+- The class passes one run on a host without added load and three runs on a host loaded by one busy loop for each core.
 
 ##### Dependencies And Decisions
 
-- Decision Date: 2026-12-07. The owner decided that the test and the startup defect of mgmt are worked as two rows, this row and M24. This row does not wait for M24: with the low thresholds set after the startup, the test no longer depends on the startup defect.
+- Decision Date: 2026-12-07. The owner decided that the test and the startup defect of mgmt are worked as two rows, this row and M24. This row does not wait for M24.
+- Decision Date: 2026-12-08. The owner chose to lower the thresholds through JMX after the startup, so the second test checks the valve interrupt and not the application deadline, which other tests check.
+- Decision Date: 2026-12-08. JMX cannot set `interruptThreadThreshold`, so the owner chose, in place of the decision above, to start the appliance with the stuck threshold at 1 s and a longer interrupt threshold. The test keeps checking the application deadline; a startup call that runs longer than N on a loaded host still fails the startup, so the risk of the startup is lowered, not removed.
+- Decision Date: 2026-12-09. No interrupt threshold leaves a margin on both sides, and the second test repeats `RetrievalProtectedValveNetworkTest`; the owner decided, in place of the two decisions above, to remove the second test and to leave the risk of the startup under load to M24.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
-Superseded Plan Artifacts: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-09
+Implementation Authorization: 2026-12-09
+Superseded Plan Artifacts: the plan accepted and authorized on 2026-12-08, whose step 3 counted a stop by the interrupt together with a stop at the deadline; the plan accepted and authorized on 2026-12-08 that lowered the thresholds through JMX, whose step 1 found that JMX cannot set `interruptThreadThreshold`; the plan accepted and authorized on 2026-12-08 that raised the interrupt threshold, whose step 1 found no threshold with a margin on both sides
 
-1. Check on a running fixture that the attributes `threshold` and `interruptThreadThreshold` of `StuckThreadDetectionValve` can be set through JMX and take effect, that is, a request that runs past the new threshold is reported and interrupted; if they cannot, the plan is revised before the test is changed.
-2. In the second test, drop the two threshold properties from the JVM options, and after `TomcatSetup.setUpWebApps` set both thresholds to 1 s on the valves of `/mgmt` and `/retrieval` through the JMX connection the test already opens, then read them back.
-3. Count the two stop messages of an admitted request together and keep the count of plain refusals.
-4. Run the class on an idle host and on a host loaded by one busy loop for each core (T1, T2).
+1. Restore `ValveConcurrencyTest` to the last commit, then remove the second test and every constant, helper and import that only it uses, and rewrite the class comment for the first test.
+2. Compile the tests and run T1 and T2.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Integration | the class `ValveConcurrencyTest` through `scripts/release-verification/run-integration.sh`, five runs on an idle host | JDK 21, Linux | Every run passes |
-| T2 | Integration | the same five runs with the host loaded by one busy loop for each core | JDK 21, Linux | Every run passes; before the change 3 of 5 runs failed on 2026-11-26 |
+| T1 | Integration | the class `ValveConcurrencyTest` through `scripts/release-verification/run-integration.sh`, one run on a host without added load | JDK 21, Linux | `mvn exit 0`; Tests run 1, Failures 0, Errors 0 |
+| T2 | Integration | the same command, three runs with the host loaded by one busy loop for each core | JDK 21, Linux | Every run shows `mvn exit 0` and Tests run 1, Failures 0, Errors 0 |
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | JDK 21, Linux | Pending | none |
-| T2 | Not run | JDK 21, Linux | Pending | none |
+| T1 | 2026-12-09 10:15 to 10:16 UTC | OpenJDK 21.0.13.1, Debian 13, Tomcat 9.0.124 with `conf_original`, EPICS 7.0.10 with PVXS 1.5.3, load average 1.2 at the start | Pass | `run-integration.sh` with `ValveConcurrencyTest`, commit f9b5e8c0 with the uncommitted change of this row: `mvn exit 0`, Tests run 1, Failures 0, Errors 0; three searches refused with 503 after 49 ms, two answered 200 after 5.09 s, recovery 200 (`work/tmp/m3-t1.log`, not tracked) |
+| T2 | 2026-12-09 10:16 to 10:20 UTC | the same, with one busy loop on each of the 16 cores, load average 21.5 to 25.6 at the end of the runs | Pass | three runs of the same command: each `mvn exit 0`, Tests run 1, Failures 0, Errors 0; refusals after 98 to 225 ms, permitted searches answered 200 after 5.13 to 5.36 s, recovery 200 (`work/tmp/m3-t2-run1.log` to `m3-t2-run3.log`) |
 
 ##### Closure Evidence
 
