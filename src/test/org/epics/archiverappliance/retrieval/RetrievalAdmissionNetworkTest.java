@@ -7,6 +7,7 @@ import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.time.Duration;
@@ -160,11 +161,15 @@ public class RetrievalAdmissionNetworkTest {
                 // The server's live set keeps settling for a while after startup, so one calibration cannot place the
                 // pair exactly. Each attempt takes a fresh control at the current length, holds the pair, collects and
                 // reads the old generation; a pair outside the window is drained and the length is corrected from the
-                // memory that pair retained over the idle set measured right after the drain.
+                // memory that pair retained over the idle set measured right after the drain. A pair request refused by
+                // memory pressure means the window was not reached, so the condition under test was never established:
+                // the attempt is given up and repeated at the same length. Nothing after the window is retried.
                 Body control;
                 int attempt = 0;
+                int consoleStart = 0;
                 while (true) {
                     attempt++;
+                    consoleStart = server.tomcat.consoleLines(APPLIANCE).size();
                     phase.set("single-control");
                     var single = server.client.send(request, HttpResponse.BodyHandlers.ofInputStream());
                     bodies.add(single.body());
@@ -178,16 +183,39 @@ public class RetrievalAdmissionNetworkTest {
                     for (int i = 0; i < 2; i++) {
                         pending.add(server.client.sendAsync(request, HttpResponse.BodyHandlers.ofInputStream()));
                     }
+                    int pressureRefusals = 0;
                     for (var future : pending) {
                         var response = future.get(RESPONSE_SECONDS, TimeUnit.SECONDS);
                         bodies.add(response.body());
                         outcomes.add("overlapStatus=" + response.statusCode());
-                        assertEquals(200, response.statusCode(), "Both accumulating requests must be admitted");
+                        if (response.statusCode() != 200) {
+                            String body = new String(response.body().readAllBytes(), StandardCharsets.UTF_8);
+                            outcomes.add("overlapBody=" + body);
+                            assertTrue(response.statusCode() == 503 && body.contains("Retrieval memory pressure:"),
+                                    "Both accumulating requests must be admitted: " + response.statusCode() + " " + body);
+                            pressureRefusals++;
+                        }
+                    }
+                    if (pressureRefusals > 0) {
+                        outcomes.add("attempt=" + attempt + " givenUp=pressureRefusal refusals=" + pressureRefusals);
+                        assertTrue(attempt < MAX_ATTEMPTS, "Incomplete exposure: the held pair did not reach the admission"
+                                + " window in " + MAX_ATTEMPTS + " attempts: " + outcomes);
+                        phase.set("drain-refused");
+                        for (var future : pending) {
+                            var response = future.join();
+                            if (response.statusCode() == 200) consume(response.body());
+                        }
+                        server.memory.gc();
+                        continue;
                     }
                     server.memory.gc();
                     long held = server.oldPool.getCollectionUsage().getUsed();
                     outcomes.add("attempt=" + attempt + " heldCollected=" + held);
-                    if (held > maximum * .50 && held < maximum * .60) break;
+                    if (held > maximum * .50 && held < maximum * .60) {
+                        outcomes.add("attempt=" + attempt + " accepted");
+                        break;
+                    }
+                    outcomes.add("attempt=" + attempt + " givenUp=windowMissed");
                     assertTrue(attempt < MAX_ATTEMPTS, "Incomplete exposure: the held pair did not reach the admission"
                             + " window in " + MAX_ATTEMPTS + " attempts: " + outcomes);
                     phase.set("resize");
@@ -267,7 +295,11 @@ public class RetrievalAdmissionNetworkTest {
                     outcomes.add("recovery=" + probe.name() + " status=" + response.statusCode());
                 }
                 assertNull(server.tomcat.exitStatus(APPLIANCE));
-                assertFalse(server.tomcat.consoleLines(APPLIANCE).stream().anyMatch(line ->
+                // Only the console written since the accepted attempt started belongs to the admission scenario. The
+                // console of TomcatSetup keeps its last 5000 lines; a full buffer no longer starts where it was counted.
+                List<String> console = server.tomcat.consoleLines(APPLIANCE);
+                assertTrue(console.size() < 5000, "The kept console must still hold the start of the accepted attempt");
+                assertFalse(console.subList(consoleStart, console.size()).stream().anyMatch(line ->
                         line.contains("Retrieval memory pressure:") || line.contains("Retrieval request deadline exceeded")
                                 || line.contains("Retrieval request interrupted")),
                         "Pressure or cancellation must not replace the admission-only scenario");
