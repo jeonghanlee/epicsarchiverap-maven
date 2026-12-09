@@ -46,6 +46,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Setup Tomcat without having to import all the tomcat jars into your project.
@@ -424,20 +426,65 @@ public class TomcatSetup {
 		return new File(testFolder(testName), applianceName);
 	}
 
+	private static final String[] WAR_COMPONENTS = {"mgmt", "retrieval", "etl", "engine"};
+	/** A final name as pom.xml builds it: prefix, build day as yyyyMMdd, abbreviated commit. */
+	private static final Pattern FINAL_NAME = Pattern.compile("(.+)-(\\d{8})-([^-]+)");
+
 	/**
-	 * The built WAR for a component, resolved from the build-supplied output directory and final name.
-	 * archappl.war.dir defaults to target. archappl.final.name has no default, because the final name carries the
-	 * build day and commit; the Maven test configuration sets it, and a run outside Maven must set it to the name of
-	 * the built WARs without the component suffix.
+	 * The built WAR of a component in archappl.war.dir, which defaults to target. archappl.final.name has no default;
+	 * the Maven test configuration sets it to the final name of its own run, and a run outside Maven must set it to the
+	 * name of the built WARs without the component suffix. Maven takes the build day in UTC when it starts, so WARs
+	 * built on an earlier UTC day carry another day than the final name of the test run: when the four WARs of the
+	 * final name do not exist, the latest build day of the same prefix and commit for which all four WARs exist is used.
+	 * All components always come from one final name.
 	 */
-	private static File warFile(String component) throws IOException {
-		String warDir = System.getProperty("archappl.war.dir", "target");
+	public static File builtWar(String component) throws IOException {
+		return new File(warDirectory(), builtFinalName() + "-" + component + ".war");
+	}
+
+	private static File warDirectory() {
+		return new File(System.getProperty("archappl.war.dir", "target"));
+	}
+
+	private static boolean allWarsExist(File warDir, String finalName) {
+		for (String component : WAR_COMPONENTS) {
+			if (!new File(warDir, finalName + "-" + component + ".war").isFile()) return false;
+		}
+		return true;
+	}
+
+	private static String builtFinalName() throws IOException {
 		String finalName = System.getProperty("archappl.final.name");
 		if(finalName == null || finalName.isBlank()) {
 			throw new IOException("The system property archappl.final.name is not set; Maven sets it to the final name of the "
 					+ "built WARs, such as aa-20261012-fcf01d9c. Set it when running the integration tests outside Maven.");
 		}
-		return new File(warDir, finalName + "-" + component + ".war");
+		File warDir = warDirectory();
+		if (allWarsExist(warDir, finalName)) return finalName;
+		Matcher parts = FINAL_NAME.matcher(finalName);
+		if (!parts.matches()) {
+			throw new IOException("Cannot find the four built WARs of " + finalName + " in " + warDir.getAbsolutePath()
+					+ "; run the Maven package phase before the integration tests.");
+		}
+		String prefix = parts.group(1);
+		String commit = parts.group(3);
+		Pattern sameCommit = Pattern.compile(Pattern.quote(prefix) + "-(\\d{8})-" + Pattern.quote(commit) + "-mgmt\\.war");
+		String latest = null;
+		String[] names = warDir.list();
+		if (names != null) {
+			for (String name : names) {
+				Matcher war = sameCommit.matcher(name);
+				if (!war.matches()) continue;
+				String candidate = prefix + "-" + war.group(1) + "-" + commit;
+				if (allWarsExist(warDir, candidate) && (latest == null || candidate.compareTo(latest) > 0)) latest = candidate;
+			}
+		}
+		if (latest == null) {
+			throw new IOException("Cannot find the four built WARs of " + finalName + " or of an earlier build day of commit "
+					+ commit + " in " + warDir.getAbsolutePath() + "; run the Maven package phase before the integration tests.");
+		}
+		logger.info("The WARs of " + finalName + " do not exist; using the WARs of " + latest + ", the latest build day of commit " + commit);
+		return latest;
 	}
 
 	private File makeTomcatFolders(String testName, String applianceName, int port, int startupPort) throws IOException {
@@ -455,9 +502,7 @@ public class TomcatSetup {
 
 		logger.debug("Copying the webapps wars to " + webAppsFolder.getAbsolutePath());
 		for(String component : new String[] {"mgmt", "retrieval", "etl", "engine"}) {
-			File builtWar = warFile(component);
-			if(!builtWar.exists()) throw new IOException("Cannot find the built WAR " + builtWar.getAbsolutePath() + "; run the Maven package phase before the integration tests.");
-			FileUtils.copyFile(builtWar, new File(webAppsFolder, component + ".war"));
+			FileUtils.copyFile(builtWar(component), new File(webAppsFolder, component + ".war"));
 		}
 
 		File confOriginal = new File(System.getenv("TOMCAT_HOME"), "conf_original");

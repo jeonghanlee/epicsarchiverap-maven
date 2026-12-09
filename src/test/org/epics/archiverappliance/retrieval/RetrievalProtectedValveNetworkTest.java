@@ -53,8 +53,7 @@ public class RetrievalProtectedValveNetworkTest {
                     java.lang.management.RuntimeMXBean.class);
             String interruptSetting = runtime.getSystemProperties().get("archappl.valve.interruptThresholdSeconds");
             assertEquals("1", interruptSetting);
-            var war = java.nio.file.Path.of(System.getProperty("archappl.war.dir", "target"),
-                    System.getProperty("archappl.final.name") + "-retrieval.war");
+            var war = org.epics.archiverappliance.TomcatSetup.builtWar("retrieval").toPath();
             try (var archive = new java.util.zip.ZipFile(war.toFile());
                     var input = archive.getInputStream(archive.getEntry("META-INF/context.xml"))) {
                 var document = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(input);
