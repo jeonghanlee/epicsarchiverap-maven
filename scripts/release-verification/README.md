@@ -1,7 +1,8 @@
 # Release verification scripts
 
 Scripts that a release verification runs on the candidate tree. Run everything from the repository root. The WARs of the candidate must be
-built first: `./mvnw -B -ntp -o clean package -DskipTests` writes them to `target`.
+built first: `./mvnw -B -ntp -o clean package -DskipTests` writes them to `target`. `clean` first deletes `target` with the evidence folders that
+earlier integration runs left in it, such as `target/memory-network/`; copy a folder that a record cites out of `target` before the build.
 
 | File | Purpose |
 | --- | --- |

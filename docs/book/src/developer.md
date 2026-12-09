@@ -36,9 +36,10 @@ the repository root describes.
   limits Channel Access (CA) and PVAccess (PVA) to the loopback interface, so they do not reach IOCs
   on the network.
 - The integration tests start Tomcat instances from `TOMCAT_HOME` under
-  `target/tomcats/` and deploy the WARs of the current build, so they
-  run after `package`, on the same day and commit as the WARs, from the
-  repository root.
+  `target/tomcats/` and deploy the WARs of the current commit, so they
+  run after `package` of that commit, from the repository root. They use
+  the WARs named for the UTC day of the test run, or else the latest
+  build day of the commit for which all four WARs exist.
 - Each integration test needs `$TOMCAT_HOME/conf_original`, a copy of the
   pristine `conf` folder of the Tomcat installation, and a free HTTP port
   17665.
