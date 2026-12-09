@@ -139,7 +139,14 @@ public interface ConfigService {
 	 * @throws ConfigException  &emsp;
 	 */
 	public void postStartup() throws ConfigException;
-	
+
+	/**
+	 * Runs {@link #postStartup()} on the startup executor of this web application and returns at once, so that the
+	 * request that asks for the post startup cannot interrupt it. A failure is logged and leaves the startup state at
+	 * POST_STARTUP_RUNNING; the post startup is not run again.
+	 */
+	public void schedulePostStartup();
+
 	public enum STARTUP_SEQUENCE { ZEROTH_STATE, READY_TO_JOIN_APPLIANCE, POST_STARTUP_RUNNING, STARTUP_COMPLETE} 
 
 	/**

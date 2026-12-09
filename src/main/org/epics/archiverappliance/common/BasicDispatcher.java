@@ -11,7 +11,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.ConfigService.WAR_FILE;
-import org.epics.archiverappliance.config.exception.ConfigException;
 import org.epics.archiverappliance.utils.ui.GetUrlContent;
 import org.epics.archiverappliance.utils.ui.MimeTypeConstants;
 import org.json.simple.JSONObject;
@@ -98,15 +97,12 @@ public class BasicDispatcher {
     private static void postStartup(HttpServletResponse resp, ConfigService configService) throws IOException {
         if (configService.isStartupComplete()) {
             logger.warn("poststartup being called after startup complete");
-        } else {
-            try {
-                configService.postStartup();
-            } catch (ConfigException ex) {
-                logger.fatal("Exception running postStartup", ex);
-                throw new IOException(ex);
-            }
+            ping(resp, "Done");
+            return;
         }
-        ping(resp, "Done");
+        // The post startup runs on the startup executor; a valve that interrupts this request cannot stop it.
+        configService.schedulePostStartup();
+        ping(resp, "Scheduled");
     }
 
     private static void ping(HttpServletResponse resp, String pong) throws IOException {

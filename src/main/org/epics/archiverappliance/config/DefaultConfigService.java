@@ -827,6 +827,18 @@ public class DefaultConfigService implements ConfigService {
     }
 
     @Override
+    public void schedulePostStartup() {
+        startupExecutor.execute(() -> {
+            try {
+                postStartup();
+            } catch (Throwable t) {
+                configlogger.fatal("Exception running postStartup for webapp " + this.warFile + "; it stays in "
+                        + this.startupState, t);
+            }
+        });
+    }
+
+    @Override
     public STARTUP_SEQUENCE getStartupState() {
         return this.startupState;
     }

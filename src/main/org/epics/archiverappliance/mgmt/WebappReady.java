@@ -12,8 +12,10 @@ import org.epics.archiverappliance.common.BPLParam;
 import org.epics.archiverappliance.common.BPLAction;
 import org.epics.archiverappliance.config.ApplianceInfo;
 import org.epics.archiverappliance.config.ConfigService;
+import org.epics.archiverappliance.config.ConfigService.STARTUP_SEQUENCE;
 import org.epics.archiverappliance.config.ConfigService.WAR_FILE;
 import org.epics.archiverappliance.utils.ui.GetUrlContent;
+import org.json.simple.JSONObject;
 
 /**
  * The other web apps tell the mgmt webapp when they have started using this call.
@@ -48,21 +50,15 @@ public class WebappReady implements BPLAction {
 			ApplianceInfo myApplianceInfo = configService.getMyApplianceInfo();
 			switch(warFile) {
 			case RETRIEVAL: {
-				String url = myApplianceInfo.getRetrievalURL() + "/postStartup";
-				GetUrlContent.checkURL(url);
-				configService.getMgmtRuntimeState().componentStartedUp(WAR_FILE.RETRIEVAL);
+				startAndRecordIfComplete(WAR_FILE.RETRIEVAL, myApplianceInfo.getRetrievalURL(), configService);
 				break;
 			}
 			case ETL: {
-				String url = myApplianceInfo.getEtlURL() + "/postStartup";
-				GetUrlContent.checkURL(url);
-				configService.getMgmtRuntimeState().componentStartedUp(WAR_FILE.ETL);
+				startAndRecordIfComplete(WAR_FILE.ETL, myApplianceInfo.getEtlURL(), configService);
 				break;
 			}
 			case ENGINE: {
-				String url = myApplianceInfo.getEngineURL() + "/postStartup";
-				GetUrlContent.checkURL(url);				
-				configService.getMgmtRuntimeState().componentStartedUp(WAR_FILE.ENGINE);
+				startAndRecordIfComplete(WAR_FILE.ENGINE, myApplianceInfo.getEngineURL(), configService);
 				break;
 			}
 			case MGMT: {
@@ -77,8 +73,25 @@ public class WebappReady implements BPLAction {
 			}
 		} else {
 			configlogger.info("Mgmt webapp is not ready yet....");
-			resp.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE); 
+			resp.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
 			return;
+		}
+	}
+
+	/**
+	 * Asks the component to run its post startup, which it schedules on its own executor, and records the component
+	 * as started only when its startup state is STARTUP_COMPLETE. A component that is still running its post startup
+	 * is recorded later, by its next webAppReady or by the polling of MgmtPostStartup.
+	 */
+	private static void startAndRecordIfComplete(WAR_FILE component, String bplURL, ConfigService configService) {
+		GetUrlContent.checkURL(bplURL + "/postStartup");
+		JSONObject state = GetUrlContent.getURLContentAsJSONObject(bplURL + "/startupState");
+		Object status = state == null ? null : state.get("status");
+		if (STARTUP_SEQUENCE.STARTUP_COMPLETE.name().equals(status)) {
+			configService.getMgmtRuntimeState().componentStartedUp(component);
+		} else {
+			configlogger.info(component + " reports startup state " + status + "; it is recorded when it reports "
+					+ STARTUP_SEQUENCE.STARTUP_COMPLETE);
 		}
 	}
 }
