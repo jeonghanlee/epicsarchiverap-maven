@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. Next: M24, whose draft plan waits for the two owner questions in its step 1. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. Next: M24, whose accepted plan runs the post startup on the executor of the component, records only `STARTUP_COMPLETE`, and checks the thread of the post startup in its test; the code is changed and T1 to T3 passed on 2026-12-09. Next: the change of M24 is committed, and issue #97 is closed by a separate issue operation, after which M24 is Complete. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -22,7 +22,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Scripts and checks | M27 | Make RetrievalAdmissionNetworkTest place its pair again after a refusal by memory pressure | Milestone | Complete | No | | A pair whose request is refused by memory pressure before the admission window is reached is drained and placed again within the attempts of the test, and each attempt and the reason it was given up are written to `admission-outcomes.txt`; every check made after the window is reached fails at once as before, and the absence of pressure and cancellation messages is checked on the console written after the accepted attempt started; the class passes five runs through `run-integration.sh`; [detail](#m27---make-retrievaladmissionnetworktest-place-its-pair-again-after-a-refusal-by-memory-pressure) |
 | Scripts and checks | M28 | Find the built WARs of the commit when the build day has passed | Milestone | Complete | No | | The integration tests use the WARs named by the final name of the Maven run when they exist, and otherwise the latest build day of the same commit for which all four WARs exist; with no such WAR they stop with a message naming the folder and the commit; `TomcatSetup` and `RetrievalProtectedValveNetworkTest` find the WARs by one method; an integration class passes through `run-integration.sh` with WARs of an earlier UTC day only; [detail](#m28---find-the-built-wars-of-the-commit-when-the-build-day-has-passed) |
 | Scripts and checks | M3 | Remove the retrieval valve test of ValveConcurrencyTest that RetrievalProtectedValveNetworkTest repeats | Milestone | Complete | No | | `ValveConcurrencyTest` keeps only its first test, which sends real requests above the concurrency to mgmt; the second test, which `RetrievalProtectedValveNetworkTest` repeats, and the constants, helpers and imports that only it used are removed, and the class comment describes the first test; the class passes through `run-integration.sh` on a host without added load and on a loaded host; [detail](#m3---remove-the-retrieval-valve-test-of-valveconcurrencytest-that-retrievalprotectedvalvenetworktest-repeats) |
-| Appliance defects | M24 | Record a component as started only when its post startup has completed | Milestone | Not started | Yes | | mgmt logs that all components of the appliance have started up only when each of them reports `STARTUP_COMPLETE`; an integration test that runs the startup with the valve thresholds at 1 s on a loaded host fails on the code before the change; the default suite passes; [detail](#m24---record-a-component-as-started-only-when-its-post-startup-has-completed) |
+| Appliance defects | M24 | Record a component as started only when its post startup has completed | Milestone | In progress | No | | mgmt logs that all components of the appliance have started up only when each of them reports `STARTUP_COMPLETE`; an integration test that runs the startup with the valve thresholds at 1 s on a loaded host fails on the code before the change; the default suite passes; [detail](#m24---record-a-component-as-started-only-when-its-post-startup-has-completed) |
 | Appliance defects | M4 | Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess | Milestone | Not started | Yes | D10 | With IPv6 disabled for pvAccess (`EPICS_PVA_ENABLE_IPV6=NO`) the pvAccess servers of mgmt and retrieval start: a test in the default suite creates the two servlets under that setting and fails on the code before the change, and the default suite passes; [detail](#m4---start-the-pvaccess-servers-of-mgmt-and-retrieval-when-ipv6-is-disabled-for-pvaccess) |
 | Appliance defects | M5 | Read the limit of the reports by one rule | Milestone | Not started | Yes | | Every report that takes `limit` answers HTTP 400 with the reason for a value that is not an integer of at least 1 and applies a valid value, the scripting page names the rule for each call, and a test of the default suite drives each report with `abc`, an empty value, `0`, `-1`, `2147483648` and a valid value; [detail](#m5---read-the-limit-of-the-reports-by-one-rule) |
 | Appliance defects | M6 | Refuse a raw retrieval of large arrays before it exhausts the retrieval heap | Milestone | Not started | Yes |  | A raw `getData.json` request whose events are large arrays is refused with a reason (HTTP 503 or 400, as the memory protection answers) before the retrieval heap is exhausted, and the retrieval keeps answering other requests; a test in the default suite drives the real servlet with such events under limits it exceeds and fails on the code before the change; the default suite passes |
@@ -42,6 +42,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Verification | M19 | Verify signal storage and important-signal delivery under client overload | Milestone | Deferred | No |  | Long-term plan, deferred on 2026-10-22: verify signal storage first, important-signal storage and delivery second, and client request handling last; issue #55; [detail](#m19---verify-signal-storage-and-important-signal-delivery-under-client-overload) |
 | Release Ghost | M20 | Release Ghost | Milestone | Not started | No | M7, M8, M9, M10, M12, M13, M14, M15, M17, M18, M19, G1, D5, D8, D12 | Release Ghost is the long-term release: release 2026-11 is Complete, the rows that leave release Ahsoka or stay outside it are Complete, and the owner has set its version, branch and tests; [detail](#m20---release-ghost) |
 | Platform | M25 | Move the appliance to Tomcat 11 | Milestone | Deferred | No | D14 | The build compiles against the servlet API of Tomcat 11 with no `javax.servlet` import left, and the default suite and the integration profile pass on Tomcat 11; deferred to release 2027-02 or 2027-03 by D14; [detail](#m25---move-the-appliance-to-tomcat-11) |
+| Platform | M29 | Redesign the startup coordination of the four web applications | Milestone | Not started | No | M25 | A comparison of an outside order, a shared cluster state and a readiness state for the startup of the four web applications is recorded and the owner has chosen one; the chosen way replaces the HTTP startup handshake (`webAppReady`, `/postStartup`, the 20 s polling), every startup wait has a timeout, and the default suite and the integration profile pass on Tomcat 11; [detail](#m29---redesign-the-startup-coordination-of-the-four-web-applications) |
 
 ### Decisions
 
@@ -491,8 +492,8 @@ Last Compared: 2026-12-09 10:37 UTC with `gh issue view 85`, updated 2026-12-09T
 
 Origin: 2aecc361 / M24
 Identity History: none
-GitHub Issue: none (tracked in this register only)
-Status: Not started
+GitHub Issue: #97 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/97)
+Status: In progress
 
 ##### Summary
 
@@ -501,42 +502,49 @@ A web application other than mgmt announces itself to mgmt with `/mgmt/bpl/webAp
 ##### Scope
 
 - mgmt records a component as started only when the component reports `STARTUP_COMPLETE`.
+- The post startup of etl, engine and retrieval runs on the startup executor of the component, not on the request thread of `/postStartup`, so a valve cannot interrupt it; `/postStartup` answers at once. A post startup that fails is not run again; the component stays out of `STARTUP_COMPLETE` and mgmt does not record it.
 
-Out of scope: the test `ValveConcurrencyTest`, which is M3; the valve defaults, which D3 keeps.
+Out of scope: the test `ValveConcurrencyTest`, which is M3; the valve defaults, which D3 keeps; the startup calls between the web applications, which keep passing the valves of `META-INF/context.xml`.
 
 ##### Completion Criteria
 
 - With the stuck and interrupt thresholds of the valves at 1 s on a loaded host, mgmt never logs that all components have started up while a component is not in `STARTUP_COMPLETE`.
-- An integration test that runs the startup under that setting fails on the code before the change, and the default suite passes.
+- The post startup of a component is not interrupted by the valves of its web application, and a component whose post startup fails is not recorded as started.
+- An integration test that starts the appliance with the thresholds at 1 s requires the post startup of etl, engine and retrieval to run on the startup executor of the component, and each of them to report `STARTUP_COMPLETE` when mgmt reports that all components have started up; it fails on the code before the change, where the post startup runs on a request thread, and the default suite passes.
 
 ##### Dependencies And Decisions
 
 - Decision Date: 2026-12-07. The owner decided that this defect is worked as its own row, apart from the test of M3.
+- Decision Date: 2026-12-09. The owner decided that a component whose post startup was stopped runs it again, and that the startup calls between the web applications keep passing the valves of `META-INF/context.xml`.
+- Decision Date: 2026-12-09. A stopped post startup is not safe to run again: it can leave a Hazelcast client of the same name, a second shutdown hook, and the channel start of the engine or the lookup of etl already scheduled (`DefaultConfigService.postStartup`, lines 413 to 826 at commit af0e7d76). The owner decided, in place of running it again, to run the post startup on the startup executor of the component and to leave a failed post startup unrecorded; the startup coordination as a whole is redesigned after the move to Tomcat 11 (M29).
+- Decision Date: 2026-12-09. With the code before the change, five runs on a loaded host all passed the check of `STARTUP_COMPLETE` (logs `work/tmp/m24-t1-before-1.log` to `-5.log`, not tracked): the valve interrupted a startup call once, a request thread of mgmt that was waiting on a socket, and no post startup was stopped. A timing reproduction is not reliable, so the owner decided that the test checks, from the console of the appliance, the thread on which each post startup runs, which differs on every run; this check belongs to the present handshake and is removed by M29.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
-Superseded Plan Artifacts: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-09
+Implementation Authorization: 2026-12-09
+Superseded Plan Artifacts: the plan accepted and authorized on 2026-12-09, whose step 1 found that a stopped post startup is not safe to run again; the plan accepted and authorized on 2026-12-09 whose T1 required the code before the change to fail by timing, which five runs did not show
 
-1. The owner decides, before the plan is accepted, two questions the scope leaves open: whether a component whose post startup was stopped runs it again on a later announcement, and whether the startup calls between the web applications pass the valves.
-2. Change `WebappReady` (and the polling of `MgmtPostStartup` if the decision needs it) so that a component is recorded as started only after it reports `STARTUP_COMPLETE`.
-3. Add the integration test of the Completion Criteria and run the default suite (T1, T2).
+1. In `BasicDispatcher.postStartup`, hand `ConfigService.postStartup` of etl, engine and retrieval to the startup executor of the component and answer at once; a failure is logged as now and leaves the component in `POST_STARTUP_RUNNING`.
+2. In `WebappReady`, record a component only when its `/startupState` reports `STARTUP_COMPLETE` after the call; otherwise leave it to the next `webAppReady` of the component or to the polling of `MgmtPostStartup`, which records only `STARTUP_COMPLETE`.
+3. Add the integration test `StartupWithShortValveThresholdsTest` of the Completion Criteria, which reads the startup state of the three components and the thread of their post startup from the console of the appliance, and run T1 to T3.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Integration | an integration test that starts the appliance with the stuck and interrupt thresholds at 1 s and reads `/retrieval/bpl/startupState` when `TomcatSetup.setUpWebApps` returns, five runs on a host loaded by one busy loop for each core, through `scripts/release-verification/run-integration.sh` | JDK 21, Linux | After the change, every run either reports `STARTUP_COMPLETE` or fails its startup with an error; before the change at least one run reports another state |
+| T1 | Integration | `StartupWithShortValveThresholdsTest` through `scripts/release-verification/run-integration.sh`, five runs on a host loaded by one busy loop for each core | JDK 21, Linux | Every run passes: the post startup of ETL, ENGINE and RETRIEVAL is logged by `[Startup executor]`, and each component reports `STARTUP_COMPLETE` |
 | T2 | Unit | `./mvnw -B -ntp clean verify` | JDK 21, Linux | The default suite passes |
+| T3 | Integration | the same test on the code before the change (commit af0e7d76 with only the test added), one run | JDK 21, Linux | The test fails at the check of the thread: the post startup runs on a request thread (`http-nio-...`) |
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | JDK 21, Linux | Pending | none |
-| T2 | Not run | JDK 21, Linux | Pending | none |
+| T1 | 2026-12-09 18:17 to 18:25 UTC | OpenJDK 21.0.13.1, Debian 13, Tomcat 9.0.124 with `conf_original`, EPICS 7.0.10 with PVXS 1.5.3, one busy loop on each of the 16 cores, load average up to 25.3 | Pass | five runs of `run-integration.sh` with `StartupWithShortValveThresholdsTest`, commit af0e7d76 with the uncommitted change of this row: each `mvn exit 0`, Tests run 1, Failures 0, Errors 0; no valve interrupt in any run (`work/tmp/m24-t1b-run1.log` to `-run5.log`, not tracked) |
+| T2 | 2026-12-09 18:25 to 18:39 UTC | OpenJDK 21.0.13.1, Debian 13 | Pass | `./mvnw -B -ntp verify` without `clean`, so that the evidence folders under `target` that this register cites stay; this change removes no class: Tests run 1266, Failures 0, Errors 0, Skipped 0; BUILD SUCCESS (`work/tmp/m24-t2.log`) |
+| T3 | 2026-12-09 18:16 UTC | the same as T1, without added load (load average 2.8) | Pass | the same test in a worktree of commit af0e7d76 with only the test added: `mvn exit 1`, Failures 1, "The post startup of ETL must run on the startup executor: ... [http-nio-17665-exec-3] DefaultConfigService - Post startup for ETL" (`work/tmp/m24-t3.log`) |
 
 ##### Closure Evidence
 
@@ -544,7 +552,13 @@ Superseded Plan Artifacts: none
 
 ##### GitHub Projection
 
-none: this row has no issue.
+Title: Record a component as started only when its post startup has completed
+Labels: bug
+GitHub Milestone: none
+Observed State: open
+Observed Labels: bug
+Observed Milestone: none
+Last Compared: 2026-12-09 17:56 UTC with `gh issue view 97`, updated 2026-12-09T17:56:01Z
 
 #### M4 - Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess
 
@@ -1840,6 +1854,72 @@ Superseded Plan Artifacts: none
 ##### GitHub Projection
 
 none: this row has no issue.
+
+#### M29 - Redesign the startup coordination of the four web applications
+
+Origin: 2aecc361 / M29
+Identity History: none
+GitHub Issue: #96 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/96)
+Status: Not started
+
+##### Summary
+
+The four web applications of an appliance coordinate their startup by HTTP calls. Every web application schedules its startup task on its own startup executor 10 s after it is initialized and every 20 s after that (`DefaultConfigService.java` lines 378 to 401 at commit af0e7d76). mgmt runs its own post startup on that executor (`MgmtPostStartup`). etl, engine and retrieval call `/mgmt/bpl/webAppReady` every 20 s (`NonMgmtPostStartup`); mgmt answers 503 until its own startup is complete, and then calls the `/postStartup` of the caller (`WebappReady`), so three threads wait on each other: the startup executor of the caller, a request thread of mgmt and a request thread of the caller. `GetUrlContent` creates its HTTP client with `HttpClients.createDefault()` and sets no timeout. mgmt also polls `/startupState` of the components every 20 s until it has recorded all three. On 2026-12-09 neither Tomcat 9 nor Tomcat 11 offers an order or a dependency between web applications: a Host starts its contexts on one thread or several (`startStopThreads`) with no documented order, `crossContext` works only inside one Tomcat while the documented installation runs one Tomcat for each web application (`docs/book/src/install-bundle.md`), and `HealthCheckValve` (present in Tomcat 9.0.124) reports whether the containers are available, not whether the application reached `STARTUP_COMPLETE`. Systems that run several services together coordinate them without remote calls into each other's startup: Docker Compose orders services from outside with `depends_on` and `condition: service_healthy`; Elasticsearch forms a cluster, publishes a cluster state to every node, and lets a caller wait for a state with a timeout; Spring Boot and Kubernetes expose a readiness state that the application sets itself.
+
+##### Scope
+
+- Compare, for the four web applications, the startup coordination by an outside order (systemd or Compose), by a shared cluster state (a Hazelcast map that each component writes and mgmt reads), and by a readiness state that each component exposes; name for each what it replaces in the present code, what it needs from the installation, and its risks.
+- With the owner's choice, replace the HTTP startup handshake (`webAppReady`, `/postStartup`, the 20 s polling) and give every wait a timeout.
+- Replace the check of `StartupWithShortValveThresholdsTest` on the thread of the post startup, which belongs to the present handshake, with a check of the chosen way; keep its check that each component reports `STARTUP_COMPLETE` when mgmt reports that all have started up.
+
+Out of scope: the defect fixed by M24, which this row builds on; the move to Tomcat 11, which is M25.
+
+##### Completion Criteria
+
+- A comparison of the three ways, with the parts of the present code each replaces, is recorded and the owner has chosen one.
+- The chosen way replaces the HTTP startup handshake; no startup wait is left without a timeout; the default suite and the integration profile pass on Tomcat 11.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-09. The owner decided that the startup coordination is redesigned as its own row after the move to Tomcat 11 (M25), and that M24 fixes the present defect with a small change first.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Write the comparison of the Scope and bring it to the owner for a choice.
+2. Revise this plan with the chosen way before any code is changed.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Unit | `./mvnw -B -ntp clean verify` | JDK 21, Linux, Tomcat 11 | The default suite passes |
+| T2 | Integration | the whole integration profile through `scripts/release-verification/run-integration.sh` | JDK 21, Linux, Tomcat 11 | Every integration test passes |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | JDK 21, Linux, Tomcat 11 | Pending | none |
+| T2 | Not run | JDK 21, Linux, Tomcat 11 | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: Redesign the startup coordination of the four web applications
+Labels: enhancement
+GitHub Milestone: none
+Observed State: open
+Observed Labels: enhancement
+Observed Milestone: none
+Last Compared: 2026-12-09 17:56 UTC with `gh issue view 96`, updated 2026-12-09T17:56:02Z
 
 ## Backlog
 
