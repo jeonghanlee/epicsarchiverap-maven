@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M3 (ValveConcurrencyTest): the owner asked on 2026-12-07 for the whole scenario of the test to be examined again and the draft plan to be revised before it is accepted. The examination read `ValveConcurrencyTest`, the startup answer of `DataRetrievalServlet.doGet`, `Cancellation.reason()` in `RetrievalMemoryProtection` and the startup wait of `TomcatSetup`, and stopped before any change of the plan. Next: finish the examination with what it has not read yet, which is the valve settings in the `META-INF/context.xml` of the mgmt and retrieval WARs and whether the startup log that `TomcatSetup` waits for (written by `MgmtRuntimeState.componentStartedUp` when every component has reported) comes before or after the retrieval application reaches `STARTUP_COMPLETE`; then revise the Summary, Scope and Implementation Plan of M3 from it, then the owner reads and accepts the revised plan before the test is changed. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), worked first by D15: the five files name 9.0.124, `run-integration.sh` runs the whole profile, and T1, T2, T3 and T5 passed; T4 failed on one test, `RetrievalAdmissionNetworkTest`, whose pair of requests was refused by memory pressure after a collection that left garbage in the old generation. M27 changed that test to place such a pair again, and M28 changed the integration tests to find the WARs of the commit after the build day has passed; the tests of both rows passed. Next: the changes of M26, M27 and M28 are committed, then T4 of M26 runs again. Then M3 (ValveConcurrencyTest): the whole scenario of the test was examined again on 2026-12-07 and the plan of M3 was revised as a draft from it; the startup defect of mgmt that the examination found is M24. Next: the owner reads and accepts the revised plan of M3, then the test is changed and checked as its Test Plan says. Issue #85 still describes the earlier cause and is brought in line with the detail by a separate issue operation. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -18,7 +18,11 @@ Next session entry point: `docs/milestone-2aecc361.md`, M3 (ValveConcurrencyTest
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Scripts and checks | M1 | Make FileEventStreamSearchTest fail when a search throws | Milestone | Complete | No | | A search that throws an exception fails the test and the message names the number that was searched, and the test does not pass when its sample file cannot be written; the full Maven build passes; [detail](#m1---make-fileeventstreamsearchtest-fail-when-a-search-throws) |
 | Manual | M2 | Complete the landing page of the manual and the step reference of the bundle install | Milestone | Complete | No | D11 | `docs/book/src/index.md` links `epics-variables.md` and `search-port.md` as it links the other chapters, `docs/book/src/install-bundle.md` reads "steps 9 and 10" in its Verification section, and the Pages workflow builds the book and passes its link check; [detail](#m2---complete-the-landing-page-of-the-manual-and-the-step-reference-of-the-bundle-install) |
-| Scripts and checks | M3 | Make ValveConcurrencyTest wait for the retrieval application before it sends its load | Milestone | Not started | Yes | | The second test of the class sends its requests only after the retrieval application answers with something other than "has not started", counts a request stopped by the interrupt of the valve as a stopped admitted request, and passes on a loaded host; [detail](#m3---make-valveconcurrencytest-wait-for-the-retrieval-application-before-it-sends-its-load) |
+| Platform | M26 | Move the build, the launcher and the manual to Tomcat 9.0.124 | Milestone | In progress | No | D15 | `pom.xml`, `scripts/run-local-appliance.bash`, `docs/book/src/developer.md`, `docs/book/src/install-bundle.md` and `scripts/ui-static-checks.bash` name Tomcat 9.0.124 and no 9.0.122 is left outside the records of earlier runs; the download of the install page passes its checksum, the static checks and the default suite pass, and the integration profile passes on Tomcat 9.0.124 through `run-integration.sh`, which runs the whole profile when no test class is named and refuses a Tomcat without `conf_original`; [detail](#m26---move-the-build-the-launcher-and-the-manual-to-tomcat-90124) |
+| Scripts and checks | M27 | Make RetrievalAdmissionNetworkTest place its pair again after a refusal by memory pressure | Milestone | In progress | No | | A pair whose request is refused by memory pressure before the admission window is reached is drained and placed again within the attempts of the test, and each attempt and the reason it was given up are written to `admission-outcomes.txt`; every check made after the window is reached fails at once as before, and the absence of pressure and cancellation messages is checked on the console written after the accepted attempt started; the class passes five runs through `run-integration.sh`; [detail](#m27---make-retrievaladmissionnetworktest-place-its-pair-again-after-a-refusal-by-memory-pressure) |
+| Scripts and checks | M28 | Find the built WARs of the commit when the build day has passed | Milestone | In progress | No | | The integration tests use the WARs named by the final name of the Maven run when they exist, and otherwise the latest build day of the same commit for which all four WARs exist; with no such WAR they stop with a message naming the folder and the commit; `TomcatSetup` and `RetrievalProtectedValveNetworkTest` find the WARs by one method; an integration class passes through `run-integration.sh` with WARs of an earlier UTC day only; [detail](#m28---find-the-built-wars-of-the-commit-when-the-build-day-has-passed) |
+| Scripts and checks | M3 | Make ValveConcurrencyTest pass on a loaded host | Milestone | Not started | Yes | | The second test of the class starts the appliance with the default valve thresholds, lowers the stuck and interrupt thresholds to 1 s through JMX after the startup and before its requests, counts a request stopped by the interrupt of the valve as a stopped admitted request, and passes on an idle and on a loaded host; [detail](#m3---make-valveconcurrencytest-pass-on-a-loaded-host) |
+| Appliance defects | M24 | Record a component as started only when its post startup has completed | Milestone | Not started | Yes | | mgmt logs that all components of the appliance have started up only when each of them reports `STARTUP_COMPLETE`; an integration test that runs the startup with the valve thresholds at 1 s on a loaded host fails on the code before the change; the default suite passes; [detail](#m24---record-a-component-as-started-only-when-its-post-startup-has-completed) |
 | Appliance defects | M4 | Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess | Milestone | Not started | Yes | D10 | With IPv6 disabled for pvAccess (`EPICS_PVA_ENABLE_IPV6=NO`) the pvAccess servers of mgmt and retrieval start: a test in the default suite creates the two servlets under that setting and fails on the code before the change, and the default suite passes; [detail](#m4---start-the-pvaccess-servers-of-mgmt-and-retrieval-when-ipv6-is-disabled-for-pvaccess) |
 | Appliance defects | M5 | Read the limit of the reports by one rule | Milestone | Not started | Yes | | Every report that takes `limit` answers HTTP 400 with the reason for a value that is not an integer of at least 1 and applies a valid value, the scripting page names the rule for each call, and a test of the default suite drives each report with `abc`, an empty value, `0`, `-1`, `2147483648` and a valid value; [detail](#m5---read-the-limit-of-the-reports-by-one-rule) |
 | Appliance defects | M6 | Refuse a raw retrieval of large arrays before it exhausts the retrieval heap | Milestone | Not started | Yes |  | A raw `getData.json` request whose events are large arrays is refused with a reason (HTTP 503 or 400, as the memory protection answers) before the retrieval heap is exhausted, and the retrieval keeps answering other requests; a test in the default suite drives the real servlet with such events under limits it exceeds and fails on the code before the change; the default suite passes |
@@ -37,6 +41,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M3 (ValveConcurrencyTest
 | Appliance defects | M18 | Archiving continues across a change of the record | Milestone | Deferred | No | D2 | The engine detects a change of the archived record (type, rate, unit, precision or limits) on its own and goes on storing the signal under the new condition from the instant of the change, with the earlier samples readable as they were stored; deferred to the next major release by D2; the GitHub issue that holds the direction is filed; [detail](#m18---archiving-continues-across-a-change-of-the-record) |
 | Verification | M19 | Verify signal storage and important-signal delivery under client overload | Milestone | Deferred | No |  | Long-term plan, deferred on 2026-10-22: verify signal storage first, important-signal storage and delivery second, and client request handling last; issue #55; [detail](#m19---verify-signal-storage-and-important-signal-delivery-under-client-overload) |
 | Release Ghost | M20 | Release Ghost | Milestone | Not started | No | M7, M8, M9, M10, M12, M13, M14, M15, M17, M18, M19, G1, D5, D8, D12 | Release Ghost is the long-term release: release 2026-11 is Complete, the rows that leave release Ahsoka or stay outside it are Complete, and the owner has set its version, branch and tests; [detail](#m20---release-ghost) |
+| Platform | M25 | Move the appliance to Tomcat 11 | Milestone | Deferred | No | D14 | The build compiles against the servlet API of Tomcat 11 with no `javax.servlet` import left, and the default suite and the integration profile pass on Tomcat 11; deferred to release 2027-02 or 2027-03 by D14; [detail](#m25---move-the-appliance-to-tomcat-11) |
 
 ### Decisions
 
@@ -55,6 +60,8 @@ Next session entry point: `docs/milestone-2aecc361.md`, M3 (ValveConcurrencyTest
 | D11 | Release 2026-11 keeps the manual as the merge commit holds it, with two known gaps: the landing page `docs/book/src/index.md` lists 17 of the 19 chapters that `SUMMARY.md` lists besides itself (it lacks `epics-variables.md` and `search-port.md`), and `install-bundle.md` reads "step 9 and 10" where it means steps 9 and 10. A change under `docs/book/src` after the merge starts a Pages run and makes the published manual differ from the tag 2026-11, which Release Verification 16 compares. M2 is worked on master after release 2026-11 (D12). | 2026-12-06 |
 | D12 | Release 2026-11 is Complete (annotated tag 2026-11, object 4c7d29c0cfa912986be8eb8f25c1c8bf475a84df, on the merge commit 0f6d1ccaf756d2364142134bc539d0109a3cbfa1). This document is the reset of `docs/milestone-2026-11.md` at commit 2aecc361: the rows that were Complete leave it, and the other rows carry new IDs in the order in which the owner works them, from the easiest. The owner works these rows on master one at a time, and release Ghost (M20) starts when most of them are Complete or retired. | 2026-12-07 |
 | D13 | The JDK 25 job of the Maven workflow stays informational as commit 99ec67bc added it. Its results are not read under a register row; a failure shows in the job of the run. The row that held this reading is retired. | 2026-12-07 |
+| D14 | The move of the appliance to Tomcat 11 (M25) is made in release 2027-02 or release 2027-03, before the support of Tomcat 9.0 ends on 2027-03-31. Until then M25 is Deferred and the build stays on Tomcat 9. | 2026-12-07 |
+| D15 | The next release, at the earliest 2026-12 and at the latest 2027-01, carries Tomcat 9.0.124 (M26), and the move is worked now, before the other rows. | 2026-12-07 |
 
 ### Milestone Details
 
@@ -193,7 +200,225 @@ Observed Labels: documentation
 Observed Milestone: none
 Last Compared: 2026-12-07 22:40 UTC with `gh api repos/jeonghanlee/epicsarchiverap-maven/issues/92`
 
-#### M3 - Make ValveConcurrencyTest wait for the retrieval application before it sends its load
+#### M26 - Move the build, the launcher and the manual to Tomcat 9.0.124
+
+Origin: 2aecc361 / M26
+Identity History: none
+GitHub Issue: #95 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/95)
+Status: In progress
+
+##### Summary
+
+The repository names Tomcat 9.0.122 in four places: `pom.xml` pins `tomcat-servlet-api` 9.0.122 (line 126), the development launcher `scripts/run-local-appliance.bash` downloads 9.0.122 when no Tomcat 9 is found (lines 5 and 54), and the manual installs 9.0.122 in `docs/book/src/install-bundle.md` (steps 1, 4, 5 and 6, and the note of step 9) and names it in `docs/book/src/developer.md` (line 115). `scripts/ui-static-checks.bash` requires the launcher and the two pages to name the version that `pom.xml` pins (lines 529 to 550), and one of its mutation cases names 9.0.122 in its expected message (line 634). On 2026-12-07 the highest Tomcat 9.0 on archive.apache.org and dlcdn.apache.org, and the highest `tomcat-servlet-api` on Maven Central, was 9.0.124; the support of Tomcat 9.0 ends on 2027-03-31. The owner decided that the next release, at the earliest 2026-12 and at the latest 2027-01, carries Tomcat 9.0.124, and that the move is worked now (D15).
+
+##### Scope
+
+- Change 9.0.122 to 9.0.124 in `pom.xml`, `scripts/run-local-appliance.bash`, `docs/book/src/install-bundle.md`, `docs/book/src/developer.md` and the expected message of `scripts/ui-static-checks.bash`.
+- Make `scripts/release-verification/run-integration.sh` run the whole integration profile when no test class is named, with the test selection of the profile itself (no `-Dtest`), and stop before Maven starts when `$TOMCAT_HOME/conf_original` does not exist, which `TomcatSetup` requires (`src/test/org/epics/archiverappliance/TomcatSetup.java` line 463 at commit 3b21978a). A test class pattern such as `*` overrides the includes of the profile and runs the classes that `PvaTest` runs as a suite (`PvaSuiteTst*`) on their own, where they fail. Describe both in `scripts/release-verification/README.md`.
+
+Out of scope: the records of earlier runs that name 9.0.122 (`docs/release-2026-11-precheck.md`, `docs/analyzer-mockup/canvas-verification.json`); the Tomcat that the environment repository (jeonghanlee/epicsarchiverap-env) installs, which is changed there; the move to Tomcat 11, which is M25.
+
+##### Completion Criteria
+
+- The five files name Tomcat 9.0.124, and no 9.0.122 is left outside the records of earlier runs.
+- The download and checksum steps of `install-bundle.md`, run as written, print `apache-tomcat-9.0.124.tar.gz: OK`.
+- The static checks and the default suite pass, and the integration profile passes on Tomcat 9.0.124.
+- `run-integration.sh` with no test class runs the whole integration profile with the selection of the profile, and refuses to start when `conf_original` is missing.
+
+##### Dependencies And Decisions
+
+- D15 (Decision Date 2026-12-07): the next release carries Tomcat 9.0.124, and this row is worked before the other rows.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: 2026-12-08
+Implementation Authorization: 2026-12-08
+Superseded Plan Artifacts: the plan accepted and authorized on 2026-12-07, steps 1 to 3 without the change of `run-integration.sh`
+
+1. Change the version in the five files of the Scope.
+2. Run steps 4 to 6 of `install-bundle.md` for 9.0.124 in a scratch folder under `work/tmp/` (T1), and keep the unpacked Tomcat for T4.
+3. In `run-integration.sh`, make the test class argument optional: when it is omitted, run `./mvnw -B -ntp -o test -P integration` with no `-Dtest`. Before Maven starts, exit with status 2 and a message naming the folder when `$TOMCAT_HOME/conf_original` does not exist. Update the usage lines of the script and `scripts/release-verification/README.md`.
+4. Run the static checks and the default suite (T2, T3); neither reads `run-integration.sh`.
+5. Run the refusal check (T5), copy `conf` of the Tomcat of T1 to `conf_original`, and run the whole integration profile through the changed script (T4).
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Manual | steps 4 and 5 of `docs/book/src/install-bundle.md`, run as written | Linux, network access to archive.apache.org | The checksum step prints `apache-tomcat-9.0.124.tar.gz: OK` |
+| T2 | Static | `bash scripts/ui-static-checks.bash` | Linux | Every check and every mutation case passes |
+| T3 | Unit | `./mvnw -B -ntp clean verify` | JDK 21, Linux | The default suite passes |
+| T4 | Integration | `unshare -rn bash scripts/release-verification/run-integration.sh LOG_FILE` with no test class, `TOMCAT_HOME` set to the Tomcat 9.0.124 of T1 with its `conf_original`, and `EPICS_BIN` and `PVXS_BIN` set to the base and PVXS 1.5.3 of one EPICS 7.0.10 tree, on an idle host | JDK 21, Linux | The log shows no `-Dtest`, `mvn exit 0` and every integration test passing |
+| T5 | Manual | the same command with `TOMCAT_HOME` set to a Tomcat folder that has no `conf_original` | Linux | Exit status 2 and a message naming the missing folder, before Maven starts |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-12-08 06:54 UTC | Linux, archive.apache.org | Pass | `sha512sum -c apache-tomcat-9.0.124.tar.gz.sha512` printed `apache-tomcat-9.0.124.tar.gz: OK`; the unpacked `conf/server.xml` keeps the AJP connector commented out, as the note of step 9 says |
+| T2 | 2026-12-08 06:54 UTC | Linux | Pass | `bash scripts/ui-static-checks.bash`: passed=566 failed=0, including the Tomcat version check and its mutation case |
+| T3 | 2026-12-08 06:55 to 07:14 UTC | OpenJDK 21.0.13.1, Linux | Pass | `./mvnw -B -ntp clean verify`: Tests run 1266, Failures 0, Errors 0, Skipped 0; BUILD SUCCESS against `tomcat-servlet-api` 9.0.124 |
+| T4 | 2026-12-08 16:12 to 20:03 UTC | OpenJDK 21.0.13.1, Debian 13, Tomcat 9.0.124 with `conf_original`, EPICS 7.0.10 with PVXS 1.5.3, load average 1.9 at the start | Fail | `./mvnw -B -ntp -o test -P integration` (no `-Dtest`), commit 3b21978a with the uncommitted change of this row: Tests run 178, Failures 1, Errors 0, Skipped 0; `RetrievalAdmissionNetworkTest.thirdRequestIsRefusedBetweenThresholdsAndRecoversAfterTwoComplete` got 503 where both accumulating requests must be admitted |
+| T5 | 2026-12-08 16:12 UTC | Debian 13, Tomcat 9.0.124 without `conf_original` | Pass | exit status 2 with the message naming the missing `conf_original`; no log file was written, so Maven did not start |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: Move to Tomcat 9.0.124
+Labels: enhancement
+GitHub Milestone: none
+Observed State: open
+Observed Labels: enhancement
+Observed Milestone: none
+Last Compared: 2026-12-08 05:18 UTC with `gh api repos/jeonghanlee/epicsarchiverap-maven/issues/95`
+
+#### M27 - Make RetrievalAdmissionNetworkTest place its pair again after a refusal by memory pressure
+
+Origin: 2aecc361 / M27
+Identity History: none
+GitHub Issue: none
+Status: In progress
+
+##### Summary
+
+`thirdRequestIsRefusedBetweenThresholdsAndRecoversAfterTwoComplete` of `RetrievalAdmissionNetworkTest` holds two accumulating requests (the pair) so that the collection usage of the old generation lies between the admission threshold (50 % of the heap) and the pressure threshold (60 %), and then checks that four probes are refused with "memory admission". The attempt loop (lines 166 to 211 at commit 3b21978a) corrects the length of the requests when a held pair lies outside the window, but it asserts that both requests of the pair answer HTTP 200 (line 185 at commit 3b21978a), so a pair refused by memory pressure fails the test at once. In T4 of M26 (2026-12-08, run log `work/tmp/m26-t4-run3.log`, evidence folder `target/memory-network/MemoryRequests-3fc07ac4-bcb1-4f2c-83bf-0369243c36c5/`, not tracked) the first attempt aimed at 55 % of a 512 MiB heap; a young collection of the appliance ended in an evacuation failure (`gc.log`, GC(43)) that left the failed regions with their garbage in the old generation, the collection usage rose to 351612424 bytes over the pressure threshold 322122547, `RetrievalMemoryProtection.check` refused the second request of the pair with "Retrieval memory pressure:" (`console.log` line 309), and `collectedUsage` did not collect again within its interval. The same test passed on the same Tomcat in the run before. The window was not reached, so the condition under test was not established; the refusal is not a result of the admission scenario. The console check at the end of the test (lines 270 to 273 at commit 3b21978a) reads the whole console, so a pressure message of an attempt that was given up would fail a later accepted attempt.
+
+##### Scope
+
+- In the attempt loop, a request of the pair that answers HTTP 503 with a body that names "Retrieval memory pressure:" gives up the attempt: drain the other request of the pair, collect, and start the next attempt within `MAX_ATTEMPTS`. Any other status or body of the pair fails the test at once, as now.
+- Write each attempt and the reason it was given up (window missed, or pressure refusal with its status and body) to `admission-outcomes.txt`.
+- Apply the console check of lines 270 to 273 at commit 3b21978a to the console lines written after the accepted attempt started.
+
+Out of scope: every check after the window is reached (probes, identical responses, recovery), which keeps failing at once; `RetrievalMemoryProtection` and its thresholds; `TARGET_FRACTION` and `MAX_ATTEMPTS`; the other memory network tests.
+
+##### Completion Criteria
+
+- A pair request refused by memory pressure before the window is reached starts the next attempt instead of failing the test; any other answer of the pair fails the test at once.
+- No attempt is retried after the window is reached; every later check fails the test at once.
+- When `MAX_ATTEMPTS` attempts do not reach the window, the test fails with its "Incomplete exposure" message.
+- `admission-outcomes.txt` names every attempt and the reason each given-up attempt was given up.
+- The console check counts only the lines written after the accepted attempt started.
+- The class passes five runs through `run-integration.sh`.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-08. The owner decided that the test verifies the admission scenario only once its condition is established: a refusal by memory pressure before the window is reached gives up the attempt; nothing after the window is retried.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: 2026-12-08
+Implementation Authorization: 2026-12-08
+Superseded Plan Artifacts: none
+
+1. At the start of each attempt, record the number of console lines of the appliance.
+2. In the pair loop, when a response is HTTP 503, read its body; when the body names "Retrieval memory pressure:", record the attempt as given up with the status and the body, drain the request of the pair that was admitted, collect, assert `attempt < MAX_ATTEMPTS` with the "Incomplete exposure" message, and start the next attempt with the same length. The length is kept because the refusal came from the state of the collection, not from the length; a pair that is admitted and misses the window is corrected as now. Any other status fails as `assertEquals(200, ...)` does now.
+3. Apply the console check to the lines after the count recorded at the start of the accepted attempt.
+4. Run the class five times through `run-integration.sh` (T1) and read `admission-outcomes.txt` of each run (T2).
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Integration | `unshare -rn bash scripts/release-verification/run-integration.sh LOG_FILE RetrievalAdmissionNetworkTest`, five runs, `TOMCAT_HOME` set to a Tomcat 9.0.124 with its `conf_original` | JDK 21, Linux | Each log shows `mvn exit 0` and the class passing |
+| T2 | Manual | read `admission-outcomes.txt` in the evidence folder of each run of T1 | Linux | Every attempt is named; each given-up attempt names its reason; the accepted attempt ends with `result=passed` |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-12-09 01:52 to 01:56 UTC | OpenJDK 21.0.13.1, Debian 13, Tomcat 9.0.124 with `conf_original`, EPICS 7.0.10 with PVXS 1.5.3, load average 6.5 to 8.7 at the starts | Pass | five runs of `run-integration.sh` with `RetrievalAdmissionNetworkTest`, commit 3b21978a with the uncommitted change of this row and of M26, WARs `aa-20261209-3b21978a` built by `./mvnw -B -ntp -o package -DskipTests`: each log shows `mvn exit 0` and Tests run 1, Failures 0, Errors 0 (`work/tmp/m27-t1-try2-run1.log` to `run5.log`, not tracked). An earlier set of five runs on 2026-12-09 01:51 UTC never reached the test, because the WARs carried the previous UTC day (M28) |
+| T2 | 2026-12-09 01:57 UTC | Debian 13 | Pass | `admission-outcomes.txt` of the five runs of T1 names attempt 1 with `heldCollected` between 297388856 and 297533496 bytes, `attempt=1 accepted` and `result=passed`; no attempt was given up, so the path that gives up an attempt after a refusal by memory pressure did not run in these runs |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: none
+Labels: none
+GitHub Milestone: none
+Observed State: none
+Observed Labels: none
+Observed Milestone: none
+Last Compared: never
+
+#### M28 - Find the built WARs of the commit when the build day has passed
+
+Origin: 2aecc361 / M28
+Identity History: none
+GitHub Issue: none
+Status: In progress
+
+##### Summary
+
+`pom.xml` names the WARs `aa-${maven.build.timestamp}-${git.commit.id.abbrev}` (line 343), with the timestamp in the form `yyyyMMdd` (line 17); Maven takes that day in UTC when it starts. The integration tests receive the final name of their own Maven run as `archappl.final.name` (line 408) and look for `<final name>-<component>.war` in `archappl.war.dir`: `TomcatSetup.warFile` (`src/test/org/epics/archiverappliance/TomcatSetup.java` lines 433 to 441, used at line 458, at commit 3b21978a) and `RetrievalProtectedValveNetworkTest` (lines 56 and 57 at commit 3b21978a). When the WARs are built on one UTC day and the tests run in a later Maven run on the next UTC day, the tests look for WARs of the next day and every class that starts an appliance stops with "Cannot find the built WAR". On 2026-12-09 at 01:51 UTC (17:51 PST on 2026-12-08), five runs of T1 of M27 stopped this way 0.8 s after the start of the test, with the WARs `aa-20261208-3b21978a-*.war` in `target` (logs `work/tmp/m27-t1-run1.log` to `work/tmp/m27-t1-run5.log`, not tracked).
+
+##### Scope
+
+- Add to `TomcatSetup` one public method that returns the built WAR of a component: the WAR named by `archappl.final.name` when it exists; otherwise, among the WARs `<prefix>-<yyyyMMdd>-<commit>-<component>.war` of the same prefix and commit in `archappl.war.dir`, the latest day for which all four WARs exist; otherwise an `IOException` naming the folder, the final name and the commit. All four components come from one final name.
+- Use that method in `TomcatSetup.setUpWebApps` and in `RetrievalProtectedValveNetworkTest`.
+
+Out of scope: the final name in `pom.xml` and `src/assembly/release.xml`; the WARs of another commit; WARs rebuilt from a working tree that differs from the commit, which carry the same name as before.
+
+##### Completion Criteria
+
+- With the WARs of the final name present, the tests use them.
+- With only WARs of an earlier day of the same commit present, the tests use the latest such day.
+- With no WAR of the commit, the tests stop with a message naming the folder, the final name and the commit.
+- `TomcatSetup` and `RetrievalProtectedValveNetworkTest` find the WARs by the same method.
+
+##### Dependencies And Decisions
+
+- none
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: 2026-12-08
+Implementation Authorization: 2026-12-08
+Superseded Plan Artifacts: none
+
+1. Replace `TomcatSetup.warFile` by a public static method that resolves the final name once as the Scope says and returns the WAR of a component; update its Javadoc.
+2. Call it from `setUpWebApps` and from `RetrievalProtectedValveNetworkTest` in place of their own file names.
+3. Run T1 to T3.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Integration | `run-integration.sh LOG_FILE RetrievalProtectedValveNetworkTest` with the WARs of the day of the run present | JDK 21, Linux, Tomcat 9.0.124 | `mvn exit 0`; the class passes |
+| T2 | Integration | the same command after the WARs of the day of the run are moved to a folder under `work/tmp/`, with only WARs of an earlier UTC day of the same commit left in `target`; the moved WARs are put back afterwards | JDK 21, Linux, Tomcat 9.0.124 | `mvn exit 0`; the class passes on the WARs of the earlier day |
+| T3 | Integration | the same command with no WAR of the commit in `target` (all moved to a folder under `work/tmp/` and put back afterwards) | JDK 21, Linux, Tomcat 9.0.124 | The class stops with the message naming the folder, the final name and the commit |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-12-09 01:59 to 02:01 UTC | OpenJDK 21.0.13.1, Debian 13, Tomcat 9.0.124 with `conf_original`, EPICS 7.0.10 with PVXS 1.5.3 | Pass | `run-integration.sh` with `RetrievalProtectedValveNetworkTest`, commit 3b21978a with the uncommitted change of this row, M26 and M27, WARs `aa-20261208-3b21978a` and `aa-20261209-3b21978a` in `target`: `mvn exit 0`, Tests run 3, Failures 0, Errors 0 (`work/tmp/m28-t1.log`, not tracked) |
+| T2 | 2026-12-09 02:01 to 02:03 UTC | the same | Pass | the same command with the WARs `aa-20261209-3b21978a` moved to `work/trash/m28-wars-20261209-20261209T0200Z/` (the move hook of the workstation allows a move only into `work/trash/`): `mvn exit 0`, Tests run 3, Failures 0, Errors 0, and the log names "The WARs of aa-20261209-3b21978a do not exist; using the WARs of aa-20261208-3b21978a, the latest build day of commit 3b21978a" (`work/tmp/m28-t2.log`) |
+| T3 | 2026-12-09 02:03 UTC | the same | Pass | the same command with no WAR in `target`: `mvn exit 1`, Tests run 3, Errors 3, each caused by "Cannot find the four built WARs of aa-20261209-3b21978a or of an earlier build day of commit 3b21978a in /data/gitsrc/epicsarchiverap-maven/target" (`work/tmp/m28-t3.log`); the eight WARs were copied back to `target` afterwards |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: none
+Labels: none
+GitHub Milestone: none
+Observed State: none
+Observed Labels: none
+Observed Milestone: none
+Last Compared: never
+
+#### M3 - Make ValveConcurrencyTest pass on a loaded host
 
 Origin: 2aecc361 / M3
 Identity History: none
@@ -202,23 +427,24 @@ Status: Not started
 
 ##### Summary
 
-`requestsAboveTheConcurrencyAreRefusedAtOnceAndALongRequestIsReported` of `ValveConcurrencyTest` sends its five requests right after `TomcatSetup.setUpWebApps` returns, and that method waits only for the Tomcat startup log. The retrieval application answers HTTP 503 with the message "Retrieval application has not started" until its startup sequence is complete, and the test counts every 503 that does not name the deadline as a valve refusal, so `assertEquals(REQUESTS - CONCURRENCY, refused)` fails with five refusals instead of three. With the host loaded by one busy loop for each of its 16 cores, 3 of 5 runs failed this way, and a wait of 30 s for the application to start was not enough in 4 of 5 runs. A second assumption also fails: a request ends either at the application deadline or at the interrupt of the valve, `Cancellation.reason()` checks the interrupt first, and the test counts only the deadline message as a stop; one of three runs without added load ended with one request of each kind. The test carries the `integration` tag and does not run in the default CI job.
+`requestsAboveTheConcurrencyAreRefusedAtOnceAndALongRequestIsReported` of `ValveConcurrencyTest` starts the appliance with the stuck and interrupt thresholds of the valves at 1 s (the JVM properties `archappl.valve.stuckThresholdSeconds` and `archappl.valve.interruptThresholdSeconds`), and those thresholds are in force during the startup: the startup calls between the web applications are requests and pass the valves of `META-INF/context.xml`. With the host loaded by one busy loop for each of its 16 cores, 3 of 5 runs on 2026-11-26 failed, and in each of the three the `StuckThreadDetectionValve` of retrieval interrupted the request `/retrieval/bpl/postStartup` after about 1.8 s; retrieval never logged "Start complete for webapp RETRIEVAL", and mgmt still logged "All components in this appliance have started up", the log that `TomcatSetup.setUpWebApps` waits for (M24). In the two runs that passed no startup request was interrupted. The logs of these runs are local files (`work/valve-load-1.log` to `work/valve-load-5.log`, not tracked). The test then sends its requests to a retrieval application that answers HTTP 503 "Retrieval application has not started" and stays in that state, which is why a wait of 30 s for the application to start was not enough in 4 of 5 runs, and the test counts every 503 that does not name the deadline as a valve refusal, so `assertEquals(REQUESTS - CONCURRENCY, refused)` fails with five refusals instead of three. A second assumption also fails: a request ends either at the application deadline or at the interrupt of the valve, `Cancellation.reason()` checks the interrupt first, and the test counts only the deadline message as a stop; one of three runs without added load ended with one request of each kind. The test carries the `integration` tag and does not run in the default CI job.
 
 ##### Scope
 
-- Wait, with a limit long enough for a loaded host, until the retrieval application answers with something other than "has not started", before the requests are sent.
+- Start the appliance with the default stuck and interrupt thresholds, and lower both to 1 s on the valves of mgmt and retrieval through JMX after the startup and before the requests are sent; the concurrency stays set by its JVM property.
 - Count a request stopped by the interrupt of the valve as a stopped admitted request, as one stopped by the deadline is, and keep a plain valve refusal counted as a refusal.
 
-Out of scope: the first test of the class, and the valve and the retrieval code: the 503 before the startup and the interrupt of a stuck request are designed behaviour.
+Out of scope: the first test of the class; the valve settings of `META-INF/context.xml`; the startup defect of mgmt that the thresholds exposed, which is M24.
 
 ##### Completion Criteria
 
-- The test sends its requests only after the retrieval application answers with something other than "has not started", with a wait long enough for a loaded host.
+- The stuck and interrupt thresholds of 1 s are in force when the requests are sent and not during the startup; the test reads them back through JMX before it sends the requests.
 - A request stopped by the interrupt of the valve is counted as a stopped admitted request, and a plain valve refusal is still counted as a refusal.
+- The class passes five runs on an idle host and five runs on a host loaded by one busy loop for each core.
 
 ##### Dependencies And Decisions
 
-- none
+- Decision Date: 2026-12-07. The owner decided that the test and the startup defect of mgmt are worked as two rows, this row and M24. This row does not wait for M24: with the low thresholds set after the startup, the test no longer depends on the startup defect.
 
 ##### Implementation Plan
 
@@ -227,16 +453,17 @@ Plan Acceptance: none
 Implementation Authorization: none
 Superseded Plan Artifacts: none
 
-1. Add a wait for the startup of the retrieval application to the second test, with a limit that a loaded host meets.
-2. Count the two stop messages of an admitted request together and keep the count of plain refusals.
-3. Run the class on an idle host and on a host loaded by one busy loop for each core.
+1. Check on a running fixture that the attributes `threshold` and `interruptThreadThreshold` of `StuckThreadDetectionValve` can be set through JMX and take effect, that is, a request that runs past the new threshold is reported and interrupted; if they cannot, the plan is revised before the test is changed.
+2. In the second test, drop the two threshold properties from the JVM options, and after `TomcatSetup.setUpWebApps` set both thresholds to 1 s on the valves of `/mgmt` and `/retrieval` through the JMX connection the test already opens, then read them back.
+3. Count the two stop messages of an admitted request together and keep the count of plain refusals.
+4. Run the class on an idle host and on a host loaded by one busy loop for each core (T1, T2).
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
 | T1 | Integration | the class `ValveConcurrencyTest` through `scripts/release-verification/run-integration.sh`, five runs on an idle host | JDK 21, Linux | Every run passes |
-| T2 | Integration | the same five runs with the host loaded by one busy loop for each core | JDK 21, Linux | Every run passes; before the fix 3 of 5 runs failed |
+| T2 | Integration | the same five runs with the host loaded by one busy loop for each core | JDK 21, Linux | Every run passes; before the change 3 of 5 runs failed on 2026-11-26 |
 
 ##### Verification Results
 
@@ -251,13 +478,72 @@ Superseded Plan Artifacts: none
 
 ##### GitHub Projection
 
-Title: ValveConcurrencyTest sends its load before the retrieval application has started
+Title: ValveConcurrencyTest fails on a loaded host because its valve thresholds stop the startup
 Labels: bug
 GitHub Milestone: none
 Observed State: open
 Observed Labels: bug
 Observed Milestone: none
 Last Compared: 2026-12-07 with `gh issue view 85`
+
+#### M24 - Record a component as started only when its post startup has completed
+
+Origin: 2aecc361 / M24
+Identity History: none
+GitHub Issue: none (tracked in this register only)
+Status: Not started
+
+##### Summary
+
+A web application other than mgmt announces itself to mgmt with `/mgmt/bpl/webAppReady`. `WebappReady` then calls the `/postStartup` of that application with `GetUrlContent.checkURL` and records the application as started (`WebappReady.java:47-67`); `checkURL` ignores every failure of the call (`GetUrlContent.java:455-463`), so mgmt records the application as started whether or not its post startup completed. `DefaultConfigService.postStartup` moves the application to `POST_STARTUP_RUNNING` before its work and to `STARTUP_COMPLETE` only at its end (`DefaultConfigService.java:419`, `825`), and returns at once in any state other than `READY_TO_JOIN_APPLIANCE` (`DefaultConfigService.java:413-416`), so an application whose post startup was stopped never starts on a later attempt. When the last component is recorded, `MgmtRuntimeState.componentStartedUp` logs "All components in this appliance have started up" and starts the archive workflow (`MgmtRuntimeState.java:338-343`). In 3 of 5 runs of `ValveConcurrencyTest` on 2026-11-26, with the valve thresholds at 1 s on a loaded host, the `StuckThreadDetectionValve` of retrieval interrupted `/retrieval/bpl/postStartup`, retrieval never reached `STARTUP_COMPLETE`, and mgmt logged that all components had started up (M3).
+
+##### Scope
+
+- mgmt records a component as started only when the component reports `STARTUP_COMPLETE`.
+
+Out of scope: the test `ValveConcurrencyTest`, which is M3; the valve defaults, which D3 keeps.
+
+##### Completion Criteria
+
+- With the stuck and interrupt thresholds of the valves at 1 s on a loaded host, mgmt never logs that all components have started up while a component is not in `STARTUP_COMPLETE`.
+- An integration test that runs the startup under that setting fails on the code before the change, and the default suite passes.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-07. The owner decided that this defect is worked as its own row, apart from the test of M3.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. The owner decides, before the plan is accepted, two questions the scope leaves open: whether a component whose post startup was stopped runs it again on a later announcement, and whether the startup calls between the web applications pass the valves.
+2. Change `WebappReady` (and the polling of `MgmtPostStartup` if the decision needs it) so that a component is recorded as started only after it reports `STARTUP_COMPLETE`.
+3. Add the integration test of the Completion Criteria and run the default suite (T1, T2).
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Integration | an integration test that starts the appliance with the stuck and interrupt thresholds at 1 s and reads `/retrieval/bpl/startupState` when `TomcatSetup.setUpWebApps` returns, five runs on a host loaded by one busy loop for each core, through `scripts/release-verification/run-integration.sh` | JDK 21, Linux | After the change, every run either reports `STARTUP_COMPLETE` or fails its startup with an error; before the change at least one run reports another state |
+| T2 | Unit | `./mvnw -B -ntp clean verify` | JDK 21, Linux | The default suite passes |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | JDK 21, Linux | Pending | none |
+| T2 | Not run | JDK 21, Linux | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+none: this row has no issue.
 
 #### M4 - Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess
 
@@ -722,7 +1008,7 @@ Superseded Plan Artifacts: none
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Browser interaction | On the packaged Analyzer, select nine archived signals of the fixture, switch to the grid, and drive zoom, pan, cursors, pins, hide and remove with real mouse and keyboard input; count the requests; repeat at 1440, 720 and 320 px | JDK 21, Tomcat 9.0.122, Chromium; one appliance and a soft IOC with at least nine archived PVs | Nine canvases in a grid, each with its signal; the common range moves them together; no extra request beyond one batch for a completed range change; no page-wide horizontal overflow |
+| T1 | Browser interaction | On the packaged Analyzer, select nine archived signals of the fixture, switch to the grid, and drive zoom, pan, cursors, pins, hide and remove with real mouse and keyboard input; count the requests; repeat at 1440, 720 and 320 px | JDK 21, Tomcat 9.0.124, Chromium; one appliance and a soft IOC with at least nine archived PVs | Nine canvases in a grid, each with its signal; the common range moves them together; no extra request beyond one batch for a completed range change; no page-wide horizontal overflow |
 | T2 | Browser address round trip | Copy the address of a grid view and reload it; open an address without the option and one with an invalid value; check the declaration with the validator of the address checks | Same packaged Analyzer | The grid is restored with its settings; an address without the option opens the overlaid view; an invalid value falls back to the default; every written address is valid against the declaration |
 | T3 | Documents and suite | `sh scripts/build-book.sh`; `bash scripts/ui-static-checks.bash`; `./mvnw -B -ntp clean verify`; the Maven workflow on the commit | Docker; JDK 21; GitHub Actions | The book builds with its links; the checks and the suite pass |
 
@@ -1015,7 +1301,7 @@ Superseded Plan Artifacts: none
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Integration, measurement | The load driver at 512 MiB and 2 GiB, `maxThreads` 200 and 40, concurrency raised until the connector saturates or the valve refuses | JDK 21, Tomcat 9.0.122, built WARs | A table of busy threads, response times, memory decisions and refusals per step; no OutOfMemoryError |
+| T1 | Integration, measurement | The load driver at 512 MiB and 2 GiB, `maxThreads` 200 and 40, concurrency raised until the connector saturates or the valve refuses | JDK 21, Tomcat 9.0.124, built WARs | A table of busy threads, response times, memory decisions and refusals per step; no OutOfMemoryError |
 | T2 | Integration | `ValveConcurrencyTest` and the console check at the chosen default | same | The valve refuses above the default and admits below it; the console pages answer 200 below it |
 | T3 | Integration, measurement | The qualification cells: Serial; Parallel and ZGC at 2 GiB and 4 GiB; pressure after commit; overshoot and headroom at the defaults; summary-pair admission at 2 GiB and 4 GiB with a transport-stage hold | same, with the collectors and heaps named | Each cell recorded with its result, or recorded as not measured with the reason |
 
@@ -1023,9 +1309,9 @@ Superseded Plan Artifacts: none
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | JDK 21, Tomcat 9.0.122, built WARs | Pending | none |
-| T2 | Not run | JDK 21, Tomcat 9.0.122, built WARs | Pending | none |
-| T3 | Not run | JDK 21, Tomcat 9.0.122, built WARs, the collectors and heaps named | Pending | none |
+| T1 | Not run | JDK 21, Tomcat 9.0.124, built WARs | Pending | none |
+| T2 | Not run | JDK 21, Tomcat 9.0.124, built WARs | Pending | none |
+| T3 | Not run | JDK 21, Tomcat 9.0.124, built WARs, the collectors and heaps named | Pending | none |
 
 ##### Closure Evidence
 
@@ -1485,6 +1771,66 @@ Implementation Authorization: none
 Superseded Plan Artifacts: none
 
 1. When the rows named in the Summary are Complete or retired, the owner sets the version, the branch and the order of the rows; its rows move to a canonical document of their own, in which the release sections (Integrated Verification, Production Environment Tests, Version Changes, Release Execution and Release Verification) are written with the `release-cycle` procedure. This row is therefore an ordinary row and carries none of those sections: this register has no final release detail.
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+none: this row has no issue.
+
+#### M25 - Move the appliance to Tomcat 11
+
+Origin: 2aecc361 / M25
+Identity History: none
+GitHub Issue: none (tracked in this register only)
+Status: Deferred
+
+##### Summary
+
+The build compiles against `tomcat-servlet-api` of Tomcat 9 (`pom.xml`), whose servlet API is in the package `javax.servlet`. Tomcat 11 implements the Jakarta Servlet API in the package `jakarta.servlet`, so the move changes every class that uses the servlet API, the test fixture `TomcatSetup`, the launcher `scripts/run-local-appliance.bash`, and the pages of the manual that name the Tomcat version. The owner decided that the move is made in release 2027-02 or release 2027-03, before the support of Tomcat 9.0 ends on 2027-03-31 (D14).
+
+##### Scope
+
+- Build against the servlet API of Tomcat 11 and move every `javax.servlet` use to `jakarta.servlet`.
+- Run the fixture, the launcher and the integration profile on Tomcat 11, and name Tomcat 11 in the manual.
+
+Out of scope: the Tomcat that the environment repository (jeonghanlee/epicsarchiverap-env) installs, which is changed there.
+
+##### Completion Criteria
+
+- The build compiles against the servlet API of Tomcat 11 and no `javax.servlet` import is left.
+- The default suite and the integration profile pass on Tomcat 11.
+
+##### Dependencies And Decisions
+
+- D14 (Decision Date 2026-12-07) defers this row to release 2027-02 or release 2027-03.
+- Transition: Deferred on 2026-12-07 by D14; it returns to Not started when the work of that release opens.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. List every use of the servlet API and of Tomcat classes in the code, the tests, the scripts and the manual.
+2. Move them to Tomcat 11 and run the checks (T1, T2).
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Unit | `./mvnw -B -ntp clean verify` against the servlet API of Tomcat 11 | JDK 21, Linux | The default suite passes |
+| T2 | Integration | the integration profile through `scripts/release-verification/run-integration.sh` with `TOMCAT_HOME` set to a Tomcat 11 folder | JDK 21, Linux | Every integration test passes |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | JDK 21, Linux | Pending | none |
+| T2 | Not run | JDK 21, Linux | Pending | none |
 
 ##### Closure Evidence
 
