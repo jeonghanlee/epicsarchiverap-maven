@@ -2,7 +2,7 @@
 # Runs one development appliance with persistent configuration in a retained folder.
 set -euo pipefail
 
-readonly TOMCAT_VERSION='9.0.122'
+readonly TOMCAT_VERSION='9.0.124'
 readonly TOMCAT_ARCHIVE="apache-tomcat-${TOMCAT_VERSION}.tar.gz"
 readonly TOMCAT_URL="https://archive.apache.org/dist/tomcat/tomcat-9/v${TOMCAT_VERSION}/bin/${TOMCAT_ARCHIVE}"
 readonly TOMCAT_SHA_URL="${TOMCAT_URL}.sha512"
@@ -51,7 +51,7 @@ Stop with Ctrl-C or SIGTERM. The run folder, database, stores and logs remain.
 Options:
   --war-dir DIR          Directory containing one build's four WARs (target)
   --tomcat-home DIR      Existing Tomcat 9; otherwise use TOMCAT_HOME,
-                         CATALINA_HOME, standard locations, or download 9.0.122
+                         CATALINA_HOME, standard locations, or download 9.0.124
   --port-base PORT       Loopback HTTP ports PORT..PORT+3; cluster PORT+5 (17665)
   --start-timeout SEC    Startup limit, integer seconds from 1 to 86400 (180)
   --stop-timeout SEC     Total graceful-stop limit, 1 to 86400 seconds (300)

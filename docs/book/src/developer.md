@@ -112,7 +112,7 @@ selects one, or `CATALINA_HOME` when `TOMCAT_HOME` is unset or empty. A
 selected installation that is not a usable Tomcat 9 stops the launcher with
 an error. When none is selected, the launcher checks standard installation
 paths and its retained download. When none of them is a usable Tomcat 9, the
-launcher downloads version 9.0.122 inside the run folder and verifies its
+launcher downloads version 9.0.124 inside the run folder and verifies its
 Apache SHA-512 checksum before extraction. An existing installation remains
 unchanged.
 

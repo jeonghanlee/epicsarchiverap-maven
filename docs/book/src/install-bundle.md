@@ -28,7 +28,7 @@ SQLite as the configuration database. The steps need no root privileges; install
    ```bash
    export JAVA_HOME=<jdk_home>
    export DEPLOY_DIR="${HOME}/archiver"
-   export CATALINA_HOME="${DEPLOY_DIR}/apache-tomcat-9.0.122"
+   export CATALINA_HOME="${DEPLOY_DIR}/apache-tomcat-9.0.124"
    BUNDLE=<bundle_path>
    IOC_ADDRESS=<ioc_address>
    ```
@@ -50,11 +50,11 @@ SQLite as the configuration database. The steps need no root privileges; install
    mkdir -p "${DEPLOY_DIR}/bundle" && tar -xzf "${BUNDLE}" -C "${DEPLOY_DIR}/bundle"
    ```
 
-4. In `${DEPLOY_DIR}`, download Tomcat 9.0.122 and its checksum:
+4. In `${DEPLOY_DIR}`, download Tomcat 9.0.124 and its checksum:
 
    ```bash
    cd "${DEPLOY_DIR}"
-   TOMCAT_URL=https://archive.apache.org/dist/tomcat/tomcat-9/v9.0.122/bin/apache-tomcat-9.0.122.tar.gz
+   TOMCAT_URL=https://archive.apache.org/dist/tomcat/tomcat-9/v9.0.124/bin/apache-tomcat-9.0.124.tar.gz
    curl -fLO "${TOMCAT_URL}"
    curl -fLO "${TOMCAT_URL}.sha512"
    ```
@@ -62,15 +62,15 @@ SQLite as the configuration database. The steps need no root privileges; install
 5. Check the Tomcat archive against its checksum:
 
    ```bash
-   sha512sum -c apache-tomcat-9.0.122.tar.gz.sha512
+   sha512sum -c apache-tomcat-9.0.124.tar.gz.sha512
    ```
 
-   The command must print `apache-tomcat-9.0.122.tar.gz: OK`.
+   The command must print `apache-tomcat-9.0.124.tar.gz: OK`.
 
 6. Unpack Tomcat:
 
    ```bash
-   tar -xzf apache-tomcat-9.0.122.tar.gz
+   tar -xzf apache-tomcat-9.0.124.tar.gz
    ```
 
 7. Copy the configuration of the Tomcat installation into each instance:
@@ -100,7 +100,7 @@ SQLite as the configuration database. The steps need no root privileges; install
    ```
 
    The HTTP ports are 17665 for mgmt, 17666 for engine, 17667 for etl and 17668 for retrieval. The `server.xml` of
-   Tomcat 9.0.122 has the AJP connector commented out, so nothing else needs removing. `relaxedQueryChars="[]"` lets
+   Tomcat 9.0.124 has the AJP connector commented out, so nothing else needs removing. `relaxedQueryChars="[]"` lets
    the connector accept a query with a raw bracket, which a link to the Analyzer built with `encodeURI` carries for a
    PV name such as `SR:BPM[1]:X` or for a per-target parameter such as `width[PV]`; without it Tomcat answers 400.
 

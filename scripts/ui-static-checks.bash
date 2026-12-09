@@ -631,8 +631,8 @@ if [[ -z "${UI_STATIC_TREE_UNDER_TEST:-}" ]]; then
         "${A}/retrieval/staticcontent/viewer/image.js" "sed -i '0,/\\[\"Region\", /s//[\"Also\", \"x.\"], [\"Region\", /' \"\$F\""
     expect_rejected "an information card that types a threshold" "a typed number" \
         "${A}/mgmt/staticcontent/js/system.js" "sed -i 's|\${THRESHOLDS.daysLeftProblem} days|7 days|' \"\$F\""
-    expect_rejected "an install page whose download path names another Tomcat version" "install-bundle.md names Tomcat 9.0.121, 9.0.122 where pom.xml pins 9.0.122" \
-        "../docs/book/src/install-bundle.md" "sed -i 's|/v9\\.0\\.122/|/v9.0.121/|' \"\$F\""
+    expect_rejected "an install page whose download path names another Tomcat version" "install-bundle.md names Tomcat 9.0.121, 9.0.124 where pom.xml pins 9.0.124" \
+        "../docs/book/src/install-bundle.md" "sed -i 's|/v9\\.0\\.124/|/v9.0.121/|' \"\$F\""
     expect_rejected "a book row without a Waveform field" "waveform: the declaration and the book row name different fields" \
         "../docs/book/src/retrieval.md" "sed -i 's|\`waveform\[sigma\]\`, ||' \"\$F\""
     expect_rejected "a declaration whose Image views are reordered" "image[view]: the enumerated values of the declaration differ" \
