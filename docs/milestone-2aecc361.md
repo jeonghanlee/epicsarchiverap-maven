@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. Next: M4 (pvAccess servers with IPv6 disabled), the next Ready row. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. Next: M30 (the Channel Access repeater that a run of `run-integration.sh` leaves), whose change is made and whose T1 and T2 passed on 2026-12-09; next it is committed; then M4 (pvAccess servers with IPv6 disabled). The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -23,6 +23,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Scripts and checks | M28 | Find the built WARs of the commit when the build day has passed | Milestone | Complete | No | | The integration tests use the WARs named by the final name of the Maven run when they exist, and otherwise the latest build day of the same commit for which all four WARs exist; with no such WAR they stop with a message naming the folder and the commit; `TomcatSetup` and `RetrievalProtectedValveNetworkTest` find the WARs by one method; an integration class passes through `run-integration.sh` with WARs of an earlier UTC day only; [detail](#m28---find-the-built-wars-of-the-commit-when-the-build-day-has-passed) |
 | Scripts and checks | M3 | Remove the retrieval valve test of ValveConcurrencyTest that RetrievalProtectedValveNetworkTest repeats | Milestone | Complete | No | | `ValveConcurrencyTest` keeps only its first test, which sends real requests above the concurrency to mgmt; the second test, which `RetrievalProtectedValveNetworkTest` repeats, and the constants, helpers and imports that only it used are removed, and the class comment describes the first test; the class passes through `run-integration.sh` on a host without added load and on a loaded host; [detail](#m3---remove-the-retrieval-valve-test-of-valveconcurrencytest-that-retrievalprotectedvalvenetworktest-repeats) |
 | Appliance defects | M24 | Record a component as started only when its post startup has completed | Milestone | Complete | No | | mgmt logs that all components of the appliance have started up only when each of them reports `STARTUP_COMPLETE`; an integration test that runs the startup with the valve thresholds at 1 s on a loaded host fails on the code before the change; the default suite passes; [detail](#m24---record-a-component-as-started-only-when-its-post-startup-has-completed) |
+| Scripts and checks | M30 | End the Channel Access repeater that a run of run-integration.sh leaves | Milestone | In progress | No | | After a run of `run-integration.sh`, also one interrupted by SIGTERM, no `CARepeater` JVM of its namespace remains and the repeaters of other namespaces are not touched, as `scripts/ui-appliance.sh` already does; [detail](#m30---end-the-channel-access-repeater-that-a-run-of-run-integrationsh-leaves) |
 | Appliance defects | M4 | Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess | Milestone | Not started | Yes | D10 | With IPv6 disabled for pvAccess (`EPICS_PVA_ENABLE_IPV6=NO`) the pvAccess servers of mgmt and retrieval start: a test in the default suite creates the two servlets under that setting and fails on the code before the change, and the default suite passes; [detail](#m4---start-the-pvaccess-servers-of-mgmt-and-retrieval-when-ipv6-is-disabled-for-pvaccess) |
 | Appliance defects | M5 | Read the limit of the reports by one rule | Milestone | Not started | Yes | | Every report that takes `limit` answers HTTP 400 with the reason for a value that is not an integer of at least 1 and applies a valid value, the scripting page names the rule for each call, and a test of the default suite drives each report with `abc`, an empty value, `0`, `-1`, `2147483648` and a valid value; [detail](#m5---read-the-limit-of-the-reports-by-one-rule) |
 | Appliance defects | M6 | Refuse a raw retrieval of large arrays before it exhausts the retrieval heap | Milestone | Not started | Yes |  | A raw `getData.json` request whose events are large arrays is refused with a reason (HTTP 503 or 400, as the memory protection answers) before the retrieval heap is exhausted, and the retrieval keeps answering other requests; a test in the default suite drives the real servlet with such events under limits it exceeds and fails on the code before the change; the default suite passes |
@@ -560,6 +561,72 @@ Observed State: closed
 Observed Labels: bug
 Observed Milestone: none
 Last Compared: 2026-12-09 18:56 UTC with `gh issue view 97`, closed 2026-12-09T18:56:03Z
+
+#### M30 - End the Channel Access repeater that a run of run-integration.sh leaves
+
+Origin: 2aecc361 / M30
+Identity History: none
+GitHub Issue: none
+Status: In progress
+
+##### Summary
+
+A Channel Access client JVM of a test (CAJ in `org.epics:jca`) starts a repeater JVM, `com.cosylab.epics.caj.CARepeater`, that outlives the client, is adopted by init, and keeps the private network namespace of the run alive. `scripts/release-verification/run-integration.sh` does not end it, so every run leaves one. On 2026-12-09, 59 such JVMs were running, with the class path of `target/test-classes`, the oldest started 46 days before, together about 3.7 GB of resident memory; 58 were ended by hand. `scripts/ui-appliance.sh` already ends them in its exit handler with `pkill --ns "$$" --nslist net -f 'com\.cosylab\.epics\.caj\.CARepeater'` (lines 130 to 132 at commit f149e1e5), which matches only the processes of its own namespace.
+
+##### Scope
+
+- End the repeater JVMs of the namespace of the run when `run-integration.sh` exits, as `scripts/ui-appliance.sh` does: an exit handler, with INT and TERM turned into an exit (`trap 'exit 130' INT`, `trap 'exit 143' TERM`, lines 134 to 136 at commit f149e1e5) so that the handler also runs when the run is interrupted. Name `pkill` with `--ns` (procps-ng) among the needs of the script in `scripts/release-verification/README.md`.
+
+Out of scope: `scripts/ui-appliance.sh`, which already does this; the repeater that CAJ starts, which is the behaviour of the library; `check-type-change.sh`, unless step 3 of the plan finds that it leaves a repeater.
+
+##### Completion Criteria
+
+- After a run of `run-integration.sh`, no `CARepeater` JVM of its namespace remains, and the repeaters of other namespaces are not touched.
+- The script ends the repeaters also when the run is interrupted by SIGTERM; a failure of Maven ends the script normally (`mvn exit N` is written and the script goes on), so it needs no other path.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-09. The owner decided that the repeater JVMs that the runs leave are fixed now, as their own row.
+- Decision Date: 2026-12-09. Step 3 of the plan was not run: `check-type-change.sh` starts its appliance from `target`, which held six builds, and `run-local-appliance.bash` needs exactly one; `clean` would remove the evidence under `target` that the register cites. The 59 repeater JVMs found on 2026-12-09 all had the class path of a test JVM, none that of a Tomcat of `check-type-change.sh`. The owner decided not to run step 3 and to record the selection of the build as M31.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: 2026-12-09
+Implementation Authorization: 2026-12-09
+Superseded Plan Artifacts: none
+
+1. Add to `run-integration.sh` an exit handler that runs the `pkill` of `scripts/ui-appliance.sh` for the namespace of the script, with the traps of INT and TERM that turn them into an exit, and add `pkill` to the needs in its header and in the README.
+2. Run T1 and T2.
+3. Run `check-type-change.sh` once and count the `CARepeater` JVMs before and after; if it leaves one, the plan is revised to cover it.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Integration | `unshare -rn bash scripts/release-verification/run-integration.sh LOG_FILE SummaryBinEdgeStampTest`, a class whose test JVM puts values over Channel Access and so starts a repeater; count the repeater JVMs with `ps -eo args \| grep -c '[c]om\.cosylab\.epics\.caj\.CARepeater'` before the run, while the test runs, and after the script exits | JDK 21, Linux | One more while the test runs; after the script exits, the same count as before the run |
+| T2 | Integration | the same command; once the count shows the repeater of the run, send SIGTERM to the process of `unshare -rn bash ...run-integration.sh`, and count with the same command after it exits | JDK 21, Linux | After the script exits, the same count as before the run |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-12-09 20:12 to 20:15 UTC | OpenJDK 21.0.13.1, Debian 13, Tomcat 9.0.124 with `conf_original`, EPICS 7.0.10 with PVXS 1.5.3, commit f149e1e5 with the uncommitted change of this row, the exit handler set after the loopback is up | Pass | `SummaryBinEdgeStampTest`: `mvn exit 0`; repeater JVMs 1 before the run (one in the network namespace of the host, left by the default suite), 2 while the test ran, 1 after the script exited (`work/tmp/m30-t1.log`, not tracked). `StartupWithShortValveThresholdsTest`, first named in this Test Plan, starts no lasting repeater in its test JVM, so it could not show the cleanup |
+| T2 | 2026-12-09 20:15 to 20:18 UTC | the same | Pass | the same class; SIGTERM to the script at 20:15:40 UTC, once the count first showed 2 (a repeater that lived only during the startup of the test appliance); the script waited for Maven to finish (20:18:18, the test passed), exited with status 143, and the count was 1 again, so the repeater that the test JVM started after the signal was ended too; no Maven, surefire, Tomcat or IOC process was left (`work/tmp/m30-t2.log`). Run outside a private namespace, the script stopped at `ip link set lo up` with status 2 and the repeater of the host stayed |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: none
+Labels: none
+GitHub Milestone: none
+Observed State: none
+Observed Labels: none
+Observed Milestone: none
+Last Compared: never
 
 #### M4 - Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess
 
@@ -1933,6 +2000,7 @@ Backlog rows are unassigned, use the same schema, and are excluded from the rele
 | Scripts and checks | M21 | Find the cause of the timeout of PVAccessMetadataTest | Milestone | Not started | Yes | | The cause of the timeout of `PVAccessMetadataTest.scanRetainsMetadataUntilAValueIsStored` that failed once on the JDK 21 job is named from the test and its wait, and the test is changed so that it does not time out on a loaded host, or the failure is recorded as not reproduced with the runs that were made; [detail](#m21---find-the-cause-of-the-timeout-of-pvaccessmetadatatest) |
 | Scripts and checks | M22 | Read the informational JDK 25 job of the Maven workflow | Milestone | Complete | No | D13 | Retired on 2026-12-07 by D13: the JDK 25 job stays informational and its later results are not read under this row; the result of the job on the Maven run after its commit is recorded; [detail](#m22---read-the-informational-jdk-25-job-of-the-maven-workflow) |
 | Scripts and checks | M23 | Find why the push of 99ec67bc started no Maven run | Milestone | Not started | Yes | | The cause of the missing Maven run on the push of 99ec67bc is named, or the next push of a path outside `paths-ignore` is observed to start a Maven run and the missing run is recorded as not reproduced; [detail](#m23---find-why-the-push-of-99ec67bc-started-no-maven-run) |
+| Scripts and checks | M31 | Run check-type-change.sh when target holds more than one build | Milestone | Not started | Yes | | `check-type-change.sh` runs to its checks with builds of several days and commits in `target` and uses the build of the present commit; [detail](#m31---run-check-type-changesh-when-target-holds-more-than-one-build) |
 
 ### Backlog Details
 
@@ -2110,6 +2178,66 @@ Superseded Plan Artifacts: none
 ##### GitHub Projection
 
 none: this row has no issue.
+
+#### M31 - Run check-type-change.sh when target holds more than one build
+
+Origin: 2aecc361 / M31
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+`scripts/release-verification/check-type-change.sh` starts its appliance with `scripts/run-local-appliance.bash --war-dir "${ROOT}/target"` (line 140 at commit f149e1e5), and `run-local-appliance.bash` stops when the WAR folder does not hold exactly one build (line 130). Since the integration tests use the WARs of an earlier build day of the same commit, a `package` without `clean` is enough for them, and builds of several days and commits stay in `target`; on 2026-12-09 it held six. `clean` removes them but also the evidence folders under `target` that the register cites. As a result, step 3 of the plan of M30 could not run `check-type-change.sh`.
+
+##### Scope
+
+- Let `check-type-change.sh` select the build of the present commit when `target` holds more than one, for example by giving `run-local-appliance.bash` a WAR folder that holds only that build.
+
+Out of scope: the rule of `run-local-appliance.bash` that a WAR folder holds one build; the evidence folders under `target`.
+
+##### Completion Criteria
+
+- `check-type-change.sh` runs to its checks with several builds in `target` and uses the build of the present commit.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-09. The owner decided that this is recorded as its own work in the Backlog, apart from M30.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Choose how `check-type-change.sh` selects the build of the present commit and bring it to the owner.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Integration | `unshare -rn bash scripts/release-verification/check-type-change.sh` with several builds in `target` | JDK 21, Linux | The script reaches every check and uses the build of the present commit |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | JDK 21, Linux | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: none
+Labels: none
+GitHub Milestone: none
+Observed State: none
+Observed Labels: none
+Observed Milestone: none
+Last Compared: never
 
 ## History
 
