@@ -21,6 +21,9 @@ time. The tests of the release verification are `PVAccessMetadataIntegrationTest
 With no `TEST_CLASS`, the script runs the whole integration profile with the test selection of the profile, without `-Dtest`. A pattern such as
 `*` replaces that selection and also runs the classes that `PvaTest` runs as a suite (`PvaSuiteTst*`) on their own, where they fail.
 
+When it exits, also when it is interrupted, the script ends the Channel Access repeater JVMs of its namespace, which a
+test starts and which outlive it; it needs `ip` and `pkill` with `--ns` (procps-ng).
+
 The script stops with exit status 2 before Maven starts when `$TOMCAT_HOME/conf_original` does not exist. `TomcatSetup` builds the `conf` folder of
 every test appliance from it; make it once with `cp -r "$TOMCAT_HOME/conf" "$TOMCAT_HOME/conf_original"`.
 

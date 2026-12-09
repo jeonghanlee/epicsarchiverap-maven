@@ -8,6 +8,7 @@
 #                         PVXS_BIN   folder with softIocPVX
 #                         TOMCAT_HOME  Tomcat 9 folder that holds conf_original, a copy of its unchanged conf folder
 # Environment (optional): JAVA_HOME  JDK 21 folder (default /usr/lib/jvm/java-21-openjdk-amd64)
+# Needs: unshare, ip, pkill (procps-ng, with --ns).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -32,6 +33,19 @@ fi
 
 cd "${ROOT}"
 ip link set lo up
+
+# A Channel Access client JVM of a test starts a repeater JVM that outlives it and keeps the namespace alive; only the
+# processes of this private network namespace match. The handler is set after the loopback is up, so that a run outside
+# a private namespace, which fails there, never ends the repeaters of the host. INT and TERM become an exit so that the
+# handler runs then too.
+cleanup() {
+    trap - EXIT INT TERM
+    pkill --ns "$$" --nslist net -f 'com\.cosylab\.epics\.caj\.CARepeater' 2>/dev/null || true
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 export EPICS_CA_AUTO_ADDR_LIST=NO EPICS_CA_ADDR_LIST=127.0.0.1
 export EPICS_PVA_AUTO_ADDR_LIST=NO EPICS_PVA_ADDR_LIST=127.0.0.1
 export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}"
