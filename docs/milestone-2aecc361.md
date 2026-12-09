@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), worked first by D15: the five files name 9.0.124, `run-integration.sh` runs the whole profile, and T1, T2, T3 and T5 passed; T4 failed on one test, `RetrievalAdmissionNetworkTest`, whose pair of requests was refused by memory pressure after a collection that left garbage in the old generation. M27 changed that test to place such a pair again, and M28 changed the integration tests to find the WARs of the commit after the build day has passed; the tests of both rows passed. Next: the changes of M26, M27 and M28 are committed, then T4 of M26 runs again. Then M3 (ValveConcurrencyTest): the whole scenario of the test was examined again on 2026-12-07 and the plan of M3 was revised as a draft from it; the startup defect of mgmt that the examination found is M24. Next: the owner reads and accepts the revised plan of M3, then the test is changed and checked as its Test Plan says. Issue #85 still describes the earlier cause and is brought in line with the detail by a separate issue operation. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. Next: M3 (ValveConcurrencyTest): the whole scenario of the test was examined again on 2026-12-07 and the plan of M3 was revised as a draft from it; the startup defect of mgmt that the examination found is M24. Next: the owner reads and accepts the revised plan of M3, then the test is changed and checked as its Test Plan says. Issue #85 still describes the earlier cause and is brought in line with the detail by a separate issue operation. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -18,9 +18,9 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), wo
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Scripts and checks | M1 | Make FileEventStreamSearchTest fail when a search throws | Milestone | Complete | No | | A search that throws an exception fails the test and the message names the number that was searched, and the test does not pass when its sample file cannot be written; the full Maven build passes; [detail](#m1---make-fileeventstreamsearchtest-fail-when-a-search-throws) |
 | Manual | M2 | Complete the landing page of the manual and the step reference of the bundle install | Milestone | Complete | No | D11 | `docs/book/src/index.md` links `epics-variables.md` and `search-port.md` as it links the other chapters, `docs/book/src/install-bundle.md` reads "steps 9 and 10" in its Verification section, and the Pages workflow builds the book and passes its link check; [detail](#m2---complete-the-landing-page-of-the-manual-and-the-step-reference-of-the-bundle-install) |
-| Platform | M26 | Move the build, the launcher and the manual to Tomcat 9.0.124 | Milestone | In progress | No | D15 | `pom.xml`, `scripts/run-local-appliance.bash`, `docs/book/src/developer.md`, `docs/book/src/install-bundle.md` and `scripts/ui-static-checks.bash` name Tomcat 9.0.124 and no 9.0.122 is left outside the records of earlier runs; the download of the install page passes its checksum, the static checks and the default suite pass, and the integration profile passes on Tomcat 9.0.124 through `run-integration.sh`, which runs the whole profile when no test class is named and refuses a Tomcat without `conf_original`; [detail](#m26---move-the-build-the-launcher-and-the-manual-to-tomcat-90124) |
-| Scripts and checks | M27 | Make RetrievalAdmissionNetworkTest place its pair again after a refusal by memory pressure | Milestone | In progress | No | | A pair whose request is refused by memory pressure before the admission window is reached is drained and placed again within the attempts of the test, and each attempt and the reason it was given up are written to `admission-outcomes.txt`; every check made after the window is reached fails at once as before, and the absence of pressure and cancellation messages is checked on the console written after the accepted attempt started; the class passes five runs through `run-integration.sh`; [detail](#m27---make-retrievaladmissionnetworktest-place-its-pair-again-after-a-refusal-by-memory-pressure) |
-| Scripts and checks | M28 | Find the built WARs of the commit when the build day has passed | Milestone | In progress | No | | The integration tests use the WARs named by the final name of the Maven run when they exist, and otherwise the latest build day of the same commit for which all four WARs exist; with no such WAR they stop with a message naming the folder and the commit; `TomcatSetup` and `RetrievalProtectedValveNetworkTest` find the WARs by one method; an integration class passes through `run-integration.sh` with WARs of an earlier UTC day only; [detail](#m28---find-the-built-wars-of-the-commit-when-the-build-day-has-passed) |
+| Platform | M26 | Move the build, the launcher and the manual to Tomcat 9.0.124 | Milestone | Complete | No | D15 | `pom.xml`, `scripts/run-local-appliance.bash`, `docs/book/src/developer.md`, `docs/book/src/install-bundle.md` and `scripts/ui-static-checks.bash` name Tomcat 9.0.124 and no 9.0.122 is left outside the records of earlier runs; the download of the install page passes its checksum, the static checks and the default suite pass, and the integration profile passes on Tomcat 9.0.124 through `run-integration.sh`, which runs the whole profile when no test class is named and refuses a Tomcat without `conf_original`; [detail](#m26---move-the-build-the-launcher-and-the-manual-to-tomcat-90124) |
+| Scripts and checks | M27 | Make RetrievalAdmissionNetworkTest place its pair again after a refusal by memory pressure | Milestone | Complete | No | | A pair whose request is refused by memory pressure before the admission window is reached is drained and placed again within the attempts of the test, and each attempt and the reason it was given up are written to `admission-outcomes.txt`; every check made after the window is reached fails at once as before, and the absence of pressure and cancellation messages is checked on the console written after the accepted attempt started; the class passes five runs through `run-integration.sh`; [detail](#m27---make-retrievaladmissionnetworktest-place-its-pair-again-after-a-refusal-by-memory-pressure) |
+| Scripts and checks | M28 | Find the built WARs of the commit when the build day has passed | Milestone | Complete | No | | The integration tests use the WARs named by the final name of the Maven run when they exist, and otherwise the latest build day of the same commit for which all four WARs exist; with no such WAR they stop with a message naming the folder and the commit; `TomcatSetup` and `RetrievalProtectedValveNetworkTest` find the WARs by one method; an integration class passes through `run-integration.sh` with WARs of an earlier UTC day only; [detail](#m28---find-the-built-wars-of-the-commit-when-the-build-day-has-passed) |
 | Scripts and checks | M3 | Make ValveConcurrencyTest pass on a loaded host | Milestone | Not started | Yes | | The second test of the class starts the appliance with the default valve thresholds, lowers the stuck and interrupt thresholds to 1 s through JMX after the startup and before its requests, counts a request stopped by the interrupt of the valve as a stopped admitted request, and passes on an idle and on a loaded host; [detail](#m3---make-valveconcurrencytest-pass-on-a-loaded-host) |
 | Appliance defects | M24 | Record a component as started only when its post startup has completed | Milestone | Not started | Yes | | mgmt logs that all components of the appliance have started up only when each of them reports `STARTUP_COMPLETE`; an integration test that runs the startup with the valve thresholds at 1 s on a loaded host fails on the code before the change; the default suite passes; [detail](#m24---record-a-component-as-started-only-when-its-post-startup-has-completed) |
 | Appliance defects | M4 | Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess | Milestone | Not started | Yes | D10 | With IPv6 disabled for pvAccess (`EPICS_PVA_ENABLE_IPV6=NO`) the pvAccess servers of mgmt and retrieval start: a test in the default suite creates the two servlets under that setting and fails on the code before the change, and the default suite passes; [detail](#m4---start-the-pvaccess-servers-of-mgmt-and-retrieval-when-ipv6-is-disabled-for-pvaccess) |
@@ -205,11 +205,11 @@ Last Compared: 2026-12-07 22:40 UTC with `gh api repos/jeonghanlee/epicsarchiver
 Origin: 2aecc361 / M26
 Identity History: none
 GitHub Issue: #95 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/95)
-Status: In progress
+Status: Complete
 
 ##### Summary
 
-The repository names Tomcat 9.0.122 in four places: `pom.xml` pins `tomcat-servlet-api` 9.0.122 (line 126), the development launcher `scripts/run-local-appliance.bash` downloads 9.0.122 when no Tomcat 9 is found (lines 5 and 54), and the manual installs 9.0.122 in `docs/book/src/install-bundle.md` (steps 1, 4, 5 and 6, and the note of step 9) and names it in `docs/book/src/developer.md` (line 115). `scripts/ui-static-checks.bash` requires the launcher and the two pages to name the version that `pom.xml` pins (lines 529 to 550), and one of its mutation cases names 9.0.122 in its expected message (line 634). On 2026-12-07 the highest Tomcat 9.0 on archive.apache.org and dlcdn.apache.org, and the highest `tomcat-servlet-api` on Maven Central, was 9.0.124; the support of Tomcat 9.0 ends on 2027-03-31. The owner decided that the next release, at the earliest 2026-12 and at the latest 2027-01, carries Tomcat 9.0.124, and that the move is worked now (D15).
+The repository names Tomcat 9.0.122 in four places: `pom.xml` pins `tomcat-servlet-api` 9.0.122 (line 126), the development launcher `scripts/run-local-appliance.bash` downloads 9.0.122 when no Tomcat 9 is found (lines 5 and 54), and the manual installs 9.0.122 in `docs/book/src/install-bundle.md` (steps 1, 4, 5 and 6, and the note of step 9) and names it in `docs/book/src/developer.md` (line 115 at commit 3b21978a). `scripts/ui-static-checks.bash` requires the launcher and the two pages to name the version that `pom.xml` pins (lines 529 to 550), and one of its mutation cases names 9.0.122 in its expected message (line 634). On 2026-12-07 the highest Tomcat 9.0 on archive.apache.org and dlcdn.apache.org, and the highest `tomcat-servlet-api` on Maven Central, was 9.0.124; the support of Tomcat 9.0 ends on 2027-03-31. The owner decided that the next release, at the earliest 2026-12 and at the latest 2027-01, carries Tomcat 9.0.124, and that the move is worked now (D15).
 
 ##### Scope
 
@@ -259,29 +259,30 @@ Superseded Plan Artifacts: the plan accepted and authorized on 2026-12-07, steps
 | T1 | 2026-12-08 06:54 UTC | Linux, archive.apache.org | Pass | `sha512sum -c apache-tomcat-9.0.124.tar.gz.sha512` printed `apache-tomcat-9.0.124.tar.gz: OK`; the unpacked `conf/server.xml` keeps the AJP connector commented out, as the note of step 9 says |
 | T2 | 2026-12-08 06:54 UTC | Linux | Pass | `bash scripts/ui-static-checks.bash`: passed=566 failed=0, including the Tomcat version check and its mutation case |
 | T3 | 2026-12-08 06:55 to 07:14 UTC | OpenJDK 21.0.13.1, Linux | Pass | `./mvnw -B -ntp clean verify`: Tests run 1266, Failures 0, Errors 0, Skipped 0; BUILD SUCCESS against `tomcat-servlet-api` 9.0.124 |
-| T4 | 2026-12-08 16:12 to 20:03 UTC | OpenJDK 21.0.13.1, Debian 13, Tomcat 9.0.124 with `conf_original`, EPICS 7.0.10 with PVXS 1.5.3, load average 1.9 at the start | Fail | `./mvnw -B -ntp -o test -P integration` (no `-Dtest`), commit 3b21978a with the uncommitted change of this row: Tests run 178, Failures 1, Errors 0, Skipped 0; `RetrievalAdmissionNetworkTest.thirdRequestIsRefusedBetweenThresholdsAndRecoversAfterTwoComplete` got 503 where both accumulating requests must be admitted |
+| T4 | 2026-12-09 02:16 to 06:06 UTC | OpenJDK 21.0.13.1, Debian 13, Tomcat 9.0.124 with `conf_original`, EPICS 7.0.10 with PVXS 1.5.3, load average 2.7 at the start | Pass | `./mvnw -B -ntp -o test -P integration` (no `-Dtest`) at commit a6785b37, WARs `aa-20261209-a6785b37` built by `./mvnw -B -ntp -o package -DskipTests`: Tests run 178, Failures 0, Errors 0, Skipped 0; BUILD SUCCESS; `mvn exit 0` (`work/tmp/m26-t4-run4.log`, not tracked). The run of 2026-12-08 16:12 to 20:03 UTC at commit 3b21978a failed one test, `RetrievalAdmissionNetworkTest`, whose pair was refused by memory pressure before the admission window (M27) |
 | T5 | 2026-12-08 16:12 UTC | Debian 13, Tomcat 9.0.124 without `conf_original` | Pass | exit status 2 with the message naming the missing `conf_original`; no log file was written, so Maven did not start |
 
 ##### Closure Evidence
 
-- none
+- Landed on origin/master, observed 2026-12-09 06:50 UTC with `git fetch` and `git branch -r --contains`: 97cb1618 (the five files of the version), 3f035e1c (`run-integration.sh` and its README), and a6785b37 (this register). T1 to T5 passed.
+- Issue #95: body brought in line with the shipped scope, closing comment posted, and closed as completed; observed closed at 2026-12-09 07:12:57 UTC with `gh issue view 95` and `gh api repos/jeonghanlee/epicsarchiverap-maven/issues/95` (state_reason completed).
 
 ##### GitHub Projection
 
 Title: Move to Tomcat 9.0.124
 Labels: enhancement
 GitHub Milestone: none
-Observed State: open
+Observed State: closed
 Observed Labels: enhancement
 Observed Milestone: none
-Last Compared: 2026-12-08 05:18 UTC with `gh api repos/jeonghanlee/epicsarchiverap-maven/issues/95`
+Last Compared: 2026-12-09 07:12 UTC with `gh issue view 95`, updated 2026-12-09T07:12:58Z
 
 #### M27 - Make RetrievalAdmissionNetworkTest place its pair again after a refusal by memory pressure
 
 Origin: 2aecc361 / M27
 Identity History: none
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -336,7 +337,7 @@ Superseded Plan Artifacts: none
 
 ##### Closure Evidence
 
-- none
+- Landed on origin/master, observed 2026-12-09 06:50 UTC with `git fetch` and `git branch -r --contains`: 98ad21ff (the test) and a6785b37 (this register). T1 and T2 passed, and T4 of M26 passed with the changed test at a6785b37. No issue is linked.
 
 ##### GitHub Projection
 
@@ -353,7 +354,7 @@ Last Compared: never
 Origin: 2aecc361 / M28
 Identity History: none
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -406,7 +407,7 @@ Superseded Plan Artifacts: none
 
 ##### Closure Evidence
 
-- none
+- Landed on origin/master, observed 2026-12-09 06:50 UTC with `git fetch` and `git branch -r --contains`: 24130b42 (`TomcatSetup` and `RetrievalProtectedValveNetworkTest`) and a6785b37 (this register). T1 to T3 passed. No issue is linked.
 
 ##### GitHub Projection
 
