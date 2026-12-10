@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. Next: M4 (pvAccess servers with IPv6 disabled): the fix and its test are made, T1 passed and the default suite passed locally; next the change is committed to master, the Maven workflow on that commit is read for T2, and issue #91 is closed. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. Next: M5 (the limit of the reports read by one rule), the next Ready row. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -24,7 +24,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Scripts and checks | M3 | Remove the retrieval valve test of ValveConcurrencyTest that RetrievalProtectedValveNetworkTest repeats | Milestone | Complete | No | | `ValveConcurrencyTest` keeps only its first test, which sends real requests above the concurrency to mgmt; the second test, which `RetrievalProtectedValveNetworkTest` repeats, and the constants, helpers and imports that only it used are removed, and the class comment describes the first test; the class passes through `run-integration.sh` on a host without added load and on a loaded host; [detail](#m3---remove-the-retrieval-valve-test-of-valveconcurrencytest-that-retrievalprotectedvalvenetworktest-repeats) |
 | Appliance defects | M24 | Record a component as started only when its post startup has completed | Milestone | Complete | No | | mgmt logs that all components of the appliance have started up only when each of them reports `STARTUP_COMPLETE`; an integration test that runs the startup with the valve thresholds at 1 s on a loaded host fails on the code before the change; the default suite passes; [detail](#m24---record-a-component-as-started-only-when-its-post-startup-has-completed) |
 | Scripts and checks | M30 | End the Channel Access repeater that a run of run-integration.sh leaves | Milestone | Complete | No | | After a run of `run-integration.sh`, also one interrupted by SIGTERM, no `CARepeater` JVM of its namespace remains and the repeaters of other namespaces are not touched, as `scripts/ui-appliance.sh` already does; [detail](#m30---end-the-channel-access-repeater-that-a-run-of-run-integrationsh-leaves) |
-| Appliance defects | M4 | Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess | Milestone | In progress | No | D10 | With IPv6 disabled for pvAccess (`EPICS_PVA_ENABLE_IPV6=NO`) the pvAccess servers of mgmt and retrieval start: a test in the default suite creates the two servlets under that setting and fails on the code before the change, and the default suite passes; [detail](#m4---start-the-pvaccess-servers-of-mgmt-and-retrieval-when-ipv6-is-disabled-for-pvaccess) |
+| Appliance defects | M4 | Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess | Milestone | Complete | No | D10 | With IPv6 disabled for pvAccess (`EPICS_PVA_ENABLE_IPV6=NO`) the pvAccess servers of mgmt and retrieval start: a test in the default suite creates the two servlets under that setting and fails on the code before the change, and the default suite passes; [detail](#m4---start-the-pvaccess-servers-of-mgmt-and-retrieval-when-ipv6-is-disabled-for-pvaccess) |
 | Appliance defects | M5 | Read the limit of the reports by one rule | Milestone | Not started | Yes | | Every report that takes `limit` answers HTTP 400 with the reason for a value that is not an integer of at least 1 and applies a valid value, the scripting page names the rule for each call, and a test of the default suite drives each report with `abc`, an empty value, `0`, `-1`, `2147483648` and a valid value; [detail](#m5---read-the-limit-of-the-reports-by-one-rule) |
 | Appliance defects | M6 | Refuse a raw retrieval of large arrays before it exhausts the retrieval heap | Milestone | Not started | Yes |  | A raw `getData.json` request whose events are large arrays is refused with a reason (HTTP 503 or 400, as the memory protection answers) before the retrieval heap is exhausted, and the retrieval keeps answering other requests; a test in the default suite drives the real servlet with such events under limits it exceeds and fails on the code before the change; the default suite passes |
 | Verification | M7 | Verify the handling of several aliases of one record in storage, management and retrieval | Milestone | Not started | Yes |  | A table, measured on a local appliance and a soft IOC whose record has two aliases, states what the appliance does on each path of archiving, retrieval, management and restart for the real name and for each alias, with every difference from the expected behavior classified as a defect, a documentation gap or intended behavior; [detail](#m7---verify-the-handling-of-several-aliases-of-one-record-in-storage-management-and-retrieval) |
@@ -633,7 +633,7 @@ Last Compared: never
 Origin: 2aecc361 / M4
 Identity History: none
 GitHub Issue: #91 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/91)
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -681,21 +681,22 @@ Superseded Plan Artifacts: none
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
 | T1 | 2026-12-10 00:28 to 00:29 UTC | OpenJDK 21.0.13.1, Debian 13, core-pva 5.0.5 | Pass | `./mvnw -B -ntp -o -Dtest=PvaServletIPv6DisabledTest test`, commit 66c3c4dc with the uncommitted change of this row: Tests run 2, Failures 0, Errors 0; the log names the server address list dropping `[::]` and `[ff02::42:1],1@::1` and keeping `0.0.0.0 224.0.0.128,1@127.0.0.1` (`work/tmp/m4-t1-after.log`, not tracked). Before the fix the same test failed with `Must have IPv6 enabled for IPv6 address!`, thrown by `ServerUDPHandler.<init>` from `PVAServer.<init>` (`work/tmp/m4-t1-before.log`) |
-| T2 | 2026-12-10 00:29 to 00:43 UTC | OpenJDK 21.0.13.1, Debian 13 | Pending | `./mvnw -B -ntp verify` without `clean`, so that the evidence folders under `target` that this register cites stay: Tests run 1268, Failures 0, Errors 0, Skipped 0; BUILD SUCCESS (`work/tmp/m4-t2.log`). The Maven workflow on the commit is read after the push |
+| T2 | 2026-12-10 00:29 to 00:43 UTC; 07:05 to 07:32 UTC | OpenJDK 21.0.13.1, Debian 13; GitHub Actions | Pass | `./mvnw -B -ntp verify` without `clean`, so that the evidence folders under `target` that this register cites stay: Tests run 1268, Failures 0, Errors 0, Skipped 0; BUILD SUCCESS (`work/tmp/m4-t2.log`). The Maven workflow on 3b17dac9, which carries the fix 74d0c3fb, run 48492757733 (https://github.com/jeonghanlee/epicsarchiverap-maven/actions/runs/48492757733): success, with the jobs JDK 21, Debian 13, Rocky Linux 8.10 and JDK 25 (informational) all success, observed with `gh run view 48492757733` at 07:32 UTC |
 
 ##### Closure Evidence
 
-- none
+- Landed on origin/master, observed 2026-12-10 07:35 UTC with `git fetch` and `git branch -r --contains`: 74d0c3fb (the fix and the test) and 3b17dac9 (this register). T1 and T2 passed.
+- Issue #91: body brought in line with the fix, closing comment posted, and closed as completed; observed closed at 2026-12-10 07:35:10 UTC with `gh issue view 91` and `gh api repos/jeonghanlee/epicsarchiverap-maven/issues/91` (state_reason completed).
 
 ##### GitHub Projection
 
 Title: The pvAccess servers of mgmt and retrieval do not start when IPv6 is disabled for pvAccess
 Labels: bug
 GitHub Milestone: none
-Observed State: OPEN (2026-12-04)
+Observed State: closed
 Observed Labels: bug
 Observed Milestone: none
-Last Compared: 2026-12-04 16:11 UTC; `gh issue view 91` read #91 OPEN after its creation under Issue authority, with the label bug, the assignee jeonghanlee and no milestone, updated 2026-12-04T16:11:28Z
+Last Compared: 2026-12-10 07:35 UTC with `gh issue view 91`, closed 2026-12-10T07:35:10Z
 
 #### M5 - Read the limit of the reports by one rule
 
