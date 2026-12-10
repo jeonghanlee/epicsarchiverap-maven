@@ -1,5 +1,6 @@
 package org.epics.archiverappliance.retrieval.pva;
 
+import org.epics.archiverappliance.common.PvaServerAddresses;
 import org.epics.archiverappliance.config.ConfigService;
 import org.epics.pva.server.PVAServer;
 import org.epics.pva.server.ServerPV;
@@ -34,6 +35,7 @@ public class PvaDataRetrievalServlet extends GenericServlet {
 	private ServerPV serverPV;
 
 	public PvaDataRetrievalServlet() throws Exception {
+		PvaServerAddresses.removeIPv6EntriesWhenDisabled();
 		server = new PVAServer();
 	}
 
