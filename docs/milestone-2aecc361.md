@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. Next: M5 (the limit of the reports read by one rule), the next Ready row. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. Next: M5 (the limit of the reports read by one rule), In progress with its plan accepted on 2026-12-10; steps 1 to 5 of its Implementation Plan are done and T1 and T2 passed, and what remains is the Maven workflow of T3 and T4, both on the pushed commit of the change, and then the closure of the row. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -25,7 +25,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Appliance defects | M24 | Record a component as started only when its post startup has completed | Milestone | Complete | No | | mgmt logs that all components of the appliance have started up only when each of them reports `STARTUP_COMPLETE`; an integration test that runs the startup with the valve thresholds at 1 s on a loaded host fails on the code before the change; the default suite passes; [detail](#m24---record-a-component-as-started-only-when-its-post-startup-has-completed) |
 | Scripts and checks | M30 | End the Channel Access repeater that a run of run-integration.sh leaves | Milestone | Complete | No | | After a run of `run-integration.sh`, also one interrupted by SIGTERM, no `CARepeater` JVM of its namespace remains and the repeaters of other namespaces are not touched, as `scripts/ui-appliance.sh` already does; [detail](#m30---end-the-channel-access-repeater-that-a-run-of-run-integrationsh-leaves) |
 | Appliance defects | M4 | Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess | Milestone | Complete | No | D10 | With IPv6 disabled for pvAccess (`EPICS_PVA_ENABLE_IPV6=NO`) the pvAccess servers of mgmt and retrieval start: a test in the default suite creates the two servlets under that setting and fails on the code before the change, and the default suite passes; [detail](#m4---start-the-pvaccess-servers-of-mgmt-and-retrieval-when-ipv6-is-disabled-for-pvaccess) |
-| Appliance defects | M5 | Read the limit of the reports by one rule | Milestone | Not started | Yes | | Every report that takes `limit` answers HTTP 400 with the reason for a value that is not an integer of at least 1 and applies a valid value, the scripting page names the rule for each call, and a test of the default suite drives each report with `abc`, an empty value, `0`, `-1`, `2147483648` and a valid value; [detail](#m5---read-the-limit-of-the-reports-by-one-rule) |
+| Appliance defects | M5 | Read the limit of the reports by one rule | Milestone | In progress | No | | Every report that takes `limit` answers HTTP 400 with the reason for a value that is not an integer of at least 1 and applies a valid value, the scripting page names the rule, and a test of the default suite drives each report with `abc`, an empty value, `0`, `-1`, `2147483648` and a valid value; [detail](#m5---read-the-limit-of-the-reports-by-one-rule) |
 | Appliance defects | M6 | Refuse a raw retrieval of large arrays before it exhausts the retrieval heap | Milestone | Not started | Yes |  | A raw `getData.json` request whose events are large arrays is refused with a reason (HTTP 503 or 400, as the memory protection answers) before the retrieval heap is exhausted, and the retrieval keeps answering other requests; a test in the default suite drives the real servlet with such events under limits it exceeds and fails on the code before the change; the default suite passes |
 | Verification | M7 | Verify the handling of several aliases of one record in storage, management and retrieval | Milestone | Not started | Yes |  | A table, measured on a local appliance and a soft IOC whose record has two aliases, states what the appliance does on each path of archiving, retrieval, management and restart for the real name and for each alias, with every difference from the expected behavior classified as a defect, a documentation gap or intended behavior; [detail](#m7---verify-the-handling-of-several-aliases-of-one-record-in-storage-management-and-retrieval) |
 | Scripts and checks | M8 | Verify the proxy to an external Archiver Appliance | Milestone | Not started | Yes |  | An integration test on two appliances registers the second as an external `ARCHAPPL_PBRAW` server of the first and observes, through the first, the data, the name match and the value at a time of a PV archived only on the second; [detail](#m8---verify-the-proxy-to-an-external-archiver-appliance) |
@@ -703,56 +703,92 @@ Last Compared: 2026-12-10 07:35 UTC with `gh issue view 91`, closed 2026-12-10T0
 Origin: 2aecc361 / M5
 Identity History: none
 GitHub Issue: #83 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/83)
-Status: Not started
+Status: In progress
 
 ##### Summary
 
-The `limit` parameter of the reports follows no single rule. `getPausedPVsReport` accepts an integer from 1 to 2147483647 and answers HTTP 400 for any other value, and the scripting page says so. The reports of the engines read the text with `Integer.parseInt(limit)` and take `subList(0, Math.min(limit, size))`: for `limit=0` they answer an empty list, for a value that is not an integer they throw `NumberFormatException`, and for a negative number `subList` throws `IllegalArgumentException`. The engine reports are `EventRateReport`, `StorageRateReport`, `LostConnectionsReport`, `SilentPVReport`, `SlowChangingPVsWithDroppedEvents`, `DroppedEventsBufferOverflowReport`, `DroppedEventsTimestampReport` and `DroppedEventsTypeChangeReport` under `engine/bpl/reports`; `PVsByStorageConsumed` under `etl/bpl/reports` reads an empty `limit` as 100 and applies the value with its own `subList` call, and `RecentlyAddedPVsforThisInstance` and `RecentlyChangedPVsforThisInstance` under `mgmt/bpl/reports` parse the text with `Integer.parseInt`. A caller therefore sees a clear refusal from one report and a different failure or answer from the others.
+The `limit` parameter of the reports follows no single rule. `getPausedPVsReport` and `getPausedPVsForThisAppliance` accept an integer from 1 to 2147483647 and answer HTTP 400 with the reason for any other value (`GetPausedPVsForThisAppliance.parseLimit`), and the scripting page says so. Eleven other reports take `limit`. Each is a call of mgmt, a class under `mgmt/bpl/reports`, that forwards the text of `limit` unchecked to a call of one component of every appliance, where a second class applies it:
+
+| Call of mgmt | Class of mgmt | Call of the appliance | Class of the appliance | Absent `limit` |
+| --- | --- | --- | --- | --- |
+| `getEventRateReport` | `EventRateReport` | engine `getEventRateReport` | `engine/bpl/reports/EventRateReport` | all rows |
+| `getStorageRateReport` | `StorageRateReport` | engine `getStorageRateReport` | `engine/bpl/reports/StorageRateReport` | all rows |
+| `getLostConnectionsReport` | `LostConnectionsReport` | engine `getLostConnectionsReport` | `engine/bpl/reports/LostConnectionsReport` | all rows |
+| `getSilentPVsReport` | `SilentPVReport` | engine `getSilentPVsReport` | `engine/bpl/reports/SilentPVReport` | all rows |
+| `getSlowChangingPVsWithDroppedEvents` | `SlowChangingPVsWithDroppedEvents` | engine `getSlowChangingPVsWithDroppedEvents` | `engine/bpl/reports/SlowChangingPVsWithDroppedEvents` | all rows |
+| `getPVsByDroppedEventsBuffer` | `DroppedEventsBufferOverflowReport` | engine `getPVsByDroppedEventsBuffer` | `engine/bpl/reports/DroppedEventsBufferOverflowReport` | all rows |
+| `getPVsByDroppedEventsTimestamp` | `DroppedEventsTimestampReport` | engine `getPVsByDroppedEventsTimestamp` | `engine/bpl/reports/DroppedEventsTimestampReport` | all rows |
+| `getPVsByDroppedEventsTypeChange` | `DroppedEventsTypeChangeReport` | engine `getPVsByDroppedEventsTypeChange` | `engine/bpl/reports/DroppedEventsTypeChangeReport` | all rows |
+| `getPVsByStorageConsumed` | `PVsByStorageConsumed` | etl `getPVsByStorageConsumed` | `etl/bpl/reports/PVsByStorageConsumed` | 100 rows |
+| `getRecentlyAddedPVs` | `RecentlyAddedPVs` | mgmt `getRecentlyAddedPVsForThisInstance` | `mgmt/bpl/reports/RecentlyAddedPVsforThisInstance` | 100 rows |
+| `getRecentlyModifiedPVs` | `RecentlyChangedPVs` | mgmt `getRecentlyModifiedPVsForThisInstance` | `mgmt/bpl/reports/RecentlyChangedPVsforThisInstance` | 100 rows |
+
+The classes of the engine read the text with `Integer.parseInt(limit)` and take `subList(0, Math.min(limit, size))`: for `limit=0` they answer an empty list, for a value that is not an integer they throw `NumberFormatException`, and for a negative number `subList` throws `IllegalArgumentException`. `PVsByStorageConsumed` of etl reads an empty `limit` as 100 and parses any other text with `Integer.parseInt`, and the two classes of mgmt for one appliance parse any text, an empty one too, with `Integer.parseInt`. `DroppedEventsTypeChangeReport` of mgmt forwards the text and also applies it itself, with `Integer.parseInt`, in `pausedForTypeChange`. A class of mgmt gathers the answers with `GetUrlContent.combineJSONArrays`, which logs a failed call of an appliance and leaves its rows out, so a value on which the appliance fails reaches the caller of mgmt as HTTP 200 with those rows missing. From `DroppedEventsTypeChangeReport` of mgmt, a value on which `pausedForTypeChange` throws reaches the caller as HTTP 200 with an empty body. The description of `limit` that these calls publish (`@BPLParam`) states no rule; for `getRecentlyAddedPVs` and `getRecentlyModifiedPVs` it says that no limit is enforced when the parameter is absent, while the call of the appliance applies 100.
+
+Observed on commit 766355f0 on 2026-12-10 (JDK 21, Debian 13) on one appliance started with `scripts/run-local-appliance.bash` with no PV archived, by calling each address with `curl`:
+
+| `limit` | mgmt `getPausedPVsReport` | mgmt `getEventRateReport` | engine `getEventRateReport` |
+| --- | --- | --- | --- |
+| `abc` | 400 | 200 `[]` | 500 `NumberFormatException` |
+| empty | 400 | 200 `[]` | 500 `NumberFormatException` |
+| `0` | 400 | 200 `[]` | 200 `[]` |
+| `-1` | 400 | 200 `[]` | 500 `IllegalArgumentException` |
+| `2147483648` | 400 | 200 `[]` | 500 `NumberFormatException` |
+| `5` | 200 `[]` | 200 `[]` | 200 `[]` |
+
+On 2026-12-11 at 01:43 UTC the same build, started the same way, was called for `getPVsByDroppedEventsTypeChange` with the same six values (`work/tmp/m5-limit-check/old-typechange.log`, not tracked): mgmt answered HTTP 200 with an empty body for `abc`, an empty value, `-1` and `2147483648`, and HTTP 200 `[]` for `0` and `5`; the engine answered as it does for `getEventRateReport` in the table. The other nine reports were not called; their classes hold the same code. The pages of the web interface send `limit` as an integer of at least 1 (`browse.js`, `operations.js`, `system.js` and `browse/names-worker.js` under `mgmt/staticcontent/js`).
 
 ##### Scope
 
-- Read `limit` in one place that returns the value or an error with its reason, as `GetPausedPVsForThisAppliance.parseLimit` does, and use it in every report that takes the parameter.
-- Refuse a value that is not an integer of at least 1 with HTTP 400 and the reason, apply a valid value on each appliance, and treat `limit=0` and an empty `limit` like any other value that is not an integer of at least 1.
-- Update the scripting page so that it lists the rule for each call.
+- Read `limit` in one place, the class `LimitParameter` under `org.epics.archiverappliance.common`, which returns the value or an error with its reason as `GetPausedPVsForThisAppliance.parseLimit` does and takes the value for an absent `limit` from its caller. Use it in the 22 classes of the Summary and in the two calls of the paused PVs.
+- In a call of mgmt, check the value before the first call of an appliance and forward the checked number.
+- Refuse a value that is not an integer of at least 1 with HTTP 400 and the reason `The limit must be an integer of at least 1, not "<value>"`, apply a valid value on each appliance, and treat `limit=0` and an empty `limit` like any other value that is not an integer of at least 1. A call keeps its answer for an absent `limit`: all rows, or 100 rows, as the Summary lists.
+- Four answers change for a caller: a call of mgmt answers HTTP 400 for an invalid value, where it answers HTTP 200 with the rows of the failing appliances missing or, from `getPVsByDroppedEventsTypeChange` for a value on which its own class throws, with an empty body; a call of the appliance answers HTTP 400 for a value on which its class throws, where it answers HTTP 500; `limit=0` answers HTTP 400, where the eleven classes of the appliance answer without an error, a class of the engine with an empty list; and an empty `limit` of `getPVsByStorageConsumed` answers HTTP 400, where it reads as 100.
+- State the rule and the value for an absent `limit` in the description of `limit` (`@BPLParam`) of the 13 classes that carry one, the eleven classes of mgmt and the two classes of mgmt for one appliance, and in the scripting page. The nine classes under `engine` and `etl` carry no `@BPLParam`, and the API reference is generated from the calls of mgmt only (`ApiReferenceGenerator`).
 
-Out of scope: `getAllPVs` and the calls that match PV names, which have their own default and use `-1` for all.
+Out of scope: `getAllPVs` and the calls that match PV names, which have their own default and use `-1` for all; `CompareWithChannelArchiver` under `mgmt/bpl/cahdlers`, whose `limit` bounds the number of events that it compares; and the pages of the web interface, which send a valid value.
 
 ##### Completion Criteria
 
-- Every report that takes `limit` answers HTTP 400 with the reason for a value that is not an integer of at least 1, and applies a valid value.
-- The scripting page names the rule for each call.
-- A test of the default suite drives each report with `abc`, an empty value, `0`, `-1` and `2147483648`, and with a valid value.
+- Every call of the Summary, of mgmt and of the appliance, answers HTTP 400 with the reason for a value that is not an integer of at least 1, applies a valid value, and keeps its answer for an absent `limit`.
+- The description of `limit` of each of the 13 classes that carry `@BPLParam` and the scripting page name the rule.
+- A test of the default suite drives each of the 22 classes and the two calls of the paused PVs with `abc`, an empty value, `0`, `-1` and `2147483648`, and with a valid value.
 
 ##### Dependencies And Decisions
 
-- none
+- Decision Date: 2026-12-10. `CompareWithChannelArchiver` is not part of this row.
+- Decision Date: 2026-12-10. The rule is stated in the 13 `@BPLParam` descriptions that exist; the nine classes under `engine` and `etl` get no annotation.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-10
+Implementation Authorization: 2026-12-10
 Superseded Plan Artifacts: none
 
-1. Move the reading of `limit` into one function that returns the value or an error with its reason, from `GetPausedPVsForThisAppliance.parseLimit`.
-2. Use it in the engine, etl and mgmt reports named in the Summary.
-3. Write the test of the default suite for the six values, and update the scripting page.
+1. Write the test of the default suite, `src/test/org/epics/archiverappliance/mgmt/ReportLimitTest.java`. It calls `execute` of each of the 24 classes as `CurrentlyDisconnectedPVsResponseTest` does: the servlet request and response are proxies, `ConfigServiceForTests` is the configuration, and for a class of mgmt a local HTTP server stands at the address of the appliance and records each request. Run it on the code before the change and record which cases fail there. Closed by T1.
+2. Add `src/main/org/epics/archiverappliance/common/LimitParameter.java`: it reads the text of `limit` and the value for an absent parameter, and returns the limit or the reason of the refusal. `GetPausedPVsForThisAppliance.parseLimit` moves there, and `GetPausedPVsForThisAppliance` and `PausedPVsReport` call it. Closed by T1.
+3. Change the eleven classes of the appliance (the eight under `engine/bpl/reports`, `etl/bpl/reports/PVsByStorageConsumed`, and `RecentlyAddedPVsforThisInstance` and `RecentlyChangedPVsforThisInstance` under `mgmt/bpl/reports`): read `limit` through `LimitParameter` with the value for an absent parameter of the Summary, answer HTTP 400 with the reason before any other work, and cut the rows with the returned number. Closed by T1 and T2.
+4. Change the eleven classes of mgmt: check `limit` through `LimitParameter` before the first call of an appliance, answer HTTP 400 with the reason, and forward the checked number when the request carries `limit`. `DroppedEventsTypeChangeReport.pausedForTypeChange` takes the checked number, and `DroppedEventsTypeChangeReportRowsTest` follows it. Closed by T1 and T2.
+5. State the rule and the value for an absent `limit` in the `@BPLParam` description of each of the 13 classes that carry one (the eleven classes of mgmt of step 4, and `RecentlyAddedPVsforThisInstance` and `RecentlyChangedPVsforThisInstance`), and list the reports that take `limit` with the rule in `docs/book/src/scripting.md`. Closed by T3 and T4.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Unit | the new test of the default suite: `./mvnw -B -ntp -Dtest=<the new test class> test`, driving each report with `abc`, an empty value, `0`, `-1`, `2147483648` and a valid value | JDK 21, Linux | Each invalid value answers HTTP 400 with the reason and each valid value is applied |
-| T2 | Suite | `./mvnw -B -ntp clean verify`; the Maven workflow on the commit | JDK 21; GitHub Actions | Pass |
-| T3 | Manual | the build and the link check of the book on the commit | GitHub Actions | The scripting page builds and names the rule for each call |
+| T1 | Unit | `./mvnw -B -ntp -Dtest=ReportLimitTest test`: for each of the 24 classes, `execute` with `abc`, an empty value, `0`, `-1` and `2147483648`, and with `2`; the four classes of the engine that list every channel run over three channels, and the two classes of mgmt for one appliance over three PVs | JDK 21, Linux | Each invalid value answers HTTP 400 with the reason, and a class of mgmt sends no request to the appliance; `2` answers HTTP 200 with at most two rows, with two rows from the six classes that hold three, and a class of mgmt forwards `limit=2`. On the code before the change the invalid values fail for the 22 classes |
+| T2 | Manual | the build of the commit started with `scripts/run-local-appliance.bash` inside `unshare -rn`, with no PV archived; `curl` calls each of the 24 calls with `abc`, an empty value, `0`, `-1`, `2147483648` and `5` | JDK 21, Linux, Tomcat 9.0.124 | Each invalid value answers HTTP 400 with the reason and `5` answers HTTP 200 |
+| T3 | Suite | `./mvnw -B -ntp verify`; the Maven workflow on the commit | JDK 21; GitHub Actions | Pass |
+| T4 | Manual | the build and the link check of the book on the commit | GitHub Actions | The scripting page builds and names the rule |
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | JDK 21, Linux | Pending | none |
-| T2 | Not run | JDK 21; GitHub Actions | Pending | none |
-| T3 | Not run | GitHub Actions | Pending | none |
+| T1 | 2026-12-10 23:13 to 23:14 UTC | OpenJDK 21.0.13.1, Debian 13 | Pass | `./mvnw -B -ntp -o -Dtest='ReportLimitTest,DroppedEventsTypeChangeReportRowsTest' test`, commit 766355f0 with the uncommitted change of this row: `ReportLimitTest` Tests run 144, Failures 0, Errors 0 (24 classes with five invalid values and with `2`; each of the six classes that hold three rows first answers three rows without `limit`); `DroppedEventsTypeChangeReportRowsTest` Tests run 5, Failures 0, Errors 0 (`work/tmp/m5-limit-check/t1-after.log`, not tracked). On 766355f0 with only the test added, at 23:05 UTC, the same test failed in 110 cases, the five invalid values of the 22 classes, and passed the ten invalid cases of the two calls of the paused PVs and the 24 valid cases (`work/tmp/m5-limit-check/t1-before.log`) |
+| T2 | 2026-12-11 00:06 to 00:07 UTC | OpenJDK 21.0.13.1, Debian 13, Tomcat 9.0.124 | Pass | The WARs `aa-20261211-766355f0-*` of `./mvnw -B -ntp -o -q package -DskipTests`, commit 766355f0 with the uncommitted change of this row, started with `scripts/run-local-appliance.bash --port-base 27665` inside `unshare -rn`, with no PV archived; `curl` called the 15 calls of mgmt, the eight of the engine and the one of etl with `limit` of `abc`, an empty value, `0`, `-1`, `2147483648` and `5`: 144 calls, 120 answers HTTP 400 whose page carries `The limit must be an integer of at least 1, not "<value>"` with the value sent (24 for each of the five values), and 24 answers HTTP 200 with `[]` for `5` (`work/tmp/m5-limit-check/t2.log`, not tracked) |
+| T3 | 2026-12-11 00:23 to 00:38 UTC for the local run; the Maven workflow not run | OpenJDK 21.0.13.1, Debian 13; GitHub Actions | Pending | Local run: `./mvnw -B -ntp verify`, commit 766355f0 with the uncommitted change of this row: Tests run 1411, Failures 0, Errors 0, Skipped 0, BUILD SUCCESS (`work/tmp/m5-limit-check/t3-verify.log`, not tracked); the generated `api.json` of the mgmt WAR carries `an integer from 1 to 2147483647, else HTTP 400` 15 times, the 13 descriptions of this row and the two of the paused PVs. The Maven workflow runs on the commit after its push |
+| T4 | Not run | GitHub Actions | Pending | none |
 
 ##### Closure Evidence
 
