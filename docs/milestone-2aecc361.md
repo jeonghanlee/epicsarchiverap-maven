@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. Next: M6 (a raw retrieval of large arrays refused before it exhausts the retrieval heap), Not started with its plan in draft and issue #81 open. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. Next: M32 (a pvAccess request for several PVs returns every PV whose stream holds one event), In progress with its plan accepted on 2026-12-11: the change and its test are written, T1 passed and the local run of T2 passed; the commit, the push and the Maven workflow remain, and issue #98 is open. Then M6 (a raw retrieval of large arrays refused before it exhausts the retrieval heap), In progress with its plan accepted on 2026-12-11: step 1 is written and step 2 is paused for M32, as the Progress paragraph under its Implementation Plan records; issue #81 open. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -26,7 +26,8 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Scripts and checks | M30 | End the Channel Access repeater that a run of run-integration.sh leaves | Milestone | Complete | No | | After a run of `run-integration.sh`, also one interrupted by SIGTERM, no `CARepeater` JVM of its namespace remains and the repeaters of other namespaces are not touched, as `scripts/ui-appliance.sh` already does; [detail](#m30---end-the-channel-access-repeater-that-a-run-of-run-integrationsh-leaves) |
 | Appliance defects | M4 | Start the pvAccess servers of mgmt and retrieval when IPv6 is disabled for pvAccess | Milestone | Complete | No | D10 | With IPv6 disabled for pvAccess (`EPICS_PVA_ENABLE_IPV6=NO`) the pvAccess servers of mgmt and retrieval start: a test in the default suite creates the two servlets under that setting and fails on the code before the change, and the default suite passes; [detail](#m4---start-the-pvaccess-servers-of-mgmt-and-retrieval-when-ipv6-is-disabled-for-pvaccess) |
 | Appliance defects | M5 | Read the limit of the reports by one rule | Milestone | Complete | No | | Every report that takes `limit` answers HTTP 400 with the reason for a value that is not an integer of at least 1 and applies a valid value, the scripting page names the rule, and a test of the default suite drives each report with `abc`, an empty value, `0`, `-1`, `2147483648` and a valid value; [detail](#m5---read-the-limit-of-the-reports-by-one-rule) |
-| Appliance defects | M6 | Refuse a raw retrieval of large arrays before it exhausts the retrieval heap | Milestone | Not started | Yes |  | A raw `getData.json` request whose events are large arrays is refused with a reason (HTTP 503 or 400, as the memory protection answers) before the retrieval heap is exhausted, and the retrieval keeps answering other requests; a test in the default suite drives the real servlet with such events under limits it exceeds and fails on the code before the change; the default suite passes |
+| Appliance defects | M32 | Return every PV of a pvAccess request for several PVs when the stream of a PV holds one event | Milestone | In progress | No |  | A pvAccess request for several PVs returns the sample of each PV whose stream holds one event, as `getDataForPVs` does, also when that PV is not the last of the request; PVs with several events return each of their samples once; a test in the default suite drives the real `PvaGetPVData` action over a real store and fails on the code before the change; the default suite passes; [detail](#m32---return-every-pv-of-a-pvaccess-request-for-several-pvs-when-the-stream-of-a-pv-holds-one-event) |
+| Appliance defects | M6 | Refuse a raw retrieval of large arrays before it exhausts the retrieval heap | Milestone | In progress | No | M32 | A raw request for an array PV whose declared size of one event exceeds the request budget, a request of one frame included, is refused with its reason before an event is read (HTTP 400 from `getData` in every format and from `getDataForPVs`, the same reason from the pvAccess action), and the retrieval keeps answering other requests; with the shipped settings the requests that ran out of memory in the measurement of 2026-12-11 are refused and those that were answered are answered, and inside Tomcat the frame of 5,529,600 INT elements is refused at a retrieval heap of 448 MB and no request that passes admission runs out of memory at 480 MB; a test in the default suite drives the real servlet and the real pvAccess action under limits that the declared size exceeds and fails on the code before the change; the default suite passes; [detail](#m6---refuse-a-raw-retrieval-of-large-arrays-before-it-exhausts-the-retrieval-heap) |
 | Verification | M7 | Verify the handling of several aliases of one record in storage, management and retrieval | Milestone | Not started | Yes |  | A table, measured on a local appliance and a soft IOC whose record has two aliases, states what the appliance does on each path of archiving, retrieval, management and restart for the real name and for each alias, with every difference from the expected behavior classified as a defect, a documentation gap or intended behavior; [detail](#m7---verify-the-handling-of-several-aliases-of-one-record-in-storage-management-and-retrieval) |
 | Scripts and checks | M8 | Verify the proxy to an external Archiver Appliance | Milestone | Not started | Yes |  | An integration test on two appliances registers the second as an external `ARCHAPPL_PBRAW` server of the first and observes, through the first, the data, the name match and the value at a time of a PV archived only on the second; [detail](#m8---verify-the-proxy-to-an-external-archiver-appliance) |
 | Scripts and checks | M9 | Mail delivery for the alert checks | Milestone | Not started | Yes |  | emailHandler.py's mail delivery is available to the on-demand alert checks of M37 (previous document, commit bfb0dc71) with a defined configuration, timeout and failure contract and is verified against a real SMTP endpoint; [detail](#m9---mail-delivery-for-the-alert-checks) |
@@ -805,58 +806,173 @@ Observed Labels: enhancement
 Observed Milestone: none
 Last Compared: 2026-12-11 02:44 UTC with `gh issue view 83`, closed 2026-12-11T02:41:25Z
 
+#### M32 - Return every PV of a pvAccess request for several PVs when the stream of a PV holds one event
+
+Origin: 2aecc361 / M32
+Identity History: none
+GitHub Issue: #98 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/98)
+Status: In progress
+
+##### Summary
+
+A pvAccess request for the PVs `M6:laserA` and `M6:laserB` (DBR_WAVEFORM_INT, one frame of 1,405,025 elements each in the window 2011-02-01T23:58:00.000Z to 23:58:45.000Z) through the real `PvaGetPVData` action returned two labels, no sample for `M6:laserA` and one sample for `M6:laserB`, at retrieval heaps of 256 and 320 MB; `getDataForPVs.json` over the same PVs and window answered two events in all (observed 2026-12-11 18:32 to 18:35 UTC on the classes of commit b5b43f4a, OpenJDK 21.0.13.1, Debian 13, during step 2 of M6; runs `w1-two-http-320m`, `w1b-two-pva-256m` and `w1b-two-pva-320m` in `work/tmp/m6-step2/results.txt`, not tracked). Over a wider window, whose bounds `results.txt` does not record and over which `getDataForPVs.json` answered six events in all, the same action returned six samples in all (runs `p2-two-http-320m`, `p2-two-pva-256m` and `p2-two-pva-320m`; the probe did not count the events or samples of each PV). Over the window 2011-02-01T23:58:31.000Z to 23:58:45.000Z, which holds no event of either PV and follows the frame of each at 23:58:30, the same action at 320 MB again returned no sample for `M6:laserA` and one sample for `M6:laserB`, while `getDataForPVs.json` answered two events in all (observed 2026-12-11 20:18 UTC; runs `m32-empty-pva-320m` and `m32-empty-http-320m`).
+
+The retrieval reads for a PV the events of the window and the last event before it; these events are the stream of the PV. `PvaMergeDedupConsumer` (`retrieval/pva/PvaMergeDedupConsumer.java`) holds the first event of the stream, whatever its time (`handleEvent`, line 150), and sends it when an event at or after the start of the window follows. When the stream holds one event, which happens when the window holds one event of the PV and no event of the PV precedes it, or when the window holds none and one event precedes it, no event follows, and the held event is sent only by `close()`, so only for the last PV of the request. `processingPV` (line 107) resets the consumer for the next PV and drops the held event. The consumer of the servlet, `MergeDedupConsumer.processingPV` (`retrieval/MergeDedupConsumer.java`, line 137), first sends the held event through `pushRemainingEvents()`.
+
+##### Scope
+
+- Send the held first event of a PV before the consumer of pvAccess moves to the next PV, as `MergeDedupConsumer.processingPV` does, and keep sending it at `close()` for the last PV.
+
+Out of scope: `MergeDedupConsumer` of the servlet; the admission and the memory protection of M6; the form of the answer of the pvAccess action.
+
+##### Completion Criteria
+
+- A pvAccess request for several PVs returns, for each PV whose stream holds one event, that sample, also when the PV is not the last of the request.
+- PVs whose window holds several events return each of their samples once.
+- A test in the default suite drives the real `PvaGetPVData` action over events in a real store and fails on the code before the change.
+- The default suite passes.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-11. The owner directed that this defect, found in step 2 of M6, is worked as its own row before M6.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: 2026-12-11
+Implementation Authorization: 2026-12-11, for this plan; each commit and push runs under its own delegation trigger
+Superseded Plan Artifacts: none
+
+1. Write the test of the default suite, `src/test/org/epics/archiverappliance/retrieval/pva/PvaGetPVDataOneEventStreamTest.java`: the real `PvaGetPVData` action over a store of the test, asked for two PVs whose window holds one event each with no event of the PV before the window, for two PVs whose window holds no event and follows one event of each, and for two PVs whose window holds several events each. Run it on the code before the change and record which cases fail there. Closed by T1.
+2. Change `PvaMergeDedupConsumer`: send the held first event in `processingPV` before the reset, by one method that `close()` also calls. Closed by T1 and T2.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Integration, pvAccess action | `./mvnw -B -ntp -Dtest=PvaGetPVDataOneEventStreamTest test`. Proving runs, three in all: the code before the change, the tree of the change, and one mutation that removes the send of the held event from `processingPV` | JDK 21, Linux | The defect is gone: each PV whose stream holds one event returns its sample, in the case of one event in the window and in the case of an empty window that follows one event. Kept: each PV with several events returns all its samples once. On the code before the change and under the mutation the first PV whose stream holds one event returns no sample; the other cases pass |
+| T2 | Suite | `./mvnw -B -ntp verify`; the Maven workflow on the commit | JDK 21; GitHub Actions | Pass |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-12-11 21:00 UTC for the code before the change; 21:25 UTC for the tree of the change and the mutation | OpenJDK 21.0.13.1, Debian 13 | Pass | `./mvnw -B -ntp -o -Dtest=PvaGetPVDataOneEventStreamTest test`; the test file is at SHA-256 02acf2e0fc05c3d3 where a run recorded it. On commit b5b43f4a with only the test added: Tests run 3, Failures 2, the two cases whose stream holds one event, each with no sample for `PvaGetPVDataOneEventStreamTest:OneFirst` and the sample of `OneLast`; the case of several events passed (`work/tmp/m32/t1-before.log`, not tracked). The SHA-256 of the test file was not recorded before this run; it failed at the same lines (130 and 137) as the later runs. On the tree of the change, `PvaMergeDedupConsumer.java` at SHA-256 d8412124191058b6 and the test recorded before the run: Tests run 3, Failures 0 (`work/tmp/m32/r2/t1-after.log`). Mutation m1, built by `build-mutants.py` from a copy of the tracked files with the change and the test, removes the call in `processingPV` (mutated SHA-256 cd0e72f80f328d4c and the test recorded before the run): the two predicted cases failed for the predicted reason, no sample for `OneFirst`, and the case of several events passed (`work/tmp/m32/r2/mutants/m1/t1-m1.log`) |
+| T2 | 2026-12-11 21:25 to 21:39 UTC for the local run; the Maven workflow not run | OpenJDK 21.0.13.1, Debian 13; GitHub Actions | Pending | Local run: `./mvnw -B -ntp -o verify` in a copy of the tracked files with the change and the test of T1 (`PvaMergeDedupConsumer.java` at SHA-256 d8412124191058b6, the test at 02acf2e0fc05c3d3, recorded before the run): Tests run 1414, Failures 0, Errors 0, Skipped 0, BUILD SUCCESS (`work/tmp/m32/r2/t2-verify.log`, not tracked). The Maven workflow runs on the commit after the push |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: pvAccess drops a PV with a one-event stream
+Labels: bug
+GitHub Milestone: none
+Observed State: OPEN (2026-12-11)
+Observed Labels: bug
+Observed Milestone: none
+Last Compared: 2026-12-11 20:52 UTC; `gh issue view 98` read #98 OPEN after its creation under Issue authority: title pvAccess drops a PV with a one-event stream, label bug, assignee jeonghanlee, milestone none; remote updatedAt 2026-12-11T20:52:15Z
+
 #### M6 - Refuse a raw retrieval of large arrays before it exhausts the retrieval heap
 
 Origin: 2aecc361 / M6
 Identity History: none
 GitHub Issue: #81 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/81)
-Status: Not started
+Status: In progress
 
 ##### Summary
 
 A raw `getData.json` request over an hour of an image PV whose three events are arrays of 4,915,200 elements (2560 by 1920 pixels, 14,745,600 elements in all) ran out of memory (`java.lang.OutOfMemoryError: Java heap space`) on a retrieval heap of 256 MB instead of being refused by the retrieval memory protection, and so did a request of one such frame; the development launcher, which passes `-XX:+ExitOnOutOfMemoryError`, then ended the JVM. One frame of 2560 by 2160 pixels (5,529,600 elements, a 22.6 MB answer) read through a window of one millisecond ran out of memory with retrieval heaps of 256 and 384 MB and was answered with 512 MB (2026-11-12). `RetrievalMemoryProtection.admit` (`retrieval/RetrievalMemoryProtection.java`) declares a size only for the optimized and summarizing operators, so a raw request declares nothing and is admitted; the pressure check runs once every `checkEveryEvents` events (1024 by default) through `Request.event`, and three events never reach it; the raw estimate of `DefaultRawPostProcessor.estimateMemoryConsumption` (the storage rate of the type information times the seconds times 2) is not used to refuse and follows the live storage rate, not the events in the range. The memory protection therefore never looks at a request of few large events.
 
+On 2026-12-11 from 03:26 to 04:06 UTC the heap at which such a request stops being answered was measured on the classes of commit b5b43f4a (code commit ed3a11a9), OpenJDK 21.0.13.1, Debian 13. Each run was one JVM with the options of `scripts/run-local-appliance.bash` and its own `-Xmx`. It drove the real `DataRetrievalServlet`, or the real `PvaGetPVData` action, under the shipped default settings of the memory protection, over frames written by `AnalyzerFixtureData.generateArray`; only the HTTP response was substituted, by one that counts the answer and discards it (`work/tmp/m6-hypothesis/results.txt` and `work/tmp/m6-hypothesis/logs/`, not tracked). For a raw request that reads one frame of 5,529,600 elements, the smallest heap that answered was found in steps of 32 MB by halving the range from 64 to 1024 MB:
+
+| Request | Type | Smallest heap that answered | Heaps below it |
+| --- | --- | --- | --- |
+| `getData` in the formats json, raw, qw, jplot, csv, txt, svg and flx, and the pvAccess action | SHORT | 448 MB | 416 MB out of memory |
+| the same nine | INT | 480 MB | 448 MB out of memory |
+| the same nine | DOUBLE | 896 MB | 864 MB out of memory |
+| `getData.mat` | SHORT | 512 MB | 480 MB stopped by the pressure check; 448 MB out of memory |
+| `getData.mat` | INT | 576 MB | 544 and 512 MB stopped by the pressure check; 480 MB out of memory |
+| `getData.mat` | DOUBLE | 960 MB | 928 and 896 MB stopped by the pressure check; 800 MB out of memory; 864 MB not run |
+
+The pvAccess action stopped answering at the same heap as the servlet for the three types. Where the pressure check stopped a `mat` request and the run printed a byte count (INT at 512 MB, SHORT at 480 MB, DOUBLE at 896 and 928 MB), the whole body had been written before (8,088,897 bytes, 8,087,593 for SHORT), so the refusal came after the answer; the run of INT at 544 MB ended at the time limit of the run without a byte count. The heap is not proportional to the element count: a json request for one frame of 1,405,025 INT elements was answered from 192 MB (3,888,781 bytes) and stopped by the pressure check at 160 MB, while 5,529,600 INT elements need between 448 and 480 MB. The heap follows the size of one event, not the sum of the events: at 256 MB a json request for 21 frames of 1,405,025 INT elements was answered (81,663,040 bytes), a json request for 8,640 events of 2,048 DOUBLE elements was answered (343,243,243 bytes), and a request for three frames of 4,915,200 INT elements ran out of memory as json, as raw and through the pvAccess action.
+
+Not measured: the array types FLOAT, BYTE, STRING and ENUM and `DBR_V4_GENERIC_BYTES`, which the fixture generator does not write; a request for more than one array PV; `getDataAtTime`; an operator other than raw over an array PV; and a retrieval inside Tomcat, whose heap in use before the request can differ from that of the JVM of the measurement.
+
+Unlike json, the heap that a `mat` request needs grows with its number of events (step 2, `work/tmp/m6-step2/results.txt`): one frame of 1,405,025 INT elements as `mat` was answered at 224 and 288 MB over a window in which json answered one event, while three frames ran out of memory at 288 MB and were answered at 320 MB. The declared size of one event therefore does not protect a `mat` request of several events.
+
 ##### Scope
 
-- Account the size of an event, not only its count, so that a request of few large arrays reaches the pressure check or a declared bound before the heap is exhausted, and is refused with a reason as the protection refuses other requests.
-- Keep the answers of requests within the limits unchanged.
+- At admission, declare for a raw request for an array PV (a type for which `ArchDBRTypes.isWaveForm()` is true) the size of one event: a fixed part plus the element count of the type information (`PVTypeInfo.getElementCount()`) times a value for the type, with its own value for each type in the `mat` format. The size joins the declared size of the request, and a request above the request budget is refused with HTTP 400 and its reason before an event is read, as the protection refuses the operators that declare a size.
+- Apply it on the paths that admit a raw request: `getData` in every format, `getDataForPVs`, and the pvAccess action `PvaGetPVData`.
+- Keep the answers of requests within the limits unchanged: a scalar PV declares nothing more, and a request for arrays that was answered in the measurement of the Summary is answered.
+- State the declared size and its settings in the book.
 
-Out of scope: the Image tab of the Analyzer, which reads one frame at a time; the heap size of a deployment; the operators that already declare their size.
+Out of scope: the Image tab of the Analyzer, which reads one frame at a time; the heap size of a deployment; the operators that already declare their size; `getDataAtTime` and an operator other than raw over an array PV, which were not measured; the pressure check, which is not changed; and a PV whose stored events hold another number of elements than its type information states.
 
 ##### Completion Criteria
 
-- A test in the default suite drives the real `DataRetrievalServlet` with a raw request of archived array events whose size exceeds the limits set for the test, finds the refusal with its reason, and finds the retrieval answering a following request; the same test fails on the code before the change.
+- A raw request for an array PV whose declared size exceeds the request budget is refused with HTTP 400 and its reason before an event is read, also when it reads one frame; `getData` in each format and `getDataForPVs` answer so, the pvAccess action fails with the same reason, and the retrieval answers a following request.
+- With the shipped default settings, each request of the Summary that ran out of memory is refused at admission at that heap, and each request that was answered is answered at that heap.
+- A retrieval inside Tomcat with the shipped default settings refuses the frame of 5,529,600 INT elements at a retrieval heap of 448 MB, at which the build before the change runs out of memory, and at 480 MB no request that passes admission runs out of memory.
+- A test in the default suite drives the real `DataRetrievalServlet` and the real `PvaGetPVData` action over archived array events under limits that the declared size exceeds, finds the refusal with its reason and the following request answered, and fails on the code before the change.
 - Requests within the limits answer as before (the existing tests of the memory protection pass).
+- The pages `retrieval.md` and `configuration.md` of the book state the declared size of a raw request for arrays and its settings, and the limit that `retrieval.md` states for a raw retrieval of arrays of millions of elements follows the change; its statement on the heap of the engine stays; `retrieval.md` states that the declared size does not protect a `mat` request of several events.
 - The default suite passes.
 
 ##### Dependencies And Decisions
 
 - Decision Date 2026-11-12: the owner directed that this defect, found while checking the image fixture of step 5 of M5 (previous document, commit 2fe32046), is worked as its own row and kept as an issue.
 - D7 (Decision Date 2026-11-16): the row is not part of release Ahsoka, and the release that carries it is not set; the book of release Ahsoka states the limit on arrays of millions of elements (`docs/book/src/retrieval.md`).
+- Decision Date: 2026-12-11. A request of one frame is part of this row: the size of one event, not the number of events, exhausts the heap.
+- Decision Date: 2026-12-11. The size is declared at admission, and a request above the request budget is refused with HTTP 400 before an event is read. The declared size of one event is a fixed part plus the element count times a value for the type.
+- Decision Date: 2026-12-11. The test of the default suite runs in the JVM of the suite under small limits and exhausts no heap; the exhaustion is cited from the runs of the Summary and shown again by the control runs of T2 and, inside Tomcat, by the control start of T3.
+- Decision Date: 2026-12-11. The check on a Tomcat build (T3) covers the frame of 5,529,600 INT elements of the shipped fixture record `SR:GEN:IMG:BOUND` at retrieval heaps of 448 and 480 MB. SHORT and DOUBLE inside Tomcat are not executed and rest on T2.
+- Decision Date: 2026-12-11. The pvAccess action is part of this row; it ran out of memory at the same heap as the servlet.
+- Decision Date: 2026-12-11. The `mat` format has its own value for each type, so that the other formats keep the heaps at which they answer and only a `mat` request is refused earlier.
+- Decision Date: 2026-12-11. The plan states no number for the fixed part and the values; step 2 fixes them by the method of the Summary.
+- Decision Date: 2026-12-11. The array types that were not measured take the values of DOUBLE until the fixture generator writes them and they are measured.
+- Decision Date: 2026-12-11. A `mat` request of several events is not part of this row, and the Summary and the book state the limit: one frame of 1,405,025 INT elements as `mat` was answered at 224 and 288 MB over a window in which json answered one event, while three frames ran out of memory at 288 MB and were answered at 320 MB, so the declared size of one event does not protect such a request.
+- M32 (Decision Date 2026-12-11): the measurement of step 2 found that a pvAccess request for two PVs whose window holds one event each returns no sample for the first PV. M32 is worked before this row, and the pvAccess runs for two PVs, which step 2 measures and T2 repeats, run on the code of M32.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-11
+Implementation Authorization: 2026-12-11, for this plan; each commit and push runs under its own delegation trigger
 Superseded Plan Artifacts: none
 
-1. Reproduce the exhaustion in a servlet test with array events of known size under a small heap or small limits.
-2. Weigh each event by its element count in the pressure check, or declare the size of a raw request of arrays from the elements of its events, and refuse with a reason.
+1. Write the test of the default suite, `src/test/org/epics/archiverappliance/retrieval/RetrievalArrayAdmissionTest.java`, in the form of `RetrievalProtectedRequestTest`: `ConfigServiceForTests` is the configuration, the real `DataRetrievalServlet` is called through `ServletTransportFixture` and the real `PvaGetPVData` through `request`, the frames are written by `AnalyzerFixtureData.generateArray` into a store of the test, and the settings of the memory protection are those under which the declared size of one frame exceeds the request budget. It asks a raw `getData` in each of the nine formats, a `getDataForPVs.json` and the pvAccess action, each followed by a request within the limits, and it asks an array PV within the budget and a scalar PV. The cases above the budget are written first, with a budget far below the declared size of one frame; the inputs of the cases within the budget, and their distance from the budget, depend on the values of step 2 and are fixed after it. Run it on the code before the change and record which cases fail there. Closed by T1.
+2. Fix the fixed part and the value for each type, for `mat` and for the other formats, from the heaps of the Summary: with the request budget at 0.20 of the maximum heap, the declared size of each request that ran out of memory exceeds the budget of that heap, and the declared size of each answered request does not; a heap at which the pressure check stopped the request carries no requirement. Measure by the method of the Summary what the values still need: a second element count for SHORT, for DOUBLE and for `mat`, which the Summary holds for INT only, and a request for two array PVs through `getDataForPVs` and through the pvAccess action, which decides whether the declared sizes of the PVs of one request add, as the declared size does today, or only the largest counts. Record the values and the runs in this detail. Closed by T2 and T3.
+3. Change `src/main/org/epics/archiverappliance/retrieval/RetrievalMemoryProtection.java`: `Settings` carries the fixed part and the values of step 2, and `deploymentSettings` reads them under `org.epics.archiverappliance.retrieval.memory.`; `admitCurrent` and `Request.admit` take the type, the element count and the format, and for a `DefaultRawPostProcessor` on an array type add the declared size of one event before the comparison with the budget. The refusal stays the HTTP 400 `Retrieval declared size ... exceeds request budget ...`. Closed by T1, T2 and T3.
+4. Pass the type information and the format to the admission from `DataRetrievalServlet.determineExecutorForPostProcessing`, which the call of one PV and the two calls of `getDataForPVs` use, and from `PvaGetPVData.determineExecutorForPostProcessing`, which its three calls use and which has no `mat` format. Closed by T1, T2 and T3.
+5. Bring the book in line: in `docs/book/src/retrieval.md` the table of the checks, the paragraphs on a raw read, the statement of the Image tab on a raw retrieval of one frame, and the limit that the declared size does not protect a `mat` request of several events; in `docs/book/src/configuration.md` the settings of step 3. Closed by T5.
+
+Progress on 2026-12-11, paused for M32:
+
+- Step 1: `src/test/org/epics/archiverappliance/retrieval/RetrievalArrayAdmissionTest.java` is written and not committed. On the code before the change it ran seven tests with four failures, the four cases above the budget, and three passes (`work/tmp/m6-impl/t1-before.log`, not tracked). Its budget of 1 MiB and the cases within the budget are set again from the values of step 2.
+- Step 2: the runs are in `work/tmp/m6-step2/` (`results.txt`, `logs/`, the harness `run.bash` and `search.bash`, the probe under `src/`, identities in `sha256.txt`), not tracked; a `WINDOW` line of `results.txt` records the window of each series from the second on. The first series used 2011-02-01T23:00:00.000Z to 2011-02-02T00:00:00.000Z (`series.bash`), and the window of the first runs for two PVs (`p2-…`) is not recorded. No value is fixed. Open: the probe does not count the events of a `mat` answer, so the `mat` runs are repeated with a probe that counts them; the pvAccess runs for two PVs wait for M32; whether the declared sizes of the PVs of one request add is not decided. `getDataForPVs.json` for `M6:laserA` and `M6:laserB` (INT, 1,405,025 elements) over 2011-02-01T23:58:00.000Z to 23:58:45.000Z ran out of memory at 192 MB, was stopped by the pressure check at 256 MB and answered two events in all at 320 MB.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Integration, servlet | a raw `getData.json` of archived array events beyond the limits set for the test, through the real servlet, then a second request | JDK 21, the default suite | the refusal with its reason, the second request answered; fails on the code before the change |
-| T2 | Suite | `./mvnw -B -ntp clean verify`; the Maven workflow on the commit | JDK 21; GitHub Actions | Pass |
+| T1 | Integration, servlet | `./mvnw -B -ntp -Dtest=RetrievalArrayAdmissionTest test`: over frames written by `AnalyzerFixtureData.generateArray`, under settings given through `RetrievalMemoryProtection.deploymentSettings`, which the code before the change has. For an array PV whose declared size of one frame exceeds the request budget: a raw `getData` in each of the nine formats, a `getDataForPVs.json` and the pvAccess action through the real `DataRetrievalServlet` and the real `PvaGetPVData`, each followed by a request within the limits. Beside it: an array PV within the budget, a scalar PV, and an array PV whose declared size exceeds the budget as `mat` only. Each declared size lies away from the budget on its side. Proving runs, eight in all: the test on the code before the change; the test on the tree of the change; and one run for each of six mutations, each made in a scratch copy of the tree by `build-mutants.py` of the `test-framework` skill, with the failing cases predicted in the mutation table before the series. The six are fixed when the assertions are written, one for each assertion, from these candidates: the declaration for an array removed from `Request.admit`; the type information not passed on the call of one PV, on the calls of `getDataForPVs`, and on the pvAccess action; the value of `mat` replaced by that of the other formats; the element count not used | JDK 21, Linux | The defect is gone: each request above the budget answers HTTP 400 with the reason naming the declared size and the budget, not committed and with no body, and the pvAccess action fails with the same reason. Kept: each following request, the array PV within the budget, the scalar PV, and the array PV of the `mat` case in a format other than `mat` are answered with their events. On the code before the change the cases above the budget fail because the request is answered, and the other cases pass; the tree of the change passes every case; each mutation fails the cases predicted for it, for the predicted reason |
+| T2 | Integration, one JVM per run | on the classes of the change, one JVM per run with the options of `scripts/run-local-appliance.bash`, its own `-Xmx`, the shipped default settings and no heap dump: the real servlet and the real pvAccess action over frames written by `AnalyzerFixtureData.generateArray`, with only the HTTP response substituted by one that counts the answer and discards it. 66 runs: the frame of 5,529,600 elements as SHORT, INT and DOUBLE in the formats json, raw, qw, jplot, csv, txt, svg and flx and through the pvAccess action, each at the largest heap that ran out of memory and at the smallest heap that answered (54); `getData.mat` for the three types at the heap of the Summary that ran out of memory (448, 480 and 800 MB) and at the smallest heap that answered (6); the json request for the frame of 1,405,025 INT elements at 192 MB, the json requests for 21 frames and for 8,640 events at 256 MB, and the request for three frames of 4,915,200 INT elements at 256 MB as json, as raw and through the pvAccess action (6); and the runs that step 2 adds, each at its two heaps. Before the series, three control runs on the classes before the change, a json request for each type at its largest heap that ran out of memory (416, 448 and 864 MB). Each run records the commit and the SHA-256 of the classes and of the harness files it used | OpenJDK 21, Linux | The defect is gone: each run at a heap that ran out of memory answers HTTP 400 `Retrieval declared size ... exceeds request budget ...`, with the declared size computed from the values of step 2 and the budget at 0.20 of the maximum heap that the run prints, the pvAccess action fails with the same reason, and the JVM ends with status 0 and no `OutOfMemoryError`. Kept: each run at a heap that answered is answered with the number of bytes, or through the pvAccess action the one sample of the element count, of the run of the Summary at that heap (`work/tmp/m6-hypothesis/results.txt` and `logs/`); the runs at 192 and 256 MB that were answered are answered with their bytes. Each control run runs out of memory; a control that answers leaves the series Incomplete |
+| T3 | System, Tomcat | the four WARs of one build (`./mvnw -B -ntp -o -q package -DskipTests`), alone in a directory, started by `scripts/ui-appliance.sh` in its private network namespace with one generated PV, `scripts/ui-contracts/softioc-fixtures.sh` as the soft IOC, port base 27665, an engine heap of 1 GB, the shipped default settings and a run folder under `work/tmp`. The command archives `SR:GEN:IMG:BOUND` (5,529,600 elements), reads its type information, writes its two frames into the long-term store with `AnalyzerFixtureData` as `scripts/ui-contracts/contract-command.sh` does, and asks with `curl` for a window of one frame. Three starts, one at a time: the build before the change at a retrieval heap of 448 MB as the control, which first exercises every tool call and input format once on small requests and then asks one `getData.json` for the frame; the build of the change at 448 MB; the build of the change at 480 MB. On the build of the change the requests are a raw `getData` in each of the nine formats, a `getDataForPVs.json`, and the pvAccess action through `pvxcall` when the control start shows that `pvxcall` can name the action, each followed by a request for the generated scalar PV; they follow a check design table written before the driver. Each start records the commit and the SHA-256 of its WARs. Not executed and kept apart in the result: SHORT and DOUBLE inside Tomcat, heaps other than 448 and 480 MB, and the pvAccess action when `pvxcall` cannot name it | OpenJDK 21, Linux, Tomcat 9.0.124, `softIocPVX` and `pvxcall` of an installed EPICS 7.0.10 tree with PVXS 1.5.3 | Control: the retrieval JVM runs out of memory on the request (`OutOfMemoryError` in its console log and the exit of the component), read before the verdicts of the other starts; a control that answers leaves T3 Incomplete. At 448 MB the line `Retrieval memory protection enabled` of the retrieval log states the budget 93,952,409, each request for the frame answers HTTP 400 with the declared size and that budget (the pvAccess action, when run, fails with the same reason), each following request answers HTTP 200 (through the pvAccess action, with the samples of its window), and the retrieval JVM is the same process at the end with no `OutOfMemoryError`. At 480 MB the line states the budget 100,663,296, `getData.mat` answers HTTP 400, and every other request answers HTTP 200 with a complete body, the json answer holding one event of 5,529,600 values (the pvAccess action, when run, returns one sample of 5,529,600 values), with no `OutOfMemoryError`. A request that passes admission and runs out of memory fails T3 and returns the values to step 2 |
+| T4 | Suite | `./mvnw -B -ntp verify`; the Maven workflow on the commit | JDK 21; GitHub Actions | Pass |
+| T5 | Manual | the build and the link check of the book on the commit | GitHub Actions | The retrieval and configuration pages build and state the declared size of a raw request for arrays and its settings, and the retrieval page states that it does not protect a `mat` request of several events |
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
 | T1 | Not run | JDK 21 | Pending | none |
-| T2 | Not run | JDK 21; GitHub Actions | Pending | none |
+| T2 | Not run | OpenJDK 21 | Pending | none |
+| T3 | Not run | OpenJDK 21, Tomcat 9.0.124 | Pending | none |
+| T4 | Not run | JDK 21; GitHub Actions | Pending | none |
+| T5 | Not run | GitHub Actions | Pending | none |
 
 ##### Closure Evidence
 
