@@ -15,6 +15,7 @@ import javax.servlet.http.HttpServletResponse;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.common.BPLAction;
+import org.epics.archiverappliance.common.LimitParameter;
 import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.PVTypeInfo;
 import org.epics.archiverappliance.engine.model.ArchiveChannel;
@@ -40,8 +41,16 @@ public class DroppedEventsTypeChangeReport implements BPLAction {
 			ConfigService configService) throws IOException {
 		String limit = req.getParameter("limit");
 		logger.info("Report for PVs that have dropped events because of type changes for " + (limit == null ? "default limit " : ("limit " + limit)));
+		int parsedLimit;
+		try {
+			parsedLimit = LimitParameter.parse(limit, Integer.MAX_VALUE);
+		} catch(IllegalArgumentException ex) {
+			logger.warn(ex.getMessage());
+			resp.sendError(HttpServletResponse.SC_BAD_REQUEST, ex.getMessage());
+			return;
+		}
 		resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
-		List<PVDroppedEvents> eventRates = getDroppedEventsTypeChange(configService, limit);
+		List<PVDroppedEvents> eventRates = getDroppedEventsTypeChange(configService, parsedLimit);
 		LinkedList<HashMap<String, String>> result = new LinkedList<HashMap<String, String>>();
 		try (PrintWriter out = resp.getWriter()) {
 			for(PVDroppedEvents eventRate : eventRates) {
@@ -54,7 +63,7 @@ public class DroppedEventsTypeChangeReport implements BPLAction {
 		}
 	}
 	
-	private static List<PVDroppedEvents> getDroppedEventsTypeChange(ConfigService configService, String limit) {
+	private static List<PVDroppedEvents> getDroppedEventsTypeChange(ConfigService configService, int limit) {
 		ArrayList<PVDroppedEvents> eventRates = new ArrayList<PVDroppedEvents>(); 
 		EngineContext engineContext = configService.getEngineContext();
 		for(ArchiveChannel channel : engineContext.getChannelList().values()) {
@@ -76,12 +85,7 @@ public class DroppedEventsTypeChangeReport implements BPLAction {
 			}
 		});
 		
-		if(limit == null) {
-			return eventRates;
-		}
-		
-		int limitNum = Integer.parseInt(limit);
-		return eventRates.subList(0, Math.min(limitNum, eventRates.size()));
+		return eventRates.subList(0, Math.min(limit, eventRates.size()));
 	}
 
 }

@@ -57,6 +57,9 @@ authority on names and parameters.
 | `renamePV` | `pv`, `newname` | copy paused configuration and data to an unused name; retain both names |
 | `getNeverConnectedPVs`, `getCurrentlyDisconnectedPVs` | none | the reports |
 | `getPausedPVsReport` | `limit` (an integer from 1 to 2147483647, applied to each appliance; default all) | the paused PVs; any other `limit` answers HTTP 400 |
+| `getEventRateReport`, `getStorageRateReport`, `getLostConnectionsReport`, `getSilentPVsReport`, `getSlowChangingPVsWithDroppedEvents`, `getPVsByDroppedEventsBuffer`, `getPVsByDroppedEventsTimestamp` | `limit` (an integer from 1 to 2147483647, applied to each appliance; default all) | the reports of the engines on event rate, storage rate, lost connections, silent PVs and dropped events; any other `limit` answers HTTP 400 |
+| `getPVsByDroppedEventsTypeChange` | `limit` (an integer from 1 to 2147483647, applied to each appliance and to the PVs paused for a type change; default all) | the PVs that changed their type; any other `limit` answers HTTP 400 |
+| `getPVsByStorageConsumed`, `getRecentlyAddedPVs`, `getRecentlyModifiedPVs` | `limit` (an integer from 1 to 2147483647, applied to each appliance; default 100) | the PVs that consume the most storage, and the PVs added or modified most recently; any other `limit` answers HTTP 400 |
 | `exportConfig`, `importConfig` | none; `importConfig` takes the export as POST body | the archiving configuration as JSON |
 | `getNamedFlag`, `setNamedFlag` | `name`, `value` | named flags ([Operating](operating.md#named-flags)) |
 | `getLogLevel`, `setLogLevel` | `component`, `logger`, `level` | log levels ([Logging](logging.md)) |

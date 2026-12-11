@@ -21,6 +21,7 @@ import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.common.BPLAction;
 import org.epics.archiverappliance.common.BPLEndpoint;
 import org.epics.archiverappliance.common.BPLParam;
+import org.epics.archiverappliance.common.LimitParameter;
 import org.epics.archiverappliance.config.ApplianceInfo;
 import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.PVTypeInfo;
@@ -44,7 +45,7 @@ import org.json.simple.JSONValue;
 @BPLEndpoint(
         summary = "Return a list of PVs sorted by number of times we've lost events because of changes in type of the underlying PV, followed by the PVs the engine paused because their type changed, with the old and the new type and no count.",
         params = {
-            @BPLParam(name = "limit", description = "Limit this report to this many PVs per appliance in the cluster, and to this many paused PVs. Optional, if unspecified, there are no limits enforced.")
+            @BPLParam(name = "limit", description = "Limit this report to this many PVs per appliance in the cluster, and to this many paused PVs; an integer from 1 to 2147483647, else HTTP 400. Optional, if unspecified, there are no limits enforced.")
         })
 public class DroppedEventsTypeChangeReport implements BPLAction {
 	private static Logger logger = LogManager.getLogger(DroppedEventsTypeChangeReport.class.getName());
@@ -55,24 +56,32 @@ public class DroppedEventsTypeChangeReport implements BPLAction {
 	public void execute(HttpServletRequest req, HttpServletResponse resp, ConfigService configService) throws IOException {
 		String limit = req.getParameter("limit");
 		logger.info("Report for PVs that have dropped events because of type changes for " + (limit == null ? "default limit " : ("limit " + limit)));
+		int parsedLimit;
+		try {
+			parsedLimit = LimitParameter.parse(limit, Integer.MAX_VALUE);
+		} catch(IllegalArgumentException ex) {
+			logger.warn(ex.getMessage());
+			resp.sendError(HttpServletResponse.SC_BAD_REQUEST, ex.getMessage());
+			return;
+		}
 		resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
 		LinkedList<String> storageRateURLs = new LinkedList<String>();
 		for(ApplianceInfo info : configService.getAppliancesInCluster()) {
-			storageRateURLs.add(info.getEngineURL() + "/getPVsByDroppedEventsTypeChange" + (limit == null ? "" : ("?limit=" + limit)));
+			storageRateURLs.add(info.getEngineURL() + "/getPVsByDroppedEventsTypeChange" + (limit == null ? "" : ("?limit=" + parsedLimit)));
 		}
 		try (PrintWriter out = resp.getWriter()) {
 			JSONArray rows = GetUrlContent.combineJSONArrays(storageRateURLs);
-			rows.addAll(pausedForTypeChange(configService, rows, limit));
+			rows.addAll(pausedForTypeChange(configService, rows, parsedLimit));
 			out.println(JSONValue.toJSONString(rows));
 		}
 	}
 
 	/**
 	 * The rows of the PVs the engine paused for a type change, in the order of their names, without the PVs the engines
-	 * already report and at most {@code limit} of them when a limit is given.
+	 * already report and at most {@code limit} of them; {@code Integer.MAX_VALUE} stands for no limit.
 	 */
 	@SuppressWarnings("unchecked")
-	static List<JSONObject> pausedForTypeChange(ConfigService configService, JSONArray engineRows, String limit) {
+	static List<JSONObject> pausedForTypeChange(ConfigService configService, JSONArray engineRows, int limit) {
 		Set<String> reported = new HashSet<>();
 		for (Object row : engineRows) {
 			if (row instanceof Map) reported.add(String.valueOf(((Map<String, Object>) row).get("pvName")));
@@ -91,10 +100,7 @@ public class DroppedEventsTypeChangeReport implements BPLAction {
 			paused.put(pvName, row);
 		}
 		List<JSONObject> rows = new ArrayList<>(paused.values());
-		if (limit == null) {
-			return rows;
-		}
-		// The same limit as the rows of the engines. A failed engine report only leaves its rows out, so a limit that is not an integer fails here too.
-		return rows.subList(0, Math.min(Integer.parseInt(limit), rows.size()));
+		// The same limit as the rows of the engines.
+		return rows.subList(0, Math.min(limit, rows.size()));
 	}
 }

@@ -22,6 +22,7 @@ import javax.servlet.http.HttpServletResponse;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.common.BPLAction;
+import org.epics.archiverappliance.common.LimitParameter;
 import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.engine.model.ArchiveChannel;
 import org.epics.archiverappliance.engine.pv.EngineContext;
@@ -50,8 +51,16 @@ public class EventRateReport implements BPLAction {
 			ConfigService configService) throws IOException {
 		String limit = req.getParameter("limit");
 		logger.info("Event rate report for " + (limit == null ? "default limit " : ("limit " + limit)));
+		int parsedLimit;
+		try {
+			parsedLimit = LimitParameter.parse(limit, Integer.MAX_VALUE);
+		} catch(IllegalArgumentException ex) {
+			logger.warn(ex.getMessage());
+			resp.sendError(HttpServletResponse.SC_BAD_REQUEST, ex.getMessage());
+			return;
+		}
 		resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
-		List<PVEventRate> eventRates = getEventRates(configService, limit);
+		List<PVEventRate> eventRates = getEventRates(configService, parsedLimit);
 		LinkedList<HashMap<String, String>> result = new LinkedList<HashMap<String, String>>();
 		try (PrintWriter out = resp.getWriter()) {
 			for(PVEventRate eventRate : eventRates) {
@@ -64,7 +73,7 @@ public class EventRateReport implements BPLAction {
 		}
 	}
 	
-	private static List<PVEventRate> getEventRates(ConfigService configService, String limit) {
+	private static List<PVEventRate> getEventRates(ConfigService configService, int limit) {
 		ArrayList<PVEventRate> eventRates = new ArrayList<PVEventRate>(); 
 		EngineContext engineContext = configService.getEngineContext();
 		for(ArchiveChannel channel : engineContext.getChannelList().values()) {
@@ -79,12 +88,7 @@ public class EventRateReport implements BPLAction {
 			}
 		});
 		
-		if(limit == null) {
-			return eventRates;
-		}
-		
-		int limitNum = Integer.parseInt(limit);
-		return eventRates.subList(0, Math.min(limitNum, eventRates.size()));
+		return eventRates.subList(0, Math.min(limit, eventRates.size()));
 		
 		
 	}

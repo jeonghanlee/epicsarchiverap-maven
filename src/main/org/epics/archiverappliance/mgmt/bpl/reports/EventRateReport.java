@@ -19,6 +19,7 @@ import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.common.BPLAction;
 import org.epics.archiverappliance.common.BPLEndpoint;
 import org.epics.archiverappliance.common.BPLParam;
+import org.epics.archiverappliance.common.LimitParameter;
 import org.epics.archiverappliance.config.ApplianceInfo;
 import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.utils.ui.GetUrlContent;
@@ -36,7 +37,7 @@ import org.json.simple.JSONValue;
 @BPLEndpoint(
         summary = "Return a list of PVs sorted by descending event rate.",
         params = {
-            @BPLParam(name = "limit", description = "Limit this report to this many PVs per appliance in the cluster. Optional, if unspecified, there are no limits enforced.")
+            @BPLParam(name = "limit", description = "Limit this report to this many PVs per appliance in the cluster; an integer from 1 to 2147483647, else HTTP 400. Optional, if unspecified, there are no limits enforced.")
         })
 public class EventRateReport implements BPLAction {
 	private static final Logger logger = LogManager.getLogger(EventRateReport.class);
@@ -45,10 +46,18 @@ public class EventRateReport implements BPLAction {
 			ConfigService configService) throws IOException {
 		String limit = req.getParameter("limit");
 		logger.info("Event rate report for " + (limit == null ? "default limit " : ("limit " + limit)));
+		int parsedLimit;
+		try {
+			parsedLimit = LimitParameter.parse(limit, Integer.MAX_VALUE);
+		} catch(IllegalArgumentException ex) {
+			logger.warn(ex.getMessage());
+			resp.sendError(HttpServletResponse.SC_BAD_REQUEST, ex.getMessage());
+			return;
+		}
 		resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
 		LinkedList<String> eventRateURLs = new LinkedList<String>();
 		for(ApplianceInfo info : configService.getAppliancesInCluster()) {
-			eventRateURLs.add(info.getEngineURL() + "/getEventRateReport" + (limit == null ? "" : ("?limit=" + limit)));
+			eventRateURLs.add(info.getEngineURL() + "/getEventRateReport" + (limit == null ? "" : ("?limit=" + parsedLimit)));
 		}		
 		try (PrintWriter out = resp.getWriter()) {
 			JSONArray neverConnPVs = GetUrlContent.combineJSONArrays(eventRateURLs);

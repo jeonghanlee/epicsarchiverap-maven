@@ -12,6 +12,7 @@ import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.common.BPLAction;
 import org.epics.archiverappliance.common.BPLEndpoint;
 import org.epics.archiverappliance.common.BPLParam;
+import org.epics.archiverappliance.common.LimitParameter;
 import org.epics.archiverappliance.config.ApplianceInfo;
 import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.utils.ui.GetUrlContent;
@@ -29,7 +30,7 @@ import org.json.simple.JSONArray;
 @BPLEndpoint(
         summary = "Return a list of PVs sorted by descending PVTypeInfo creation timestamp.",
         params = {
-            @BPLParam(name = "limit", description = "Limit this report to this many PVs per appliance in the cluster. Optional, if unspecified, there are no limits enforced.")
+            @BPLParam(name = "limit", description = "Limit this report to this many PVs per appliance in the cluster; an integer from 1 to 2147483647, else HTTP 400. Optional, if unspecified, each appliance returns at most 100 PVs.")
         })
 public class RecentlyAddedPVs implements BPLAction {
 	private static Logger logger = LogManager.getLogger(RecentlyAddedPVs.class.getName());
@@ -37,12 +38,20 @@ public class RecentlyAddedPVs implements BPLAction {
 	public void execute(HttpServletRequest req, HttpServletResponse resp, ConfigService configService) throws IOException {
 		String limit = req.getParameter("limit");
 		logger.info("Recently added PVs report for " + (limit == null ? "default limit " : ("limit " + limit)));
+		int parsedLimit;
+		try {
+			parsedLimit = LimitParameter.parse(limit, 100);
+		} catch(IllegalArgumentException ex) {
+			logger.warn(ex.getMessage());
+			resp.sendError(HttpServletResponse.SC_BAD_REQUEST, ex.getMessage());
+			return;
+		}
 		LinkedList<String> recentlyAddedURLs = new LinkedList<String>();
 		for(ApplianceInfo info : configService.getAppliancesInCluster()) {
 			String mgmtUrl = info.getMgmtURL();
 			String recentlyAddedURL = mgmtUrl + "/getRecentlyAddedPVsForThisInstance";
 			if(limit != null) {
-				recentlyAddedURL = recentlyAddedURL + "?limit=" + limit;
+				recentlyAddedURL = recentlyAddedURL + "?limit=" + parsedLimit;
 			}
 			recentlyAddedURLs.add(recentlyAddedURL);
 		}

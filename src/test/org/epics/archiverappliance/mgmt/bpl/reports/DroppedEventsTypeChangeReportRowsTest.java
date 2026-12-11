@@ -2,7 +2,6 @@ package org.epics.archiverappliance.mgmt.bpl.reports;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -22,6 +21,8 @@ import org.junit.jupiter.api.Test;
  */
 public class DroppedEventsTypeChangeReportRowsTest {
     private static final String PREFIX = "TypeChangeRows:";
+    /** The number the report passes when the request carries no limit. */
+    private static final int NO_LIMIT = Integer.MAX_VALUE;
     private ConfigServiceForTests config;
 
     @BeforeEach
@@ -60,7 +61,7 @@ public class DroppedEventsTypeChangeReportRowsTest {
         return rows;
     }
 
-    private List<String> names(JSONArray engine, String limit) {
+    private List<String> names(JSONArray engine, int limit) {
         return DroppedEventsTypeChangeReport.pausedForTypeChange(config, engine, limit).stream()
                 .map(row -> (String) row.get("pvName"))
                 .collect(Collectors.toList());
@@ -68,12 +69,12 @@ public class DroppedEventsTypeChangeReportRowsTest {
 
     @Test
     public void listsOnlyThePVsPausedForATypeChangeInTheOrderOfTheirNames() {
-        assertEquals(List.of(PREFIX + "a", PREFIX + "b", PREFIX + "c"), names(engineRows(), null));
+        assertEquals(List.of(PREFIX + "a", PREFIX + "b", PREFIX + "c"), names(engineRows(), NO_LIMIT));
     }
 
     @Test
     public void aRowCarriesTheTwoTypesOfTheReasonAndNoCount() {
-        JSONObject row = DroppedEventsTypeChangeReport.pausedForTypeChange(config, engineRows(), null).get(1);
+        JSONObject row = DroppedEventsTypeChangeReport.pausedForTypeChange(config, engineRows(), NO_LIMIT).get(1);
         assertEquals(PREFIX + "b", row.get("pvName"));
         assertEquals("DBR_SCALAR_INT", row.get("oldType"));
         assertEquals("DBR_SCALAR_STRING", row.get("newType"));
@@ -82,28 +83,19 @@ public class DroppedEventsTypeChangeReportRowsTest {
 
     @Test
     public void aPVThatAnEngineAlreadyReportsIsNotListedTwice() {
-        assertEquals(List.of(PREFIX + "a", PREFIX + "c"), names(engineRows("b"), null));
+        assertEquals(List.of(PREFIX + "a", PREFIX + "c"), names(engineRows("b"), NO_LIMIT));
     }
 
     @Test
     public void theLimitKeepsTheFirstRows() {
-        assertEquals(List.of(PREFIX + "a", PREFIX + "b"), names(engineRows(), "2"));
-        assertEquals(List.of(PREFIX + "a"), names(engineRows(), "1"));
-        assertEquals(List.of(), names(engineRows(), "0"));
+        assertEquals(List.of(PREFIX + "a", PREFIX + "b"), names(engineRows(), 2));
+        assertEquals(List.of(PREFIX + "a"), names(engineRows(), 1));
     }
 
     @Test
     public void aLimitAboveTheCountOrNoLimitKeepsEveryRow() {
         List<String> all = List.of(PREFIX + "a", PREFIX + "b", PREFIX + "c");
-        assertEquals(all, names(engineRows(), "100"));
-        assertEquals(all, names(engineRows(), null));
-    }
-
-    @Test
-    public void aLimitThatIsNotANonNegativeIntegerFailsAsItDoesInTheEngines() {
-        // The engines fail on the same text, and their failure only leaves their rows out, so the call reaches these rows with such a limit.
-        assertThrows(NumberFormatException.class, () -> names(engineRows(), "many"));
-        assertThrows(NumberFormatException.class, () -> names(engineRows(), ""));
-        assertThrows(IllegalArgumentException.class, () -> names(engineRows(), "-1"));
+        assertEquals(all, names(engineRows(), 100));
+        assertEquals(all, names(engineRows(), NO_LIMIT));
     }
 }

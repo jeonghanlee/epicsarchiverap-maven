@@ -13,6 +13,7 @@ import javax.servlet.http.HttpServletResponse;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.common.BPLAction;
+import org.epics.archiverappliance.common.LimitParameter;
 import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.etl.bpl.reports.StorageWithLifetime.StorageConsumedByPV;
 import org.epics.archiverappliance.utils.ui.MimeTypeConstants;
@@ -24,8 +25,14 @@ public class PVsByStorageConsumed implements BPLAction {
 	public void execute(HttpServletRequest req, HttpServletResponse resp, ConfigService configService) throws IOException {
 		String limitStr = req.getParameter("limit");
 		logger.info("Storage consumed report for " + (limitStr == null ? "default limit(100) " : ("limit " + limitStr)));
-		if(limitStr == null || limitStr.equals("")) limitStr = "100";
-		int limit = Integer.parseInt(limitStr);
+		int limit;
+		try {
+			limit = LimitParameter.parse(limitStr, 100);
+		} catch(IllegalArgumentException ex) {
+			logger.warn(ex.getMessage());
+			resp.sendError(HttpServletResponse.SC_BAD_REQUEST, ex.getMessage());
+			return;
+		}
 		resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
 		String applianceIdentity = configService.getMyApplianceInfo().getIdentity();
 		List<StorageConsumedByPV> pvsByStorageConsumed = StorageWithLifetime.getPVSByStorageConsumed(configService);

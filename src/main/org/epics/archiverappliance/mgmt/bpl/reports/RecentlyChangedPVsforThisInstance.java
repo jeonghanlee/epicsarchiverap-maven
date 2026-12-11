@@ -5,6 +5,7 @@ import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.common.BPLEndpoint;
 import org.epics.archiverappliance.common.BPLParam;
 import org.epics.archiverappliance.common.BPLAction;
+import org.epics.archiverappliance.common.LimitParameter;
 import org.epics.archiverappliance.common.TimeUtils;
 import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.PVTypeInfo;
@@ -25,7 +26,7 @@ import java.util.LinkedList;
 @BPLEndpoint(
         summary = "Report of the PVs most recently modified on this instance.",
         params = {
-            @BPLParam(name = "limit", description = "Optional; the maximum number of entries to return.")
+            @BPLParam(name = "limit", description = "Limit this report to this many PVs; an integer from 1 to 2147483647, else HTTP 400. Optional, if unspecified, the report returns at most 100 PVs.")
         })
 public class RecentlyChangedPVsforThisInstance implements BPLAction {
 	private static Logger logger = LogManager.getLogger(RecentlyChangedPVsforThisInstance.class.getName());
@@ -35,8 +36,12 @@ public class RecentlyChangedPVsforThisInstance implements BPLAction {
 		String limitStr = req.getParameter("limit");
 		int limit = 100;
 		logger.info("Recently changed PVs report for this instance for " + (limitStr == null ? ("default limit(" + limit + ")") : ("limit " + limitStr)));
-		if(limitStr != null) {
-			limit = Integer.parseInt(limitStr);
+		try {
+			limit = LimitParameter.parse(limitStr, limit);
+		} catch(IllegalArgumentException ex) {
+			logger.warn(ex.getMessage());
+			resp.sendError(HttpServletResponse.SC_BAD_REQUEST, ex.getMessage());
+			return;
 		}
 		
 		final String identity = configService.getMyApplianceInfo().getIdentity();
