@@ -76,9 +76,19 @@ public class PvaMergeDedupConsumer implements EventStreamConsumer, AutoCloseable
 	@Override
 	public void close() {
 		if (aborted || RetrievalMemoryProtection.currentFailed()) return;
+		pushRemainingEvents();
+		logNumbersAndCollectTotal();
+		mimeresponse.close();
+	}
+
+	/*
+	 * A stream of one event leaves that event held, as no later event releases it.
+	 * Send it before the next PV resets the consumer and at the close for the last PV.
+	 */
+	private void pushRemainingEvents() {
 		if(!haveIpushedTheFirstEvent && firstEvent != null) {
 			try {
-				logger.info("Pushing the first event as part of the close as it has not been sent yet.");
+				logger.info("Pushing the held first event of " + pvName + " as it has not been sent yet.");
 				mimeresponse.consumeEvent(firstEvent);
 				totalEvents++;
 				haveIpushedTheFirstEvent = true;
@@ -86,8 +96,6 @@ public class PvaMergeDedupConsumer implements EventStreamConsumer, AutoCloseable
 				logger.error("Unable to even push the first event thru for pv " + pvName, ex);
 			}
 		}
-		logNumbersAndCollectTotal();
-		mimeresponse.close();
 	}
 	
 	public PVAStructure send() {
@@ -105,6 +113,7 @@ public class PvaMergeDedupConsumer implements EventStreamConsumer, AutoCloseable
 	 * regardless of whether it is divided up or not.
 	 */
 	public void processingPV(BasicContext retrievalContext, String PV, Instant start, Instant end, EventStreamDesc streamDesc) {
+		pushRemainingEvents();
 		logNumbersAndCollectTotal();
 		this.startTimeStamp = start;
 		mimeresponse.processingPV(retrievalContext, PV, start, end, streamDesc);
