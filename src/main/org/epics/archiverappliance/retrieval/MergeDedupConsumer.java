@@ -114,7 +114,6 @@ class MergeDedupConsumer implements EventStreamConsumer, AutoCloseable {
 		pushRemainingEvents();
 		logNumbersAndCollectTotal();
 		mimeresponse.close();
-		RetrievalMemoryProtection.checkCurrentNow();
 		try { 
 			os.flush();
 		} catch(Throwable t) { 

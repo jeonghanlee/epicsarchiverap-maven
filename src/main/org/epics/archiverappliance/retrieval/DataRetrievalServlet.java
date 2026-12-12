@@ -275,7 +275,6 @@ public class DataRetrievalServlet extends HttpServlet {
         try (RetrievalMemoryProtection.Request scope = configService.getRetrievalRuntimeState().beginHttpRequest()) {
             RetrievalMemoryProtection.checkCurrentNow();
             doGetRequest(req, resp);
-            RetrievalMemoryProtection.checkCurrentNow();
         } catch (Exception failure) {
             respondToFailure(resp, failure);
         }
@@ -307,7 +306,6 @@ public class DataRetrievalServlet extends HttpServlet {
         try (RetrievalMemoryProtection.Request scope = configService.getRetrievalRuntimeState().beginHttpRequest()) {
             RetrievalMemoryProtection.checkCurrentNow();
             doPostRequest(req, resp);
-            RetrievalMemoryProtection.checkCurrentNow();
         } catch (Exception failure) {
             respondToFailure(resp, failure);
         }

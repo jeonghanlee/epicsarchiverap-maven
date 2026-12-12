@@ -79,11 +79,15 @@ final class ServletTransportFixture {
         volatile boolean closed;
         boolean interruptOnWrite;
         boolean commitOnWrite;
+        /** Run once by the write that brings the body to actionAtBytes bytes. */
+        long actionAtBytes = -1;
+        Runnable action;
         final ServletOutputStream output = new ServletOutputStream() {
             @Override public boolean isReady() { return true; }
             @Override public void setWriteListener(WriteListener listener) { }
             @Override public void write(int value) {
                 bytes.write(value);
+                if (action != null && bytes.size() == actionAtBytes) action.run();
                 if (interruptOnWrite && bytes.size() >= 256) {
                     if (commitOnWrite) committed = true;
                     Thread.currentThread().interrupt();
