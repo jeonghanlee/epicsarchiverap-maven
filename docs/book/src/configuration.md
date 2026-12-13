@@ -129,6 +129,24 @@ stands for both when they are equal. Each key starts with
   `retrieval.memory.retainedPointBytes`: the bytes the declared size counts
   for a scalar bin, a vector bin, and a retained point. Not in the site
   file; unset `112`, `256`, and `176`.
+- `retrieval.memory.arrayFixedBytes`: the bytes a raw request for array PVs
+  declares once, in every format but `mat`
+  ([Retrieval](retrieval.md#how-the-memory-checks-decide)). Not in the site
+  file; unset `9000000`.
+- `retrieval.memory.arrayIntBytes`, `retrieval.memory.arrayShortBytes`,
+  `retrieval.memory.arrayDoubleBytes`: the bytes declared for each element
+  of the largest array PV of the request, by type; a decimal. Not in the
+  site file; unset `16.1`, `15.2`, and `31.3`.
+- `retrieval.memory.arrayOtherIntBytes`,
+  `retrieval.memory.arrayOtherShortBytes`,
+  `retrieval.memory.arrayOtherDoubleBytes`: the bytes declared for each
+  element of the other array PVs of the request, by type; a decimal. Not in
+  the site file; unset `8`, `4`, and `16`.
+- `retrieval.memory.matFixedBytes`, `retrieval.memory.matIntBytes`,
+  `retrieval.memory.matShortBytes`, `retrieval.memory.matDoubleBytes`: the
+  bytes a raw `mat` request for an array PV declares once and for each
+  element, by type. Not in the site file; unset `11750000`, `18`, `16`, and
+  `31`.
 - `engine.epics.JCAConfigGen.useCAJ`: use the pure Java CA client, the
   only one the engine supports. Site file `true`; unset, the startup
   fails.
@@ -294,6 +312,10 @@ pressure fraction, which must be below 1. The floor must be at least 0 and
 below 1. The number of events between two checks must be at least 1, the
 collection interval above 0, the scalar bin bytes and the retained point
 bytes at least 1, and the vector bin bytes at least the scalar bin bytes.
+The fixed bytes of arrays and of `mat` must be at least 0, the bytes of each
+element above 0, and the bytes of an element of the other array PVs at least 0
+and at most the bytes of the same type for the largest PV; an invalid array
+value names `Invalid retrieval array sizes` in the log.
 
 ## Policies
 

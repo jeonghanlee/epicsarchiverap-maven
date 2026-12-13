@@ -1130,7 +1130,9 @@ public class PvaGetPVData implements PvaAction {
 			LinkedList<TimeSpan> requestTimes, PostProcessor postProcessor) {
 		// TODO null is used in place of req however it seems to not be used anywhere
         RetrievalMemoryProtection.admitCurrent(postProcessor,
-                requestTimes.getFirst().getStartTime(), requestTimes.getLast().getEndTime());
+                requestTimes.getFirst().getStartTime(), requestTimes.getLast().getEndTime(),
+                typeInfo == null ? null : typeInfo.getDBRType(),
+                typeInfo == null ? 0 : typeInfo.getElementCount(), null);
 		long memoryConsumption = postProcessor.estimateMemoryConsumption(pvName, typeInfo,
 				requestTimes.getFirst().getStartTime(), requestTimes.getLast().getEndTime(), null);
         RetrievalMemoryProtection.estimateCurrent(memoryConsumption);

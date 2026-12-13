@@ -169,8 +169,13 @@ public class DataRetrievalServlet extends HttpServlet {
             LinkedList<TimeSpan> requestTimes,
             HttpServletRequest req,
             PostProcessor postProcessor) {
+        String pathInfo = req == null ? null : req.getPathInfo();
+        String format = pathInfo == null || pathInfo.lastIndexOf('.') < 0 ? null
+                : pathInfo.substring(pathInfo.lastIndexOf('.') + 1);
         RetrievalMemoryProtection.admitCurrent(postProcessor,
-                requestTimes.getFirst().getStartTime(), requestTimes.getLast().getEndTime());
+                requestTimes.getFirst().getStartTime(), requestTimes.getLast().getEndTime(),
+                typeInfo == null ? null : typeInfo.getDBRType(),
+                typeInfo == null ? 0 : typeInfo.getElementCount(), format);
         long memoryConsumption = postProcessor.estimateMemoryConsumption(
                 pvName,
                 typeInfo,

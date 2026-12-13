@@ -250,7 +250,7 @@ PVAccess retrieval.
 
 | Check | When it runs | Condition | Answer |
 | --- | --- | --- | --- |
-| Declared size | Before the request reads data | The size the operator declares exceeds 20 percent of the maximum heap | HTTP 400 |
+| Declared size | Before the request reads data | The size the operator, or a raw request for array PVs, declares exceeds 20 percent of the maximum heap | HTTP 400 |
 | Admission | Before the request reads data | The memory after collection exceeds 50 percent of the maximum heap | HTTP 503 |
 | Pressure | While the request runs, every 1024 events | The memory after collection exceeds 60 percent of the maximum heap, and the request has allocated more than 1 percent of it | HTTP 503 |
 
@@ -262,13 +262,43 @@ An operator declares a size when it keeps data for each bin or point:
 `lastSample`, and the statistics operators `mean`, `median`, `min`, `max`,
 `count`, `std`, `variance`, `popvariance`, `rms`, `jitter`, `kurtosis`,
 `skewness`, `stats`, `errorbar`, `linear`, and `loess`. The declared size is
-the number of bins or points times a byte count for each. A raw read streams
-its data and declares nothing, so it completes while there is no memory
-pressure, even when it is longer than the heap.
+the number of bins or points times a byte count for each. A raw read of
+scalar PVs streams its data and declares nothing, so it completes while there
+is no memory pressure, even when it is longer than the heap.
 
-A raw request declares no size and the pressure check runs once every 1024
-events, so a raw request of a few events that are arrays of millions of
-elements passes the three checks and can exhaust the heap.
+A raw request for array PVs declares the size of one event, taken from the
+element count of the type information of each PV, because one event of
+millions of elements can exhaust the heap before the pressure check runs:
+
+- In every format but `mat`, the request declares 9,000,000 bytes once, the
+  element count of its largest array PV times 16.1 bytes for INT, 15.2 for
+  SHORT and 31.3 for DOUBLE, and the element count of each other array PV of
+  the request times 8, 4 and 16 bytes.
+- A `mat` request declares 11,750,000 bytes plus the element count times 18
+  bytes for INT, 16 for SHORT and 31 for DOUBLE.
+- The other array types (FLOAT, BYTE, STRING, ENUM and the generic bytes of
+  PVAccess) take the values of DOUBLE.
+
+With the default budget of 20 percent of the maximum heap, one frame of
+5,529,600 elements is admitted from these retrieval heaps:
+
+| Format | INT | SHORT | DOUBLE |
+| --- | --- | --- | --- |
+| every format but `mat`, and PVAccess | 468 MB | 444 MB | 869 MB |
+| `mat` | 531 MB | 478 MB | 874 MB |
+
+The values were measured in a JVM that ran the retrieval alone. Inside Tomcat
+the retrieval answered one frame of 5,529,600 INT elements from 448 MB and ran
+out of memory at 440 MB, so between 448 and 467 MB it refuses such a frame that
+it could answer.
+
+The declared size counts one event. The memory of a `mat` answer grows with
+its number of events, because the file is written at the end, so a `mat`
+request of several large events can still exhaust the heap; read such a range
+in another format, or one event at a time. The size also does not bound a PV
+whose stored events hold more elements than its type information states. The keys
+of [archappl.properties](configuration.md#archapplproperties) whose names
+begin with `retrieval.memory.array` or `retrieval.memory.mat` set the values.
 
 The operators `firstSample`, `deadBand`, `flyers`, and `ignoreflyers` declare
 no size either. While they build the result they keep the events they select in
@@ -363,12 +393,13 @@ reason, leaving no result of an earlier input on the page.
 | **Image** | For one array PV with a typed or PV-given width and height (never the length of the array): one frame as a heatmap with a colour bar and iso-lines at 10, 50 and 90 percent, a region chosen with the mouse or typed in stored pixel indices, the total, mean, minimum, peak, centroid and Gaussian size of the region or of the whole frame, the **X** and **Y** projections on the pixel axes of the picture, a background level or the mean of a second region subtracted, the **Difference** from a reference frame, the values over at most 100 frames of the range with **Cancel**, and **Flip X** and **Flip Y**. One frame is read at a time, and a frame of more than 5,529,600 elements is refused before any request. |
 
 The Image tab is not complete for arrays of millions of elements. The page
-reads a frame of up to 5,529,600 elements, but the appliance does not yet
-bound the memory that such arrays need. The engine ran out of memory while
-it archived them with a heap of 256 MB and archived them with 512 MB, and a
-raw retrieval of one such frame ran out of memory with a retrieval heap of
-384 MB and was answered with 512 MB. These values are observations, not
-limits. Set the heaps of the engine and of the retrieval in the variable
+reads a frame of up to 5,529,600 elements. The retrieval refuses a raw
+request for such a frame with HTTP 400 below the heaps of the table in
+[How the memory checks decide](#how-the-memory-checks-decide), 468 MB for a
+frame of INT elements, instead of running out of memory. The engine does not
+yet bound the memory that such arrays need: it ran out of memory while it
+archived them with a heap of 256 MB and archived them with 512 MB. These
+engine values are observations, not limits. Set the heaps of the engine and of the retrieval in the variable
 that carries `-Xmx` for each instance: `JAVA_OPTS`
 ([installation page](installing.md#environment)), or `CATALINA_OPTS` in an
 installation from the bundle ([step 13](install-bundle.md#steps)), where a

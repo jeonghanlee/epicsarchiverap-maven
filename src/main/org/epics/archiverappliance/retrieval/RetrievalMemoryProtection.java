@@ -7,6 +7,8 @@ import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.Event;
 import org.epics.archiverappliance.EventStream;
 import org.epics.archiverappliance.EventStreamDesc;
+import org.epics.archiverappliance.config.ArchDBRTypes;
+import org.epics.archiverappliance.retrieval.postprocessors.DefaultRawPostProcessor;
 import org.epics.archiverappliance.retrieval.postprocessors.Optimized;
 import org.epics.archiverappliance.retrieval.postprocessors.CAPlotBinning;
 import org.epics.archiverappliance.retrieval.postprocessors.OptimizedWithLastSample;
@@ -43,6 +45,9 @@ public final class RetrievalMemoryProtection {
     private static final String PROPERTY_PREFIX = "org.epics.archiverappliance.retrieval.memory.";
     private static final int DEFAULT_STUCK_SECONDS = 600;
     private static final int DEFAULT_INTERRUPT_SECONDS = 900;
+    /** Fixed from the heaps at which raw requests for array PVs ran out of memory or were answered. */
+    private static final ArraySizes DEFAULT_ARRAY_SIZES = new ArraySizes(
+            9_000_000, 16.1, 15.2, 31.3, 8, 4, 16, 11_750_000, 18, 16, 31);
     private static final Settings DEFAULT_SETTINGS = new Settings(
             .20, .50, .60, .01, 1024, Duration.ofMillis(100), 112, 256, 176);
 
@@ -58,7 +63,52 @@ public final class RetrievalMemoryProtection {
                 Duration.ofMillis(integer(properties, "collectionIntervalMillis", defaults.collectionInterval().toMillis())),
                 integer(properties, "scalarBinBytes", defaults.scalarBinBytes()),
                 integer(properties, "vectorBinBytes", defaults.vectorBinBytes()),
-                integer(properties, "retainedPointBytes", defaults.retainedPointBytes()));
+                integer(properties, "retainedPointBytes", defaults.retainedPointBytes()),
+                arraySizes(properties, defaults.arraySizes()));
+    }
+
+    private static ArraySizes arraySizes(Properties properties, ArraySizes defaults) {
+        return new ArraySizes(
+                integer(properties, "arrayFixedBytes", defaults.fixedBytes()),
+                decimal(properties, "arrayIntBytes", defaults.intBytes()),
+                decimal(properties, "arrayShortBytes", defaults.shortBytes()),
+                decimal(properties, "arrayDoubleBytes", defaults.doubleBytes()),
+                decimal(properties, "arrayOtherIntBytes", defaults.otherIntBytes()),
+                decimal(properties, "arrayOtherShortBytes", defaults.otherShortBytes()),
+                decimal(properties, "arrayOtherDoubleBytes", defaults.otherDoubleBytes()),
+                integer(properties, "matFixedBytes", defaults.matFixedBytes()),
+                decimal(properties, "matIntBytes", defaults.matIntBytes()),
+                decimal(properties, "matShortBytes", defaults.matShortBytes()),
+                decimal(properties, "matDoubleBytes", defaults.matDoubleBytes()));
+    }
+
+    /**
+     * Declared size of a raw request for array PVs. Outside mat, a request declares the fixed part once, the element
+     * count of its largest array PV times the bytes of its type, and the element count of each other array PV times
+     * the smaller other bytes of its type. A mat request declares the mat fixed part plus the element count times the
+     * mat bytes of its type. Array types other than int and short take the double values.
+     */
+    public record ArraySizes(long fixedBytes, double intBytes, double shortBytes, double doubleBytes,
+                             double otherIntBytes, double otherShortBytes, double otherDoubleBytes,
+                             long matFixedBytes, double matIntBytes, double matShortBytes, double matDoubleBytes) {
+        public ArraySizes {
+            if (fixedBytes < 0 || matFixedBytes < 0
+                    || !(intBytes > 0 && shortBytes > 0 && doubleBytes > 0)
+                    || !(otherIntBytes >= 0 && otherIntBytes <= intBytes)
+                    || !(otherShortBytes >= 0 && otherShortBytes <= shortBytes)
+                    || !(otherDoubleBytes >= 0 && otherDoubleBytes <= doubleBytes)
+                    || !(matIntBytes > 0 && matShortBytes > 0 && matDoubleBytes > 0)) {
+                throw new IllegalArgumentException("Invalid retrieval array sizes");
+            }
+        }
+
+        private double elementBytes(ArchDBRTypes type, boolean mat, boolean other) {
+            return switch (type) {
+                case DBR_WAVEFORM_INT -> mat ? matIntBytes : other ? otherIntBytes : intBytes;
+                case DBR_WAVEFORM_SHORT -> mat ? matShortBytes : other ? otherShortBytes : shortBytes;
+                default -> mat ? matDoubleBytes : other ? otherDoubleBytes : doubleBytes;
+            };
+        }
     }
 
     private static double decimal(Properties properties, String name, double fallback) {
@@ -72,8 +122,18 @@ public final class RetrievalMemoryProtection {
     /** Validated limits shared by explicit measurements and deployment configuration. */
     public record Settings(double budgetFraction, double admissionFraction, double pressureFraction,
                            double allocationFloorFraction, int checkEveryEvents, Duration collectionInterval,
-                           long scalarBinBytes, long vectorBinBytes, long retainedPointBytes) {
+                           long scalarBinBytes, long vectorBinBytes, long retainedPointBytes,
+                           ArraySizes arraySizes) {
+        /** Limits with the measured array sizes. */
+        public Settings(double budgetFraction, double admissionFraction, double pressureFraction,
+                        double allocationFloorFraction, int checkEveryEvents, Duration collectionInterval,
+                        long scalarBinBytes, long vectorBinBytes, long retainedPointBytes) {
+            this(budgetFraction, admissionFraction, pressureFraction, allocationFloorFraction, checkEveryEvents,
+                    collectionInterval, scalarBinBytes, vectorBinBytes, retainedPointBytes, DEFAULT_ARRAY_SIZES);
+        }
+
         public Settings {
+            if (arraySizes == null) throw new IllegalArgumentException("Invalid retrieval memory protection settings");
             if (!(budgetFraction > 0 && budgetFraction < 1)
                     || !(admissionFraction > 0 && admissionFraction < pressureFraction && pressureFraction < 1)
                     || !(allocationFloorFraction >= 0 && allocationFloorFraction < 1)
@@ -276,8 +336,16 @@ public final class RetrievalMemoryProtection {
 
     /** Admission must precede estimates, which can initialize request-sized postprocessor state. */
     public static void admitCurrent(PostProcessor processor, Instant start, Instant end) {
+        admitCurrent(processor, start, end, null, 0, null);
+    }
+
+    /** Admission of one PV of the request, with the type, the element count and the format of the answer. */
+    public static void admitCurrent(PostProcessor processor, Instant start, Instant end, ArchDBRTypes type,
+                                    int elementCount, String format) {
         Request request = current.get();
-        if (request != null && request.admitted.add(processor)) request.admit(processor, start, end, 0);
+        if (request != null && request.admitted.add(processor)) {
+            request.admit(processor, start, end, 0, type, elementCount, format);
+        }
     }
 
     public static void estimateCurrent(long bytes) {
@@ -326,6 +394,10 @@ public final class RetrievalMemoryProtection {
         private final long allocationStart = allocatedBytes();
         private long estimate;
         private long declared;
+        private long matDeclared;
+        private long largestArray = -1;
+        private long largestArrayOther;
+        private long otherArrays;
         private int events;
         private RuntimeException failure;
         private final Set<PostProcessor> admitted = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -340,6 +412,11 @@ public final class RetrievalMemoryProtection {
         }
 
         public void admit(PostProcessor processor, Instant start, Instant end, long memoryEstimate) {
+            admit(processor, start, end, memoryEstimate, null, 0, null);
+        }
+
+        public void admit(PostProcessor processor, Instant start, Instant end, long memoryEstimate,
+                          ArchDBRTypes type, int elementCount, String format) {
             requireOwner();
             estimate = saturatingAdd(estimate, Math.max(0, memoryEstimate));
             long bytes = 0;
@@ -362,9 +439,40 @@ public final class RetrievalMemoryProtection {
                                 ? settings.scalarBinBytes() : settings.vectorBinBytes());
             }
             declared = saturatingAdd(declared, bytes);
-            if (declared > budget) {
-                reject(400, "Retrieval declared size " + declared + " exceeds request budget " + budget, 0);
+            if (processor instanceof DefaultRawPostProcessor && type != null && type.isWaveForm() && elementCount > 0) {
+                declareArray(type, elementCount, "mat".equals(format));
             }
+            long total = saturatingAdd(declared, arrayDeclared());
+            if (total > budget) {
+                reject(400, "Retrieval declared size " + total + " exceeds request budget " + budget, 0);
+            }
+        }
+
+        private void declareArray(ArchDBRTypes type, int elementCount, boolean mat) {
+            ArraySizes sizes = settings.arraySizes();
+            if (mat) {
+                long bytes = bytesOf(elementCount, sizes.elementBytes(type, true, false));
+                matDeclared = saturatingAdd(matDeclared, saturatingAdd(sizes.matFixedBytes(), bytes));
+                return;
+            }
+            long whole = bytesOf(elementCount, sizes.elementBytes(type, false, false));
+            long other = bytesOf(elementCount, sizes.elementBytes(type, false, true));
+            otherArrays = saturatingAdd(otherArrays, other);
+            if (whole > largestArray) {
+                largestArray = whole;
+                largestArrayOther = other;
+            }
+        }
+
+        /** The fixed part once, the largest array PV whole, the other array PVs at their smaller bytes. */
+        private long arrayDeclared() {
+            long arrays = 0;
+            if (largestArray >= 0) {
+                ArraySizes sizes = settings.arraySizes();
+                arrays = saturatingAdd(sizes.fixedBytes(),
+                        saturatingAdd(largestArray, Math.max(0, otherArrays - largestArrayOther)));
+            }
+            return saturatingAdd(arrays, matDeclared);
         }
 
         public void event() {
@@ -407,6 +515,11 @@ public final class RetrievalMemoryProtection {
             requireOwner();
             current.remove();
         }
+    }
+
+    private static long bytesOf(int elementCount, double elementBytes) {
+        double bytes = Math.ceil(elementCount * elementBytes);
+        return bytes >= Long.MAX_VALUE ? Long.MAX_VALUE : (long) bytes;
     }
 
     private static long saturatingAdd(long a, long b) { return a > Long.MAX_VALUE - b ? Long.MAX_VALUE : a + b; }
