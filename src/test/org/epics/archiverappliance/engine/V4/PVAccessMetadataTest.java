@@ -38,6 +38,7 @@ import java.nio.file.Path;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -395,6 +396,19 @@ class PVAccessMetadataTest {
         scanWriter.addChannel(scan);
         scan.start();
         await(() -> scan.getLastArchivedValue() != null);
+        awaitScanMonitor();
+    }
+
+    /**
+     * The channel holds the value of its initial read before its monitor exists, and the server of this test copies the
+     * value for a new monitor before it registers the monitor: a value published in between never reaches the channel.
+     * So wait for the monitors of both PVs, that of the PV of the test and that of the scan channel.
+     */
+    private void awaitScanMonitor() throws Exception {
+        var subscriptions = ServerPV.class.getDeclaredField("subscriptions");
+        subscriptions.setAccessible(true);
+        var monitors = (Collection<?>) subscriptions.get(serverPV);
+        await(() -> monitors.size() == 2);
     }
 
     private void publishScanSample(Instant timestamp) throws Exception {
