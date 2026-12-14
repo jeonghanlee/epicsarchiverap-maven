@@ -168,6 +168,8 @@ operators have no `Sample` variant. Of `optimized` and `optimLastSample`
 only `optimized` has one, `optimizedSample`; `optimLastSampleSample` is
 accepted and fills the empty bins like `optimLastSample`.
 
+When the range starts at a time without a sample, the value of the PV at the start of the range is the last sample before it, and the answer for raw data starts with that sample. The answer of an operator starts with it as a point of its own when the range starts where a partition of the store starts; that sample takes no part in the values of the bins of the range, so `mean_3600` answers its value and `count_3600` answers 1 for it. When the range starts inside a partition, an operator does not answer that sample: depending on the operator and its bin size, its answer has no point for it, or starts with a point that holds the last sample of the partition before. When a sample lies exactly at the start of the range, no sample before the range is answered.
+
 The event of a bin is stamped at the middle of the bin. When the request ends inside a bin that holds samples and the middle of that bin lies after the end, the event of that bin is stamped at the end of the request, so that the event stays inside the requested window and the newest samples are not left out. The bins after it keep their stamp and are not returned.
 
 In a request with several PVs, each PV takes the operator in its own name

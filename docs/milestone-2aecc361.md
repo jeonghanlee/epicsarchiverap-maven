@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. Next: M34 (issue #99), which records two reported defects of the retrieval of cached post-processor files, which the code at 8422e38c reads as reported, not yet confirmed by a run on this fork. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. Next: M34 (issue #99), which records two reported defects of the retrieval of cached post-processor files, both confirmed on this fork by a run on 2026-12-14; its plan (every operator computed from the raw files, no cached file read or written) was accepted on 2026-12-14 and is implemented and checked on this host (M34 / T1 to T6); the workflows of the pushed commit (M34 / T7) and the closure of issue #99 remain. M36 (issue #100) and M37 (issue #101) record two defects found on the way and are not started. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -30,7 +30,9 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Appliance defects | M33 | Keep an HTTP retrieval answer that is complete when a later check fails | Milestone | Complete | No |  | An HTTP retrieval whose answer the servlet has written completely ends normally even when the memory pressure is found after the last byte, and the memory pressure found while the answer is written, or a cancellation, still ends the request as failed; a test in the default suite drives the real `DataRetrievalServlet` and fails on the code before the change; the default suite passes; [detail](#m33---keep-an-http-retrieval-answer-that-is-complete-when-a-later-check-fails) |
 | Scripts and checks | M21 | Find the cause of the timeout of PVAccessMetadataTest | Milestone | Complete | No | | The cause of the timeout of the scan tests of `PVAccessMetadataTest`, which failed once on the JDK 21 job and once on the Debian 13 job, is named from the test and its wait, and the test is changed so that it does not time out on a loaded host, or the failure is recorded as not reproduced with the runs that were made; [detail](#m21---find-the-cause-of-the-timeout-of-pvaccessmetadatatest) |
 | Appliance defects | M6 | Refuse a raw retrieval of large arrays before it exhausts the retrieval heap | Milestone | Complete | No | M21, M32, M33 | A raw request for an array PV whose declared size of one event exceeds the request budget, a request of one frame included, is refused with its reason before an event is read (HTTP 400 from `getData` in every format and from `getDataForPVs`, the same reason from the pvAccess action), and the retrieval keeps answering other requests; with the shipped settings the requests that ran out of memory in the measurement of 2026-12-11 are refused and those that were answered are answered, and inside Tomcat the frame of 5,529,600 INT elements is refused at a retrieval heap of 440 MB and no request that passes admission runs out of memory at 480 MB; a test in the default suite drives the real servlet and the real pvAccess action under limits that the declared size exceeds and fails on the code before the change; the default suite passes; [detail](#m6---refuse-a-raw-retrieval-of-large-arrays-before-it-exhausts-the-retrieval-heap) |
-| Appliance defects | M34 | Read cached post-processor files without losing data | Milestone | Not started | Yes |  | A retrieval with an operator over a PV whose store keeps cached post-processor files answers the data of every partition of its range, cached or not, and a consolidated operator over cached partitions no longer answers an empty data array; the two defects reported on 2026-12-13 are first confirmed or rejected on this fork; [detail](#m34---read-cached-post-processor-files-without-losing-data) |
+| Appliance defects | M34 | Read cached post-processor files without losing data | Milestone | In progress | No |  | A retrieval with an operator answers the same data whether or not the store holds cached post-processor files: every operator is computed from the raw files, and the ETL writes no cached file; the two defects reported on 2026-12-13, confirmed on this fork on 2026-12-14, are fixed; [detail](#m34---read-cached-post-processor-files-without-losing-data) |
+| Appliance defects | M36 | Answer a value that is not a number as valid JSON | Milestone | Not started | Yes |  | `getData.json` answers a sample whose value is NaN or infinite as text that a JSON parser accepts, for raw data and for an operator, and the bundled viewer shows a PV that holds such a sample; [detail](#m36---answer-a-value-that-is-not-a-number-as-valid-json) |
+| Appliance defects | M37 | Answer the last sample before a range that starts inside a partition | Milestone | Not started | Yes |  | An operator over a range that starts inside a partition at a time without a sample answers the last sample before the range as its first point, as it does for a range that starts where a partition starts; [detail](#m37---answer-the-last-sample-before-a-range-that-starts-inside-a-partition) |
 | Verification | M7 | Verify the handling of several aliases of one record in storage, management and retrieval | Milestone | Not started | Yes |  | A table, measured on a local appliance and a soft IOC whose record has two aliases, states what the appliance does on each path of archiving, retrieval, management and restart for the real name and for each alias, with every difference from the expected behavior classified as a defect, a documentation gap or intended behavior; [detail](#m7---verify-the-handling-of-several-aliases-of-one-record-in-storage-management-and-retrieval) |
 | Scripts and checks | M8 | Verify the proxy to an external Archiver Appliance | Milestone | Not started | Yes |  | An integration test on two appliances registers the second as an external `ARCHAPPL_PBRAW` server of the first and observes, through the first, the data, the name match and the value at a time of a PV archived only on the second; [detail](#m8---verify-the-proxy-to-an-external-archiver-appliance) |
 | Scripts and checks | M9 | Mail delivery for the alert checks | Milestone | Not started | Yes |  | emailHandler.py's mail delivery is available to the on-demand alert checks of M37 (previous document, commit bfb0dc71) with a defined configuration, timeout and failure contract and is verified against a real SMTP endpoint; [detail](#m9---mail-delivery-for-the-alert-checks) |
@@ -1171,53 +1173,114 @@ Last Compared: 2026-12-14 05:05 UTC; `gh api repos/jeonghanlee/epicsarchiverap-m
 Origin: 2aecc361 / M34
 Identity History: none
 GitHub Issue: #99 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/99)
-Status: Not started
+Status: In progress
 
 ##### Summary
 
-On 2026-12-13 the session that keeps the environment repository (jeonghanlee/epicsarchiverap-env) reported two retrieval defects found in its test of cached post-processor files on the build of tag 2026-11 (commit 0f6d1cca); this row records the report, which this fork has not yet confirmed. A PV whose long-term store URL carries `&pp=<operator>` gets cached files beside its `.pb` files.
+On 2026-12-13 the session that keeps the environment repository (jeonghanlee/epicsarchiverap-env) reported two retrieval defects found in its test of cached post-processor files on the build of tag 2026-11 (commit 0f6d1cca); this row records the report, whose two defects a run on this fork confirmed on 2026-12-14 (T1). A PV whose long-term store URL carries `&pp=<operator>` gets cached files beside its `.pb` files.
 
 1. A retrieval with a consolidated operator (mean, min, max, std, count, median, optimized) over cached partitions answers HTTP 200 with an empty data array and logs `Skipping event stream without a desc for pv ... and post processor ...`. The cause the report gives by reading the code: `PlainPBStoragePlugin.getDataForPV` leaves its wrap flag false when cached files exist, so `CallableEventStream` does not call `wrap()`, and `DataRetrievalServlet.consolidateEventStream` sends only the consolidated stream that `wrap()` builds.
 2. The choice between the cached file and the raw `.pb` is made once for each request. When one partition of the range has no cached file, its raw data is not read, and `firstSample`, `deadBand` and `ignoreflyers` lose that partition without an error (two partitions with one cached file moved away: `firstSample` from 2 to 1 sample, `deadBand` from 3,437 to 1,637).
 
-The report also notes that `lastSample`, `firstFill`, `lastFill`, `nth` and `ncount` return an empty stream from `wrap()`, so the ETL writes no cache for them and a `pp=` entry for them has no effect and no log line. Its evidence is a run of one PV with its cached files present, moved away and restored, over eleven operators, with a PV without cached files as the control; no changed build was run. Its scripts and evidence are in the environment repository under `work/pp-run/bugreport/` (not tracked). On 2026-12-13 the code of this fork at commit 8422e38c reads as the report says: `PlainPBStoragePlugin.getDataForPV` reads the cached files alone when it finds any (its comment assumes that every partition then has one) and then leaves `askingForProcessedDataButAbsentInCache` false, so `CallableEventStream` does not call `wrap()`; `DataRetrievalServlet.consolidateEventStream` sends, for an operator with a consolidated event stream, only the stream that `wrap()` builds. This code predates the fork. The third observation was not read. No run on this fork confirms either defect yet. That session waits for the decision on a fix before it measures `mean_3600` on the long-term store.
+The report also notes that `lastSample`, `firstFill`, `lastFill`, `nth` and `ncount` return an empty stream from `wrap()`, so the ETL writes no cache for them and a `pp=` entry for them has no effect and no log line. Its evidence is a run of one PV with its cached files present, moved away and restored, over eleven operators, with a PV without cached files as the control; no changed build was run. Its scripts and evidence are in the environment repository at commit b2cd698 under `tests/pp/proof/bugreport/`; the working tree of that repository no longer holds the folder. On 2026-12-13 the code of this fork at commit 8422e38c reads as the report says: `PlainPBStoragePlugin.getDataForPV` reads the cached files alone when it finds any (its comment assumes that every partition then has one) and then leaves `askingForProcessedDataButAbsentInCache` false, so `CallableEventStream` does not call `wrap()`; `DataRetrievalServlet.consolidateEventStream` sends, for an operator with a consolidated event stream, only the stream that `wrap()` builds. This code predates the fork. The third observation was not read. That session waited for the decision on a fix before it measured `mean_3600` on the long-term store; after the decision that no cached file is used it reported, on 2026-12-14, that it makes no measured run.
 
 ##### Scope
 
 - Confirm or reject each reported defect on this fork with a run of the real retrieval over a store with cached files, then decide the change.
+- Every operator is computed from the raw files at retrieval. The ETL writes no cached file, and a file that an earlier build wrote is not read; it still leaves the store with its partition.
 
-Out of scope until the confirmation: any change of `PlainPBStoragePlugin`, of the ETL that writes the cached files or of the operators.
+Out of scope: the cause of `firstSample_3600` files older than their raw files; the bare `NaN` in the JSON answer of an operator, which is M36; and the heap that the ETL of commit 52bbaede needed for 29 `pp` entries, which the changed ETL no longer computes.
 
 ##### Completion Criteria
 
 - Each reported defect is confirmed or rejected on this fork by a run of the real retrieval, with its evidence recorded in this detail.
-- For each confirmed defect, the retrieval answers as the defect requires: a consolidated operator over cached partitions answers the cached data instead of an empty data array, and an operator over cached and uncached partitions answers the data of every partition; a test in the default suite fails on the code before the change.
+- For each confirmed defect, the retrieval answers as the defect requires: an operator answers, beside cached files of an earlier build and without them, the answer of the same samples in a store without `pp`; a test in the default suite fails on the code before the change.
+- The ETL writes no cached file and logs once for each store name and operator that the `pp` entry is not used; the documentation of `pp` says so.
 
 ##### Dependencies And Decisions
 
 - Decision Date: 2026-12-13. The owner directed that the report is recorded as a milestone row, not in the Backlog, and that its issue is filed as a bug.
+- Decision Date: 2026-12-14. The owner directed that this session works with the session of the environment repository. They agreed that this session runs the reproduction and makes any change of this fork, and that the other session supplies its setup and evidence and runs no parallel reproduction.
+- Decision Date: 2026-12-14. The owner decided, as the final design, that an operator with a consolidated event stream is computed from the raw files and its cached files are not used; the session of the environment repository withdrew its preference for a cached read per partition and asked that the ETL then stops writing those files or logs that they are ignored. Reasons: a cached bin of count, std or median cannot be combined like samples, `optimized` is defined by the range of the request, and no known store depends on these files. A cached read per partition, if a user later needs it, is a new row.
+- Decision Date: 2026-12-14. After the first run of the checks the owner directed that the limits of the test contract are removed (the reading of the cached files, the last event before the range, `ignoreflyers`, a compressed store, the other operators, a waveform and the retrieval over PVAccess) and that the work goes on with the revised contract; the services of the host may be restarted for it, which the in-process call of `PvaGetPVData` makes unnecessary.
+- Decision Date: 2026-12-14. The revised checks showed two differences on the changed code that the design cannot remove: `deadBand` keeps the last value it wrote across partitions, so a partition computed from the raw file after one read from a cached file answers other samples than the control (same count, other times), and `firstSample_3600` over PVAccess loses the last sample before a range that starts at a partition read from a cached file (2 events against 3). The owner decided that no cached file is read or written for any operator: every operator is computed from the raw files, and a `pp` entry only logs its warning. This replaces the decision of the same day that kept the cached read for the operators without a consolidated event stream.
+- Decision Date: 2026-12-14. The owner decided the rule for the sample before a range that starts without a sample: the answer of an operator starts with that sample as a point of its own, which takes no part in the values of the bins of the range; with a sample exactly at the start, no sample before the range is answered. The rule is what the operators did before this work, read from `SummaryStatsPostProcessor` and `FirstSamplePP`; it was not stated in the book. The operators follow it only for a range that starts where a partition starts; a range that starts inside a partition is M37, and the book states both.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-14
+Implementation Authorization: 2026-12-14
 Superseded Plan Artifacts: none
 
 1. Reproduce each reported defect on this fork with the real retrieval over a store with cached files, and record the result. Closed by T1.
-2. Plan the change for the confirmed defects with the owner.
+2. `PlainPBStoragePlugin.getDataForPV`: for every operator list the raw files and wrap them; no cached file is looked up. `DataRetrievalServlet` and `PvaGetPVData` both read through this method. Closed by T2, T3 and T4.
+3. `PlainPBStoragePlugin.runPostProcessors`: write no file and log one warning for each store name and operator in the lifetime of the process, which names the store and the operator; a warning for each PV or each ETL run would fill the log. `postProcessorPathsOf` is not changed: it still lists the file of every `pp` operator, so a file that an earlier build wrote leaves the store with its partition. `PlainPBPostProcessorCleanupTest` takes its cached files from the test data of T3 instead of the ETL. The private code that wrote the cached files is removed, and `ETLPostProcessorTest`, which asserted the cached read, is removed. Closed by T3, T4 and T5.
+4. The two `policies.py` (default and tests) no longer add `&pp=firstSample&pp=firstSample_3600` to the long-term store of the `Default` policy; a PV archived before keeps its stored URL and logs the warning. Closed by T5.
+5. The description of `pp` in the Javadoc of `PlainPBStoragePlugin` and in the book states that the entry is not used, and the book states the rule for the sample before the range. T5 closes the build and the links; the text is closed by the second-person review of the change before its commit.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
 | T1 | Integration | the retrieval of one PV with cached files over eleven operators, with the cached files present and with one moved away, and a PV without cached files as the control | JDK 21, Linux | Each reported defect is confirmed or rejected with its evidence |
+| T2 | Integration, code before the change | `RetrievalCachedPostProcessorTest` as written for T3, run on the code before the change of items 2 and 3 | JDK 21, Linux | The answer checks of the operators with a consolidated event stream fail on an empty answer in every state, because the ETL of that code writes their files; the listings of the files and the ETL check fail on those files; the checks on the control PV pass |
+| T3 | Integration | `RetrievalCachedPostProcessorTest` in the default suite: the shipped `ETLJob` writes the store and the real `DataRetrievalServlet` answers, with only the HTTP transport substituted; contract below | JDK 21, Linux | Every check passes |
+| T4 | Mutation | scratch copies of the changed tree, one for each row of the table below, run through T3 | JDK 21, Linux | Each copy fails the assertions that its row names, for the reason the row names |
+| T5 | Suite | `./mvnw -B -ntp verify`, and the build of the book with its link check | JDK 21, Linux | No failure |
+| T6 | Integration, network | `unshare -rn bash scripts/release-verification/run-integration.sh` with `RetrievalOperatorRequestTest`, `DataRetrievalServletTest`, `PvaGetPVDataTest` and `PvaOperatorMemoryNetworkTest`: the WARs of the changed code in a Tomcat, with HTTP and PVAccess over the loopback of a private network namespace | JDK 21, Linux, Tomcat 9.0.124, EPICS base 7.0.10 with pvxs 1.5.3 | No failure |
+| T7 | System | the workflows of the pushed commit | GitHub Actions | Every job succeeds |
+
+Test contract of T3, in its third form of 2026-12-14. Each state is one test method with its own stores in a temporary folder, so no check reads the state of another.
+
+- Data: 1 Hz samples over the first three hourly partitions of the year 2011, a fixed year so that the files of an earlier build keep matching the range. The value is the second in the year, except for one sample in the middle of each hour that is 1,000,000 higher (a flyer) and a stretch of 201 samples around the boundary of the second and third hour that keeps one value. The sample at the first second of the second hour is left out, so that R3 starts without a sample. The control PV holds the same samples in a store without `pp`. A second PV and its control hold a waveform of four elements with the same times.
+- Operators: retrieval is asked for one user argument for each entry of the operator registry (29), among them `firstSample_3600`, `deadBand`, `flyers_3600_3`, `ignoreflyers_3600_3`, the six 3600 s statistics, `mean_900` and `optimized_100`. The test fails when the registry does not know one of its arguments. The store of the scalar PV carries a `pp` entry for the twelve operators that have files of commit 52bbaede: with an entry for all 29 the ETL of that commit exhausted a heap of 2 GB, so T2 could not run with more. A probe on that code with one entry at a time and a heap of 512 MiB (`work/tmp/m34/mut/T2/probe-summary.txt`, not tracked) ended on the heap for `optimLastSample_100` alone and passed for the 16 other entries; that operator is defined by the range of a request, and the ETL gave it none. The changed ETL computes no operator, so the path is gone.
+- States of the store, each confirmed by a listing of its files, collected with the other checks: S1, as the ETL of the changed code leaves it, the raw files alone; S2, every file that the ETL of commit 52bbaede wrote for twelve of the operators present beside the raw files (30 files; that ETL wrote no file of the six 3600 s statistics for the last partition of its run); S3, the same with the files of the second hour left out. S1 and S2 are run for a store in a folder and for a store with `compress=ZIP_PER_PV`; the waveform PV runs S1 and S2 with `firstSample_3600` and `mean_3600`.
+- Ranges: R1, the first two hours from the start of the first partition; R2, from the middle of the second hour to the end of the third; R3, the second and third hour from the start of the second partition.
+- Answer checks: in each state and range the data of the answer equals that of the control PV as a whole (time, value, severity, status), over `getData.json` of the real `DataRetrievalServlet` and over the real `PvaGetPVData` action called in process; only the HTTP transport and the PVAccess transport are substituted. S1 covers every operator; S2 and S3 the twelve that have files.
+- Expected values that do not come from the product, on the control PV: for R1 the first hour answers `count_3600` 3600, `min_3600` 0, `max_3600` 1001800 and `mean_3600` (6478200 + 1000000) / 3600 within 1e-6; `count_3600` answers 3600 and 3599 for the two hours of R1; `firstSample_3600` answers over HTTP the values 0 and 3601 for R1 and 1005400 and 7100 for R2, and no other; `flyers_3600_3` answers for R1 the two samples in the middle of the hours and no other.
+- The rule for the sample before the range, decided on 2026-12-14 and written into the book, checked here for a range that starts where a partition starts (R3): when the range starts without a sample, the answer of an operator starts with the last sample before the range as a point of its own, which takes no part in the values of the bins of the range. For R3 the control answers `mean_3600` 3599 and the means of the two hours, `count_3600` 1, 3599 and 3600, `min_3600` 3599, 3601 and 7100, `max_3600` 3599 and the two flyers, `firstSample_3600` 3599, 3601 and 7100, and `deadBand` and `ignoreflyers_3600_3` 3599 first. The expected values are computed in the test from the rule of the data, not read from an answer.
+- The ETL check: its store has a name that no other test of the suite uses, because the warning is logged once for a store name in the JVM that the tests share. After the ETL run the store holds the raw files alone, and the log holds one warning for each of the twelve `pp` entries that names the store and the operator; a second ETL run of the same store adds no warning.
+- The files of S2 and S3 are written by the ETL of commit 52bbaede over the same samples and kept as test data with their SHA-256 and the command that wrote them; the changed code writes no such file, and a file built by hand is not used.
+- The JSON answer of `kurtosis_3600` and `skewness_3600` over R3 holds a bare `NaN`, which a JSON parser refuses; the test quotes it before parsing. This is the answer of the code before the change too and is M36.
+- A retrieval through a Tomcat and a PVAccess server over the network is T6: four existing integration tests, which ask for raw data and for operators over stores without `pp`. A store with `pp` entries over the network is not run; T3 covers it at the two actions.
+
+Mutation table of T4. X0 is the changed tree with a comment added, which must pass.
+
+| ID | Change | Expected failing assertions |
+| --- | --- | --- |
+| X1 | an operator reads its cached files alone when the store holds any, as before the change | the answer checks of S2, S3, S2 zip and S2 waveform; S1, the expected values on the control PV and the ETL check pass |
+| X2 | the raw files are not wrapped | the expected values on the control PV, and the answer checks of the operators with a consolidated event stream on "the control answers no event" |
+| X3 | the last event of the partition before the range is read without the operator | the values of R3 on the control PV that the rule for the sample before the range gives |
+| X4 | the ETL writes a file for every `pp` entry | the listing of the files of every state and of the ETL check |
+| X5 | the warning is logged at every ETL run | the ETL check, on the warnings after the second run |
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | JDK 21, Linux | Pending | none |
+| T1 | 2026-12-14 17:20 UTC | OpenJDK 21.0.13.1, Linux, HEAD 52bbaede with one uncommitted test | Pass | both defects confirmed, see below |
+| T2 | 2026-12-14 19:50 UTC | OpenJDK 21.0.13.1, Linux, a copy of the tree with the change of `PlainPBStoragePlugin` taken back | Pass | 8 of the 10 test methods fail as expected, see below |
+| T3 | 2026-12-14 19:49 UTC | OpenJDK 21.0.13.1, Linux, HEAD 52bbaede with the uncommitted change | Pass | 10 test methods run, no failure, see below |
+| T4 | 2026-12-14 19:51 to 19:54 UTC | OpenJDK 21.0.13.1, Linux, one copy of the changed tree for each row | Pass | X0 passes and X1 to X5 each fail the assertions predicted, see below |
+| T5 | 2026-12-14 22:15 to 22:30 UTC | OpenJDK 21.0.13.1, Linux, HEAD 52bbaede with the uncommitted change | Pass | on the files as committed, after the last change of the code, the policies and the book: `./mvnw -B -ntp verify` 1439 tests, no failure, 1 skipped (the method that writes the test data), BUILD SUCCESS; `sh scripts/build-book.sh` 1365 links in 23 pages, 0 fail; the SHA-256 of the changed files was the same after the run as before it; logs `work/tmp/m34/t5-verify.log` and `t5-book.log` (not tracked) |
+| T6 | 2026-12-14 20:14 to 20:35 UTC | OpenJDK 21.0.13.1, Linux, Tomcat 9.0.124, EPICS base 7.0.10 with pvxs 1.5.3, the WARs built at 20:14 UTC from HEAD 52bbaede with the uncommitted change | Pass | 14 tests, no failure: `DataRetrievalServletTest` 2, `PvaGetPVDataTest` 4, `PvaOperatorMemoryNetworkTest` 2, `RetrievalOperatorRequestTest` 6; log `work/tmp/m34/it-run.log` (not tracked) |
+| T7 | Not run | GitHub Actions | Pending | none |
+
+T1 ran as `RetrievalCachedPostProcessorTest` (not committed; SHA-256 d15587ad312a7404e54b45770098ad667b71f182fa30e50c368fa247b7318da4): the shipped `ETLJob` wrote the cached files of the eleven operators from three hourly partitions of 1 Hz samples, and the real `DataRetrievalServlet` answered a range of the first two, with only the HTTP transport substituted. The control PV held the same samples without cached files and answered events of both hours for every operator. The test fails on this code. Its log is `work/tmp/m34/t1-final.log` (not tracked; SHA-256 065164489275348a4f1591c2e907c8b8f68fa8c3c6033a6fc1369bbe32496556).
+
+- Defect 1 confirmed: mean, min, max, std, count and median over 3600 s, `mean_900` and `optimized_100` answered no event with both cached files present.
+- Defect 2 confirmed: with the cached file of the second hour moved away, `firstSample_3600` answered 1 and 0 events for the two hours, `deadBand` 1800 and 0, and `ignoreflyers_3600_3` 3600 and 0; with both cached files each answered both hours.
+
+T2 to T5 were run again after each change of the test; the results recorded are those of the last run, on `RetrievalCachedPostProcessorTest` with SHA-256 359c0ad0c4909924a24f1a0853438813d885663a941c446660bc5232643efe26 and the changed `PlainPBStoragePlugin.java` with SHA-256 9b53e133c3712fd018a5b524170621eac1580dc5417ad1d5e73857e3eb3b705e, or its form at 52bbaede for T2. After these runs the Javadoc of that file and the message of the exception that refuses `pp` with `reducedata` lost the clause on the reason, which no longer holds; no other line changed, `PlainPBStoreUrlTest`, which reads that message, passed again, and the file then has SHA-256 7f9cad4432f57904e0ea3258d67d32e297060028d747ea2b3ba8fe718dadc56c. The logs are under `work/tmp/m34/` (not tracked): `mut/T2/run.log`, `t3.log`, and `mut/<ID>/run.log` with the prediction written before the run in `mut/<ID>/prediction.txt` and the hashes of the file before and after the change in `mut/<ID>/hashes.txt`. The test has 11 methods; the one that only writes the test data is skipped.
+
+- T2: 8 of the 10 methods fail: the listing of the files, the answer checks and the ETL check fail in every state, because that ETL writes the files and that retrieval reads them. The two methods of the expected values on the control PV pass.
+- T3: together with `PlainPBPostProcessorCleanupTest`, 14 tests run, no failure, 1 skipped.
+- T4: X0 passes. X1 fails 4 methods, those of S2, S3, S2 zip and S2 waveform, on the answers. X2 fails 9 methods: the expected values on the control PV, and the answer checks of the operators with a consolidated event stream on "the control answers no event". X3 fails 3 methods: for R3 the control answers 2 values where the rule gives 3 for `mean_3600`, `count_3600`, `min_3600` and `max_3600` (`count_3600` 3599 and 3600 without the 1 of the sample before the range), and the two waveform methods fail where the PVAccess action throws `UnsupportedOperationException`, as in the earlier series; the `firstSample_3600`, `deadBand` and `ignoreflyers_3600_3` checks of R3 pass under X3, because the sample before the range reaches the answer without the operator too. X4 fails the listing of the files in the 8 methods that list them. X5 fails only "warnings after a second ETL run".
+- In an earlier series, with a sample at every second, X3 failed only in the two waveform methods and was not proven; the owner then decided the rule for the sample before the range (Dependencies And Decisions), the data lost its sample at the start of the second hour, and X3 is now proven by the values of R3. The `UnsupportedOperationException` comes from the change X3 alone: for the waveform PV and `mean_3600` over R2 and R3, the raw waveform sample that X3 lets through sets the type of the PVAccess answer to a waveform, and the scalar means that follow cannot be written as one (`ScalarValue.getValues` from `PvaMimeResponse.consumeEvent`). The unchanged code sends no raw sample ahead of a summary, and the same requests pass in T3.
+- `ETLPostProcessorTest` asserted that retrieval reads a cached file (a pass-through operator had to answer fewer events than the raw data); in a run of the suite at 19:10 UTC it failed on the changed code with 432000 events against 432000, the one failure of 1439 tests, and was removed. Decision Date: 2026-12-14.
+
+Observed in the runs of T1 from file names and sizes only, content not read and cause not examined: the last partition that one `ETLJob` run moved got no cached file of the six 3600 s statistics, and its `mean` (`mean_900`) and `optimized_100` files were smaller than those of the earlier partitions (83 against 99 and 98 bytes, 183 against 232 and 231 bytes).
 
 ##### Closure Evidence
 
@@ -1232,6 +1295,140 @@ Observed State: OPEN (2026-12-13)
 Observed Labels: bug
 Observed Milestone: none
 Last Compared: 2026-12-13 07:46 UTC; `gh issue view 99` read #99 OPEN after its creation under Issue authority: title Cached post-processor files lose retrieval data, label bug, assignee jeonghanlee, milestone none; remote updatedAt 2026-12-13T07:46:03Z
+
+#### M36 - Answer a value that is not a number as valid JSON
+
+Origin: 2aecc361 / M36
+Identity History: none
+GitHub Issue: #100 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/100)
+Status: Not started
+
+##### Summary
+
+`getData.json` writes the value of a sample with the text of the number: `JSONResponse.consumeEvent` writes `evnt.getSampleValue().toJSONString()`, and `ScalarValue.toJSONString` returns `value.toString()` (`VectorValue.toJSONString` does the same for each element). A value that is not a number is therefore written as a bare `NaN`, which is not JSON. On 2026-12-14 the test of M34 received `"val": NaN` from the real servlet for `kurtosis_3600` and `skewness_3600` over a range (M34 / T3), and the parser of `json-simple` refused the answer; the test quotes the token before parsing. Read from the code and not run: a raw sample whose value is NaN is written the same way, an infinite value is written as `Infinity`, and the bundled viewer (`viewer.js`) reads `getData.json`, so `JSON.parse` of a browser fails for such a PV.
+
+The code predates the fork. The value has been written through `toJSONString` since commit 15e46159 of 2015-02-13; the oldest commit of this repository, a949151c of 2015-05-06, already holds it. The `qw` format was given `if(valJS.equals("NaN")) { valJS = "null"; }` by commit d4b783ad of 2017-02-25 ("Return NaN's as null"); the `json` format was not.
+
+##### Scope
+
+- Decide what `getData.json` writes for NaN and for an infinite value, for a scalar and for each element of a waveform, and write it.
+- Check the other formats that write a value as text into a structured answer (`qw`, `jplot`) for the same values.
+
+Out of scope: the binary formats.
+
+##### Completion Criteria
+
+- For a PV that holds a NaN sample and an infinite sample, scalar and waveform, the answer of `getData.json` for raw data and for an operator is accepted by a JSON parser and tells such a sample from a number; a test in the default suite fails on the code before the change.
+- The book states what a client receives for such a value.
+- The quoting of `NaN` in `RetrievalCachedPostProcessorTest` is removed.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-14. The owner directed that the finding is recorded as a milestone row and a bug.
+- Open decision for the plan: `null`, as the `qw` format writes, or a quoted `"NaN"`. A client whose parser accepts the bare token (the `json` module of Python does by default) receives NaN today and would receive `null`.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Reproduce with a stored NaN sample and an infinite sample through the real servlet, raw and with an operator. Closed by T1.
+2. Plan the change with the owner after the decision above.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Integration | `getData.json` of the real `DataRetrievalServlet`, with only the HTTP transport substituted, for a scalar PV and a waveform PV that hold a NaN sample and an infinite sample, raw and with `mean_3600`; the answer is given to a JSON parser | JDK 21, Linux | The defect is confirmed or rejected for each case with its evidence |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | JDK 21, Linux | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: JSON answer holds a bare NaN
+Labels: bug
+GitHub Milestone: none
+Observed State: OPEN (2026-12-14)
+Observed Labels: bug
+Observed Milestone: none
+Last Compared: 2026-12-14 20:39 UTC; `gh issue view 100` read #100 OPEN after its creation under Issue authority: title JSON answer holds a bare NaN, label bug, assignee jeonghanlee, milestone none; remote updatedAt 2026-12-14T20:39:29Z
+
+#### M37 - Answer the last sample before a range that starts inside a partition
+
+Origin: 2aecc361 / M37
+Identity History: none
+GitHub Issue: #101 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/101)
+Status: Not started
+
+##### Summary
+
+On 2026-12-14 the owner decided, in M34, the rule for a range that starts at a time without a sample: the answer of an operator starts with the last sample before the range as a point of its own, which takes no part in the values of the bins of the range. M34 / T3 checks it for a range that starts where a partition starts. The same day the session of the environment repository reported that on its appliance of tag 2026-11 (commit 0f6d1cca) `mean_3600` over a range from the middle of an hour answered two points and none held the sample before the range, while the raw request answered that sample first.
+
+A probe on the changed tree of M34 confirmed it with the real `DataRetrievalServlet`, only the HTTP transport substituted, on 1 Hz data in hourly partitions (the data of M34 / T3, the control PV, `to` at 02:59:59): from 01:30:00.500 `mean_3600`, `count_3600` and `firstSample_3600` answer 2 points and no point for the sample before the range, and `mean_900` answers a first point with the value 3599, the last sample of the partition before, not the sample at 01:30:00; from 01:00:00.500 and from 01:00:00.000 (the sample at 01:00:00 is left out) each answers the sample at 00:59:59 as its first point. The probe was a test method added to a scratch copy of the tree (`work/tmp/m34/mut/X0/probe-rule.log`, not tracked).
+
+Read from the code and not run: `PlainPBStoragePlugin.getDataForPV` reads the file of the partition in which the range starts from the start time on, so an operator never receives the samples of that partition before the start; the only sample before the range that it receives is the last event of the partition before. The parts named here predate the fork by the history of the repository (the handling of the sample before the start in `SummaryStatsPostProcessor` and `FirstSamplePP` since commit 573cbfe5 of 2014, changed by 88a3668b and 8c542625 of 2025; the last event of the partition before since a949151c of 2015); this fork changed the stamp of a bin in `SummaryStatsPostProcessor` with commit 60cdeeb6 of 2026-11-03, and no run on the code before that commit was made. The change of M34 does not touch these parts. With a store of one partition a year, the last sample of the partition before is a sample of the year before.
+
+##### Scope
+
+- Give an operator the last sample before the start of the range from the partition in which the range starts, and answer it as the rule says.
+
+Out of scope: the answer for raw data, which already starts with the last sample before the range.
+
+##### Completion Criteria
+
+- For a range that starts inside a partition at a time without a sample, each operator answers the last sample before the range as its first point, with the value and time of that sample, and the bins of the range are computed from the samples of the range alone; a test in the default suite fails on the code before the change.
+- For a range that starts at a sample, no sample before the range is answered.
+- The book states the rule without the exception for a range that starts inside a partition.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-14. The owner directed that the finding is recorded as a row with an issue of its own and that M34 keeps its scope.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Confirm by a run where the sample before the range is lost, for each operator of the registry and for a store of one partition a year, on the current code and on the code before commit 60cdeeb6, which tells whether the change of the bin stamp of this fork takes part. Closed by T1.
+2. Plan the change with the owner.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Integration | `getData.json` of the real `DataRetrievalServlet`, with only the HTTP transport substituted, for each operator of the registry over a range that starts inside a partition and over one that starts where a partition starts, without a sample at the start, against the values that the rule gives; run on the current code and on the parent of commit 60cdeeb6 | JDK 21, Linux | The defect is confirmed or rejected for each operator with its evidence, on each of the two codes |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | JDK 21, Linux | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: Operator answer lacks the sample before a range
+Labels: bug
+GitHub Milestone: none
+Observed State: OPEN (2026-12-14)
+Observed Labels: bug
+Observed Milestone: none
+Last Compared: 2026-12-14 21:02 UTC; `gh issue view 101` read #101 OPEN after its creation under Issue authority: title Operator answer lacks the sample before a range, label bug, assignee jeonghanlee, milestone none; remote updatedAt 2026-12-14T21:01:53Z
 
 #### M7 - Verify the handling of several aliases of one record in storage, management and retrieval
 

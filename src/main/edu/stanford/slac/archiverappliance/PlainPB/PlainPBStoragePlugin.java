@@ -51,7 +51,6 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.attribute.FileTime;
 import java.time.Instant;
 import java.time.Period;
 import java.util.ArrayList;
@@ -61,6 +60,7 @@ import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
@@ -107,13 +107,12 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
  * </dd>
  * <dt>pp</dt><dd>An optional parameter, this contains a list of
  * {@link org.epics.archiverappliance.retrieval.postprocessors.PostProcessor post processing operators}
- * that are computed and cached during ETL.
- * During retrieval, if an exact match is found, then the data from the cached copy is used (greatly improving
- * retrieval performance).
- * Otherwise, the post processor is applied and the data is computed at runtime.
- * To specify multiple post processors, use standard URL syntax like so <code>pp=rms&amp;pp=mean_3600</code>
- * The cached files of a partition are deleted with its <code>.pb</code> file when ETL moves the partition on
- * or the PV is deleted. Not combined with <code>reducedata</code> on one store (see below).
+ * that ETL once computed and cached. The entry is not used: retrieval computes every operator from the raw data at
+ * each request, ETL writes no file for it and logs one warning for the store and the operator. A cached file gave
+ * another answer than the raw data for an operator that answers one consolidated stream of bins or that keeps
+ * state across partitions.
+ * The cached files that an earlier version wrote are deleted with the <code>.pb</code> file of their partition
+ * when ETL moves the partition on or the PV is deleted. Not combined with <code>reducedata</code> on one store (see below).
  * </dd>
  * <dt>consolidateOnShutdown</dt><dd>This lets you control if ETL should push data to the subsequent store on
  * appserver shutdown. This is useful if you are using a RAMDisk for the short term store.</dd>
@@ -127,8 +126,7 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
  * operator on the raw data to reduce the data and store only the reduced data.
  * The difference between this parameter and the <code>pp</code> parameter is that in the
  * <code>reducedata</code> case, only the reduced data is stored. The raw data is thrown away.
- * A store carries either <code>pp</code> or <code>reducedata</code>; initialization refuses both on one store,
- * because the raw data is necessary to precompute the caches.
+ * A store carries either <code>pp</code> or <code>reducedata</code>; initialization refuses both on one store.
  * </dd>
  * <dt>etlIntoStoreIf</dt><dd>An optional parameter; use this parameter to control if ETL should move data into
  * this store.
@@ -160,6 +158,8 @@ public class PlainPBStoragePlugin implements StoragePlugin, ETLSource, ETLDest, 
     public static final String pbFileSuffix = "pb";
 
     private final ConcurrentHashMap<String, AppendDataStateData> appendDataStates = new ConcurrentHashMap<>();
+    // The store name and pp operator pairs for which the warning of an unused pp entry was logged in this JVM.
+    private static final Set<String> warnedUnusedPostProcessors = ConcurrentHashMap.newKeySet();
     // By default, we partition based on a year's boundary.
     PartitionGranularity partitionGranularity = PartitionGranularity.PARTITION_YEAR;
     private String rootFolder = "/tmp";
@@ -175,7 +175,7 @@ public class PlainPBStoragePlugin implements StoragePlugin, ETLSource, ETLDest, 
             Instant endTime,
             PostProcessor postProcessor,
             Path[] paths,
-            boolean askingForProcessedDataButAbsentInCache,
+            boolean wrapWithPostProcessor,
             boolean doNotuseSearchForPositions,
             ArrayList<Callable<EventStream>> ret,
             int pathsCount,
@@ -187,18 +187,18 @@ public class PlainPBStoragePlugin implements StoragePlugin, ETLSource, ETLDest, 
                     FileStreamCreator.getTimeStream(
                             pvName, paths[pathid], archDBRTypes, startTime, endTime, doNotuseSearchForPositions),
                     postProcessor,
-                    askingForProcessedDataButAbsentInCache));
+                    wrapWithPostProcessor));
         } else if (pathid == pathsCount - 1) {
             ret.add(CallableEventStream.makeOneStreamCallable(
                     FileStreamCreator.getTimeStream(
                             pvName, paths[pathid], archDBRTypes, startTime, endTime, doNotuseSearchForPositions),
                     postProcessor,
-                    askingForProcessedDataButAbsentInCache));
+                    wrapWithPostProcessor));
         } else {
             ret.add(CallableEventStream.makeOneStreamCallable(
                     FileStreamCreator.getStream(pvName, paths[pathid], archDBRTypes),
                     postProcessor,
-                    askingForProcessedDataButAbsentInCache));
+                    wrapWithPostProcessor));
         }
     }
     /**
@@ -286,56 +286,22 @@ public class PlainPBStoragePlugin implements StoragePlugin, ETLSource, ETLDest, 
             throws IOException {
         try {
             Path[] paths;
-            String extension = "." + postProcessor.getExtension();
-            boolean userWantsRawData = extension.equals("." + DefaultRawPostProcessor.PB_IDENTITY);
-            boolean askingForProcessedDataButAbsentInCache = false;
-            // We assume that if things are cached then all of the caches are available.
-            // There's probably a more accurate but slightly slower way to do this where we check if each partition has
-            // its cached data and if not return a wrapped version.
-            // For now, we assume that ETL is doing its job.
-            // If this is not the case, we should switch to the more accurate algorithm.
-            if (userWantsRawData) {
-                logger.debug("User wants raw data.");
-                paths = PlainPBPathNameUtility.getPathsWithData(
-                        context.getPaths(),
-                        rootFolder,
-                        pvName,
-                        startTime,
-                        endTime,
-                        pbFileExtension,
-                        partitionGranularity,
-                        this.compressionMode,
-                        this.pv2key);
-            } else {
-                paths = PlainPBPathNameUtility.getPathsWithData(
-                        context.getPaths(),
-                        rootFolder,
-                        pvName,
-                        startTime,
-                        endTime,
-                        extension,
-                        partitionGranularity,
-                        this.compressionMode,
-                        this.pv2key);
-                if (paths.length == 0) {
-                    logger.info("Did not find any cached entries for " + pvName + " for post processor " + extension
-                            + ". Defaulting to using the raw streams and computing the data at runtime.");
-                    askingForProcessedDataButAbsentInCache = true;
-                    paths = PlainPBPathNameUtility.getPathsWithData(
-                            context.getPaths(),
-                            rootFolder,
-                            pvName,
-                            startTime,
-                            endTime,
-                            pbFileExtension,
-                            partitionGranularity,
-                            this.compressionMode,
-                            this.pv2key);
-                } else {
-                    logger.debug("Found " + paths.length + " cached entries for " + pvName + " for post processor "
-                            + extension);
-                }
-            }
+            boolean userWantsRawData = postProcessor.getExtension().equals(DefaultRawPostProcessor.PB_IDENTITY);
+            // An operator is always computed from the raw files. The cached files that ETL once wrote for the pp
+            // entries of a store are not read: an operator that answers one consolidated stream of bins answers
+            // nothing from them, and an operator that keeps state across partitions answers other samples from
+            // them than from the raw data.
+            boolean wrapWithPostProcessor = !userWantsRawData;
+            paths = PlainPBPathNameUtility.getPathsWithData(
+                    context.getPaths(),
+                    rootFolder,
+                    pvName,
+                    startTime,
+                    endTime,
+                    pbFileExtension,
+                    partitionGranularity,
+                    this.compressionMode,
+                    this.pv2key);
             logger.debug(desc + " Found " + paths.length + " matching files for pv " + pvName + " in store "
                     + this.getName());
             boolean useSearchForPositions = (this.compressionMode == CompressionMode.NONE);
@@ -346,7 +312,7 @@ public class PlainPBStoragePlugin implements StoragePlugin, ETLSource, ETLDest, 
             // This takes care of several multi-year bugs and hopefully does not introduce more.
             // The mergededup consumer will digest this using its buffers and serve data appropriately.
             Callable<EventStream> lastEventOfPreviousStream = getLastEventOfPreviousPartitionBeforeTimeAsStream(
-                    context, pvName, startTime, postProcessor, askingForProcessedDataButAbsentInCache);
+                    context, pvName, startTime, postProcessor, wrapWithPostProcessor);
             if (lastEventOfPreviousStream != null) ret.add(lastEventOfPreviousStream);
 
             if (paths.length == 1) {
@@ -360,7 +326,7 @@ public class PlainPBStoragePlugin implements StoragePlugin, ETLSource, ETLDest, 
                             fileInfo.getLastEvent(),
                             new RemotableEventStreamDesc(dbrtype, pvName, fileInfo.getDataYear()),
                             postProcessor,
-                            askingForProcessedDataButAbsentInCache));
+                            wrapWithPostProcessor));
                 } else {
                     ret.add(CallableEventStream.makeOneStreamCallable(
                             FileStreamCreator.getTimeStream(
@@ -371,7 +337,7 @@ public class PlainPBStoragePlugin implements StoragePlugin, ETLSource, ETLDest, 
                                     doNotuseSearchForPositions,
                                     fileInfo.getType()),
                             postProcessor,
-                            askingForProcessedDataButAbsentInCache));
+                            wrapWithPostProcessor));
                 }
             } else if (paths.length > 1) {
                 ArchDBRTypes archDBRTypes = (new PBFileInfo(paths[0])).getType();
@@ -383,7 +349,7 @@ public class PlainPBStoragePlugin implements StoragePlugin, ETLSource, ETLDest, 
                             endTime,
                             postProcessor,
                             paths,
-                            askingForProcessedDataButAbsentInCache,
+                            wrapWithPostProcessor,
                             doNotuseSearchForPositions,
                             ret,
                             pathsCount,
@@ -407,7 +373,7 @@ public class PlainPBStoragePlugin implements StoragePlugin, ETLSource, ETLDest, 
             String pvName,
             Instant startTime,
             PostProcessor postProcessor,
-            boolean askingForProcessedDataButAbsentInCache)
+            boolean wrapWithPostProcessor)
             throws Exception {
         Path mostRecentPath = PlainPBPathNameUtility.getPreviousPartitionBeforeTime(
                 context.getPaths(),
@@ -430,7 +396,7 @@ public class PlainPBStoragePlugin implements StoragePlugin, ETLSource, ETLDest, 
             lastKnownEventDesc.setSource(
                     "Last known event from " + this.getName() + " from " + mostRecentPath.getFileName());
             return CallableEventStream.makeOneEventCallable(
-                    fileInfo.getLastEvent(), lastKnownEventDesc, postProcessor, askingForProcessedDataButAbsentInCache);
+                    fileInfo.getLastEvent(), lastKnownEventDesc, postProcessor, wrapWithPostProcessor);
         }
 
         logger.debug(desc + ": did not even find the most recent file with data for " + pvName + " returning null.");
@@ -626,8 +592,7 @@ public class PlainPBStoragePlugin implements StoragePlugin, ETLSource, ETLDest, 
                 if (this.postProcessorUserArgs != null && !this.postProcessorUserArgs.isEmpty()) {
                     throw new IOException("The store " + name + " carries both reducedata=" + reducedataPostProcessor
                             + " and pp=" + String.join(",", this.postProcessorUserArgs)
-                            + "; the two are not combined on one store, because the pp caches would be computed"
-                            + " from the reduced data and not from the raw samples");
+                            + "; the two are not combined on one store");
                 }
             }
 
@@ -1152,60 +1117,15 @@ public class PlainPBStoragePlugin implements StoragePlugin, ETLSource, ETLDest, 
 
     @Override
     public boolean runPostProcessors(String pvName, ArchDBRTypes dbrtype, ETLContext context) throws IOException {
-        if (postProcessorUserArgs != null && !postProcessorUserArgs.isEmpty()) {
+        // No file is written for a pp entry, because retrieval computes every operator from the raw data.
+        if (postProcessorUserArgs != null) {
             for (String postProcessorUserArg : postProcessorUserArgs) {
-                PostProcessor postProcessor = PostProcessors.findPostProcessor(postProcessorUserArg);
-                if (postProcessor == null) {
-                    logger.error("Cannot find post processor for " + postProcessorUserArg);
-                    continue;
-                }
-                postProcessor.initialize(postProcessorUserArg, pvName);
-                String ppExt = "." + postProcessor.getExtension();
-                List<PPMissingPaths> missingOrOlderPPPaths =
-                        getListOfPathsWithMissingOrOlderPostProcessorData(context, pvName, postProcessor);
-                if (!missingOrOlderPPPaths.isEmpty()) {
-                    for (PPMissingPaths missingOrOlderPath : missingOrOlderPPPaths) {
-                        if (logger.isDebugEnabled())
-                            logger.debug("Generating pp data for " + missingOrOlderPath.ppsPath.toString() + " from "
-                                    + missingOrOlderPath.srcPath.toString() + " and pp with extension" + ppExt
-                                    + ". Size of src before " + Files.size(missingOrOlderPath.srcPath));
-                        Callable<EventStream> callable = CallableEventStream.makeOneStreamCallable(
-                                FileStreamCreator.getStream(pvName, missingOrOlderPath.srcPath, dbrtype),
-                                postProcessor,
-                                true);
-                        try (EventStream stream = callable.call()) {
-                            // The post processor data can be generated at any time in any sequence; so we suspend the
-                            // initial monotonicity checks for the post processor where we compare with the last known
-                            // event.
-                            // Ideally this should be the first event of the source stream minus some buffer.
-                            Instant timezero = TimeUtils.convertFromEpochSeconds(0, 0);
-                            AppendDataStateData state = new AppendDataStateData(
-                                    this.partitionGranularity,
-                                    this.rootFolder,
-                                    this.desc,
-                                    timezero,
-                                    this.pv2key,
-                                    this.compressionMode);
-                            int eventsAppended =
-                                    state.partitionBoundaryAwareAppendData(context, pvName, stream, ppExt, null);
-                            if (logger.isDebugEnabled())
-                                logger.debug("Done generating pp data for " + missingOrOlderPath.ppsPath.toString()
-                                        + " from " + missingOrOlderPath.srcPath.toString() + " appending "
-                                        + eventsAppended + " events. Size of src after "
-                                        + Files.size(missingOrOlderPath.srcPath));
-                        } catch (Exception ex) {
-                            logger.error(
-                                    "Exception appending pp data for pv " + pvName + " for source "
-                                            + missingOrOlderPath.srcPath.toString() + " for " + postProcessorUserArg,
-                                    ex);
-                        }
-                    }
-                } else {
-                    logger.debug("All paths are current for pv " + pvName + " for pp " + postProcessorUserArg);
+                if (warnedUnusedPostProcessors.add(this.name + "\n" + postProcessorUserArg)) {
+                    logger.warn("The store " + this.name + " does not use pp=" + postProcessorUserArg
+                            + ": retrieval computes every operator from the raw data, so ETL writes no file for it.");
                 }
             }
         }
-
         return true;
     }
 
@@ -1274,56 +1194,6 @@ public class PlainPBStoragePlugin implements StoragePlugin, ETLSource, ETLDest, 
         return compressionMode;
     }
 
-    private List<PPMissingPaths> getListOfPathsWithMissingOrOlderPostProcessorData(
-            BasicContext context, String pvName, PostProcessor postProcessor) throws IOException {
-        String ppExt = "." + postProcessor.getExtension();
-        logger.debug("Looking for missing " + ppExt + " paths based on the list of " + pbFileExtension + " paths");
-        Path[] rawPaths = PlainPBPathNameUtility.getAllPathsForPV(
-                context.getPaths(),
-                this.rootFolder,
-                pvName,
-                pbFileExtension,
-                this.partitionGranularity,
-                this.compressionMode,
-                this.pv2key);
-        Path[] ppPaths = PlainPBPathNameUtility.getAllPathsForPV(
-                context.getPaths(),
-                this.rootFolder,
-                pvName,
-                ppExt,
-                this.partitionGranularity,
-                this.compressionMode,
-                this.pv2key);
-
-        HashMap<String, Path> ppPathsMap = new HashMap<String, Path>();
-        for (Path ppPath : ppPaths) {
-            ppPathsMap.put(ppPath.toUri().toString(), ppPath);
-        }
-
-        LinkedList<PPMissingPaths> ret = new LinkedList<PPMissingPaths>();
-        for (Path rawPath : rawPaths) {
-            String expectedPPPath = rawPath.toUri().toString().replace(pbFileExtension, ppExt);
-            if (!ppPathsMap.containsKey(expectedPPPath)) {
-                if (logger.isDebugEnabled()) logger.debug("Missing pp path " + expectedPPPath);
-                ret.add(new PPMissingPaths(rawPath, context.getPaths().get(expectedPPPath)));
-            } else {
-                if (logger.isDebugEnabled()) logger.debug("pp path " + expectedPPPath + " already present");
-                Path actualPPPath = ppPathsMap.get(expectedPPPath);
-                FileTime rawPathTime = Files.getLastModifiedTime(rawPath);
-                FileTime ppPathTime = Files.getLastModifiedTime(actualPPPath);
-                if (logger.isDebugEnabled())
-                    logger.debug("Modification time of src " + rawPathTime + " and of pp file " + ppPathTime);
-                // File times have the resolution of the file system clock, so an equal time does not show that
-                // the PP file already holds the latest raw data; only a strictly newer PP file is trusted.
-                if (rawPathTime.compareTo(ppPathTime) >= 0) {
-                    logger.debug("Raw file is not older than PP file for " + expectedPPPath);
-                    ret.add(new PPMissingPaths(rawPath, context.getPaths().get(expectedPPPath)));
-                }
-            }
-        }
-
-        return ret;
-    }
 
     @Override
     public boolean consolidateOnShutdown() {
@@ -1514,15 +1384,5 @@ public class PlainPBStoragePlugin implements StoragePlugin, ETLSource, ETLDest, 
     public enum CompressionMode {
         NONE,
         ZIP_PER_PV,
-    }
-
-    private static class PPMissingPaths {
-        Path srcPath;
-        Path ppsPath;
-
-        PPMissingPaths(Path srcPath, Path ppsPath) {
-            this.srcPath = srcPath;
-            this.ppsPath = ppsPath;
-        }
     }
 }

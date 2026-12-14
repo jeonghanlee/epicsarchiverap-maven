@@ -332,7 +332,7 @@ also choose when adding a PV:
 | `2HzPVs` | the event rate is above 2 Hz | STS, MTS, LTS |
 | `BPMS` | the name starts with `BPMS` and the storage rate is above 35 bytes/s | STS, MTS, LTS |
 | `3DaysMTSOnly` | chosen by the operator | STS, an MTS with `hold=4` and `gather=1`, which keeps 4 to 5 completed days, and a `blackhole` LTS |
-| `Default` | otherwise | STS, MTS, LTS; when an operator chooses it, or for the PV `mshankar:arch:sine`, the LTS also caches the post-processors `firstSample` and `firstSample_3600` (`pp`) |
+| `Default` | otherwise | STS, MTS, LTS |
 
 `2HzPVs` samples by monitor at 0.1 s and the other policies at 1 s. With
 the write period of 10 s and the margin of 10 s of the site file, a PV
@@ -391,7 +391,7 @@ Parameters of the `pb` plugin:
 | `hold`, `gather` | A partition moves once its first event is `hold+1` partitions old, counted from its start, or `hold+2` partitions old when `gather` is 0 and `hold` is not. A pass then moves every partition up to `hold-(gather-1)` partitions before the time of the pass, one minute before its start, so a pass on schedule moves `gather` partitions and a late pass more. Between two moves nothing leaves the store, and at least `hold-gather+1` completed partitions stay in it. Just before a move it holds `hold+1` completed partitions, or `hold+2` when `gather` is 0 and `hold` is not, plus the one being written. `gather` must not exceed `hold`; both default to 0, which skips the rule above and moves each partition as soon as it closes |
 | `consolidateOnShutdown` | move the data to the next store when the appliance stops; for a STS on a RAM disk |
 | `reducedata` | post-processor applied to data moved into this store; the raw samples are dropped. An operator with a bin width in seconds applies, such as `firstSample_3600` or `mean_60`; `optimized` and `optimLastSample` do not, because they are defined by the range of a retrieval request, and the store refuses them. Not combined with `pp` on one store |
-| `pp` | post-processors computed and cached while data moves into this store; a retrieval request that matches one exactly reads the cached result. The cached files of a partition leave the store with its data when the ETL moves it on or the PV is deleted. Not combined with `reducedata` on one store, since the caches would be computed from the reduced data |
+| `pp` | not used. The ETL once computed these post-processors and cached them beside the data; a retrieval now computes every operator from the raw data at each request, the ETL writes no file for an entry and logs one warning for the store and the operator. The cached files that an earlier version wrote are not read and leave the store with the data of their partition when the ETL moves it on or the PV is deleted. A store whose URL carries both `pp` and `reducedata` is refused at initialization |
 | `etlIntoStoreIf` | name of a flag ([Operating](operating.md#named-flags)); while the flag is false, data moved into this store is discarded |
 | `etlOutofStoreIf` | name of a flag; while the flag is false, data stays in this store and accumulates |
 | `compress` | `ZIP_PER_PV` keeps the files of a PV in one zip archive instead of a folder. For the last store of a chain only. The move out of an uncompressed store deletes the moved partition and its cached files |

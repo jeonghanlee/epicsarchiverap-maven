@@ -74,7 +74,7 @@ def determinePolicy(pvInfoDict):
 		pvPolicyDict['dataStores'] = [
 			shorttermstore_plugin_url, 
 			mediumtermstore_plugin_url, 
-			longtermstore_plugin_url + "&pp=firstSample&pp=firstSample_3600"
+			longtermstore_plugin_url
 			]
 		pvPolicyDict['policyName'] = 'Default'
 	elif userPolicyOverride == 'BPMS' or (userPolicyOverride == '' and pvInfoDict['pvName'].startswith('BPMS') and pvInfoDict['storageRate'] > 35):
