@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. Next: M6 (a raw retrieval of large arrays refused before it exhausts the retrieval heap), In progress: the change landed as 075f5835, T1, T2, T3 and T5 passed; T4 is Pending: the Debian 13 job of its Maven workflow failed on the timeout of M21, the job is not rerun, and M21 is worked first, starting at its Implementation Plan; issue #81 is open. M34 records two reported defects of the retrieval of cached post-processor files, which the code at 8422e38c reads as reported, not yet confirmed by a run on this fork. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. Next: M6 (a raw retrieval of large arrays refused before it exhausts the retrieval heap), In progress: the change landed as 075f5835, T1, T2, T3 and T5 passed; T4 is Pending: the Debian 13 job of its Maven workflow failed on the timeout of M21, the job is not rerun, and M21 is worked first: its cause is confirmed and its test changed, T1 to T3 passed and the local run of T4 passed, and the Maven workflow on its commit remains; issue #81 is open. M34 records two reported defects of the retrieval of cached post-processor files, which the code at 8422e38c reads as reported, not yet confirmed by a run on this fork. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -28,7 +28,8 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Appliance defects | M5 | Read the limit of the reports by one rule | Milestone | Complete | No | | Every report that takes `limit` answers HTTP 400 with the reason for a value that is not an integer of at least 1 and applies a valid value, the scripting page names the rule, and a test of the default suite drives each report with `abc`, an empty value, `0`, `-1`, `2147483648` and a valid value; [detail](#m5---read-the-limit-of-the-reports-by-one-rule) |
 | Appliance defects | M32 | Return every PV of a pvAccess request for several PVs when the stream of a PV holds one event | Milestone | Complete | No |  | A pvAccess request for several PVs returns the sample of each PV whose stream holds one event, as `getDataForPVs` does, also when that PV is not the last of the request; PVs with several events return each of their samples once; a test in the default suite drives the real `PvaGetPVData` action over a real store and fails on the code before the change; the default suite passes; [detail](#m32---return-every-pv-of-a-pvaccess-request-for-several-pvs-when-the-stream-of-a-pv-holds-one-event) |
 | Appliance defects | M33 | Keep an HTTP retrieval answer that is complete when a later check fails | Milestone | Complete | No |  | An HTTP retrieval whose answer the servlet has written completely ends normally even when the memory pressure is found after the last byte, and the memory pressure found while the answer is written, or a cancellation, still ends the request as failed; a test in the default suite drives the real `DataRetrievalServlet` and fails on the code before the change; the default suite passes; [detail](#m33---keep-an-http-retrieval-answer-that-is-complete-when-a-later-check-fails) |
-| Appliance defects | M6 | Refuse a raw retrieval of large arrays before it exhausts the retrieval heap | Milestone | In progress | No | M32, M33 | A raw request for an array PV whose declared size of one event exceeds the request budget, a request of one frame included, is refused with its reason before an event is read (HTTP 400 from `getData` in every format and from `getDataForPVs`, the same reason from the pvAccess action), and the retrieval keeps answering other requests; with the shipped settings the requests that ran out of memory in the measurement of 2026-12-11 are refused and those that were answered are answered, and inside Tomcat the frame of 5,529,600 INT elements is refused at a retrieval heap of 440 MB and no request that passes admission runs out of memory at 480 MB; a test in the default suite drives the real servlet and the real pvAccess action under limits that the declared size exceeds and fails on the code before the change; the default suite passes; [detail](#m6---refuse-a-raw-retrieval-of-large-arrays-before-it-exhausts-the-retrieval-heap) |
+| Scripts and checks | M21 | Find the cause of the timeout of PVAccessMetadataTest | Milestone | In progress | No | | The cause of the timeout of the scan tests of `PVAccessMetadataTest`, which failed once on the JDK 21 job and once on the Debian 13 job, is named from the test and its wait, and the test is changed so that it does not time out on a loaded host, or the failure is recorded as not reproduced with the runs that were made; [detail](#m21---find-the-cause-of-the-timeout-of-pvaccessmetadatatest) |
+| Appliance defects | M6 | Refuse a raw retrieval of large arrays before it exhausts the retrieval heap | Milestone | In progress | No | M21, M32, M33 | A raw request for an array PV whose declared size of one event exceeds the request budget, a request of one frame included, is refused with its reason before an event is read (HTTP 400 from `getData` in every format and from `getDataForPVs`, the same reason from the pvAccess action), and the retrieval keeps answering other requests; with the shipped settings the requests that ran out of memory in the measurement of 2026-12-11 are refused and those that were answered are answered, and inside Tomcat the frame of 5,529,600 INT elements is refused at a retrieval heap of 440 MB and no request that passes admission runs out of memory at 480 MB; a test in the default suite drives the real servlet and the real pvAccess action under limits that the declared size exceeds and fails on the code before the change; the default suite passes; [detail](#m6---refuse-a-raw-retrieval-of-large-arrays-before-it-exhausts-the-retrieval-heap) |
 | Appliance defects | M34 | Read cached post-processor files without losing data | Milestone | Not started | Yes |  | A retrieval with an operator over a PV whose store keeps cached post-processor files answers the data of every partition of its range, cached or not, and a consolidated operator over cached partitions no longer answers an empty data array; the two defects reported on 2026-12-13 are first confirmed or rejected on this fork; [detail](#m34---read-cached-post-processor-files-without-losing-data) |
 | Verification | M7 | Verify the handling of several aliases of one record in storage, management and retrieval | Milestone | Not started | Yes |  | A table, measured on a local appliance and a soft IOC whose record has two aliases, states what the appliance does on each path of archiving, retrieval, management and restart for the real name and for each alias, with every difference from the expected behavior classified as a defect, a documentation gap or intended behavior; [detail](#m7---verify-the-handling-of-several-aliases-of-one-record-in-storage-management-and-retrieval) |
 | Scripts and checks | M8 | Verify the proxy to an external Archiver Appliance | Milestone | Not started | Yes |  | An integration test on two appliances registers the second as an external `ARCHAPPL_PBRAW` server of the first and observes, through the first, the data, the name match and the value at a time of a PV archived only on the second; [detail](#m8---verify-the-proxy-to-an-external-archiver-appliance) |
@@ -67,6 +68,12 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | D13 | The JDK 25 job of the Maven workflow stays informational as commit 99ec67bc added it. Its results are not read under a register row; a failure shows in the job of the run. The row that held this reading is retired. | 2026-12-07 |
 | D14 | The move of the appliance to Tomcat 11 (M25) is made in release 2027-02 or release 2027-03, before the support of Tomcat 9.0 ends on 2027-03-31. Until then M25 is Deferred and the build stays on Tomcat 9. | 2026-12-07 |
 | D15 | The next release, at the earliest 2026-12 and at the latest 2027-01, carries Tomcat 9.0.124 (M26), and the move is worked now, before the other rows. | 2026-12-07 |
+
+### Assignment History
+
+| Work Identity | From Canonical | To Canonical | Target Commit | Authority Moved At |
+| --- | --- | --- | --- | --- |
+| 2aecc361 / M21 | this document, `## Backlog` | this document, `## Milestone` | this synchronization commit | this synchronization commit |
 
 ### Milestone Details
 
@@ -947,6 +954,74 @@ Observed State: none
 Observed Labels: none
 Observed Milestone: none
 Last Compared: never
+
+#### M21 - Find the cause of the timeout of PVAccessMetadataTest
+
+Origin: 2aecc361 / M21
+Identity History: none
+GitHub Issue: none (tracked in this register only)
+Status: In progress
+
+##### Summary
+
+On the first attempt of Maven workflow run 47873762772 (commit 979017d2, code commit 9ca63922) the JDK 21 job failed in `PVAccessMetadataTest.scanRetainsMetadataUntilAValueIsStored`: the test timed out waiting for a PVA update, 1 of 1266 tests. The Debian 13 and Rocky Linux 8.10 jobs of the same run passed, the rerun of the failed job passed, a local `./mvnw -B -ntp clean verify` passed with 1266 tests, and the Maven run 47905275181 on commit 184905eb passed all jobs. Commit 9ca63922 changed `FileEventStreamSearchTest` only and did not touch this test, so the failure pointed to a timing dependence of the test.
+
+On the first attempt of Maven workflow run 49087713624 (commit ece6c274) the Debian 13 job failed in `PVAccessMetadataTest.scanRetainsAnEmptyEnumListAcrossSkippedSamples`, `timed out waiting for PVA update` at line 366, 1 of 1429 tests; the other three jobs of the run and a local run on the same commit passed. Both recorded failures are in the scan tests of this class. Recheck: `gh run view 49087713624 --json jobs`.
+
+Both failures are at the first wait after `startScan()` returns: line 319 at commit 979017d2 (`gh run view 47873762772 --attempt 1 --log`) and line 366 at commit ece6c274, each waiting for the first sample published after the scan channel started. At both commits `startScan()` returned once the channel held a value, which the read of `EPICS_V4_PV.subscribe()` gives before the monitor of the channel is set up, so the publish could run while the server was still setting that monitor up. Reading the bytecode of the server of the test, `core-pva` 5.0.5: `MonitorHandler` creates a `MonitorSubscription`, whose constructor takes a copy of the value (`ServerPV.getData()`) and sends it, and only then calls `ServerPV.registerSubscription()`. A `ServerPV.update()` between the two changes the value of the server and reaches the registered subscriptions only, so the new monitor keeps the old value until a later update. T1 confirmed this by stopping the server between the two.
+
+##### Scope
+
+- Read the test and the wait that timed out, and name what the wait depends on.
+- Change the test so that it does not depend on that timing, or record that the failure was not reproduced with the runs that were made.
+
+Out of scope: the other tests of the PVA family and the PVA server code, unless the cause is found there, in which case the finding is recorded as separate work. The cause found in the PVA server of `core-pva` is recorded as M35.
+
+##### Completion Criteria
+
+- The cause of the timeout is named with the line of the test or of the code it waits on, or the failure is recorded as not reproduced with the number and the kind of the runs.
+- The test passes in repeated runs on an idle host and on a host loaded by one busy loop for each core.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-13. The owner directed that the cause of this timeout is solved, and moved the row from the Backlog into the Milestone before M6, which depends on it.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: 2026-12-13
+Implementation Authorization: 2026-12-13, for this plan; each commit and push runs under its own delegation trigger
+Superseded Plan Artifacts: none
+
+1. Reproduce the loss on the unchanged test with a JVM debugger, by the two cases of T1. The row stops for the owner if case A passes or case B fails.
+2. Change `startScan()` in `PVAccessMetadataTest` to wait until the server holds the monitor of the scan channel: two subscriptions on the server PV, that of the PV of the test and that of the scan channel, read by reflection, since `ServerPV.isSubscribed()` is already true through the first. Closed by T2.
+3. Repeat the class and run the suite. Closed by T3 and T4.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Fault injection, unchanged test | `scanRetainsAnEmptyEnumListAcrossSkippedSamples` alone, its JVM listening for `jdb` on the loopback address; one thread stopped with `stop thread in`, so the test thread runs on. Case A stops the second hit of `org.epics.pva.server.ServerPV.registerSubscription` (the monitor of the scan channel; the first is that of the PV of the test), case B the second hit of the constructor of `org.epics.pva.server.MonitorSubscription`, before the copy of the value. In each case the stopped thread is resumed only after a `ServerPV.update` of the test thread has returned | JDK 21, Linux | Exposure: the evidence holds the stop with its thread, the update of the test thread and the resume, in that order; a case without them is Incomplete. Case A fails at the first wait after `startScan()` with `timed out waiting for PVA update`; case B passes |
+| T2 | Fault injection, changed test | cases A and B of T1 on the changed test | JDK 21, Linux | Case A: the test thread publishes nothing while the server thread is stopped, and the test passes after the resume. Case B passes. A case whose stop is not reached is Incomplete |
+| T3 | Unit, repeated | `./mvnw -B -ntp -Dtest=PVAccessMetadataTest test`, 20 runs on an idle host and 20 with one busy loop for each core | JDK 21, Linux | Every run passes |
+| T4 | Suite | `./mvnw -B -ntp verify`; the Maven workflow on the commit | JDK 21; GitHub Actions | Pass |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-12-13 09:56 to 09:58 UTC | OpenJDK 21.0.13.1, Debian 13 | Pass | On commit c76f0f65 with the test unchanged (SHA-256 b3e2251b2f4ac4de), `work/tmp/m21/run-case.bash` with the driver `stall.pl` (c9dc225aaf7f6f73, kept as `stall-t1.pl`), JDWP on 127.0.0.1:5005. Case A stopped the server thread at the entry of the second `registerSubscription`, the test thread published while it was stopped, and the test failed at line 366 with `timed out waiting for PVA update`, the line of the failure of workflow run 49087713624. Case B stopped it at the second entry of the constructor of `MonitorSubscription`, before the copy of the value, and the test passed. Each log holds the stop, the return of the publish and the resume in that order (`work/tmp/m21/t1-A/jdb-A.log`, `t1-B/jdb-B.log`, not tracked). Rehearsals before these runs showed three faults of the driver (a pattern of `jdb` output, the resume of one stopped thread, and a `cont` sent before the VM had stopped); their runs are not counted |
+| T2 | 2026-12-13 09:57 to 09:59 UTC | OpenJDK 21.0.13.1, Debian 13 | Pass | The test with `awaitScanMonitor()` in `startScan()` (SHA-256 b6da473940c5d0e3), driver `stall-t2.pl`, which stops the server thread alone. Cases A and B: the test thread published nothing during 3 s of the stop, published after the resume, and the test passed (`work/tmp/m21/t2-A/`, `t2-B/`, not tracked) |
+| T3 | 2026-12-13 09:58 to 10:31 UTC | OpenJDK 21.0.13.1, Debian 13, 16 cores | Pass | `work/tmp/m21/repeat.bash`, the class `PVAccessMetadataTest` (14 tests) with the change (SHA-256 b6da473940c5d0e3): 20 runs on the host as it was (load 1.7 to 3.9) and 20 with 16 busy loops (load 17 to 27); every run passed with 14 tests, 0 failures and 0 errors (`work/tmp/m21/t3.log`, not tracked) |
+| T4 | 2026-12-13 10:30 to 10:45 UTC for the local run; the Maven workflow not run | OpenJDK 21.0.13.1, Debian 13; GitHub Actions | Pending | Local run: `./mvnw -B -ntp -o verify` on the tree of commit c76f0f65 from `git archive` with the changed test (SHA-256 b6da473940c5d0e3): Tests run 1429, Failures 0, Errors 0, Skipped 0, BUILD SUCCESS (`work/tmp/m21/t4/verify.log`, not tracked). The Maven workflow runs on the commit after the push |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+none: this row has no issue.
 
 #### M6 - Refuse a raw retrieval of large arrays before it exhausts the retrieval heap
 
@@ -2318,73 +2393,12 @@ Backlog rows are unassigned, use the same schema, and are excluded from the rele
 
 | Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Scripts and checks | M21 | Find the cause of the timeout of PVAccessMetadataTest | Milestone | Not started | Yes | | The cause of the timeout of `PVAccessMetadataTest.scanRetainsMetadataUntilAValueIsStored` that failed once on the JDK 21 job is named from the test and its wait, and the test is changed so that it does not time out on a loaded host, or the failure is recorded as not reproduced with the runs that were made; [detail](#m21---find-the-cause-of-the-timeout-of-pvaccessmetadatatest) |
 | Scripts and checks | M22 | Read the informational JDK 25 job of the Maven workflow | Milestone | Complete | No | D13 | Retired on 2026-12-07 by D13: the JDK 25 job stays informational and its later results are not read under this row; the result of the job on the Maven run after its commit is recorded; [detail](#m22---read-the-informational-jdk-25-job-of-the-maven-workflow) |
 | Scripts and checks | M23 | Find why the push of 99ec67bc started no Maven run | Milestone | Not started | Yes | | The cause of the missing Maven run on the push of 99ec67bc is named, or the next push of a path outside `paths-ignore` is observed to start a Maven run and the missing run is recorded as not reproduced; [detail](#m23---find-why-the-push-of-99ec67bc-started-no-maven-run) |
 | Scripts and checks | M31 | Run check-type-change.sh when target holds more than one build | Milestone | Not started | Yes | | `check-type-change.sh` runs to its checks with builds of several days and commits in `target` and uses the build of the present commit; [detail](#m31---run-check-type-changesh-when-target-holds-more-than-one-build) |
+| Appliance defects | M35 | Check whether the monitor race of core-pva affects the appliance | Milestone | Not started | Yes | | Whether a PVA server of the appliance serves a monitor on a value that it updates is established from the code, and if one does, the loss of an update to a new monitor is confirmed or rejected on it by a run; [detail](#m35---check-whether-the-monitor-race-of-core-pva-affects-the-appliance) |
 
 ### Backlog Details
-
-#### M21 - Find the cause of the timeout of PVAccessMetadataTest
-
-Origin: 2aecc361 / M21
-Identity History: none
-GitHub Issue: none (tracked in this register only)
-Status: Not started
-
-##### Summary
-
-On the first attempt of Maven workflow run 47873762772 (commit 979017d2, code commit 9ca63922) the JDK 21 job failed in `PVAccessMetadataTest.scanRetainsMetadataUntilAValueIsStored`: the test timed out waiting for a PVA update, 1 of 1266 tests. The Debian 13 and Rocky Linux 8.10 jobs of the same run passed, the rerun of the failed job passed, a local `./mvnw -B -ntp clean verify` passed with 1266 tests, and the Maven run 47905275181 on commit 184905eb passed all jobs. Commit 9ca63922 changed `FileEventStreamSearchTest` only and did not touch this test, so the failure is a candidate for a timing dependence of the test; the cause is not established.
-
-On the first attempt of Maven workflow run 49087713624 (commit ece6c274) the Debian 13 job failed in `PVAccessMetadataTest.scanRetainsAnEmptyEnumListAcrossSkippedSamples`, `timed out waiting for PVA update` at line 366, 1 of 1429 tests; the other three jobs of the run and a local run on the same commit passed. Both recorded failures are in the scan tests of this class. Recheck: `gh run view 49087713624 --json jobs`.
-
-##### Scope
-
-- Read the test and the wait that timed out, and name what the wait depends on.
-- Change the test so that it does not depend on that timing, or record that the failure was not reproduced with the runs that were made.
-
-Out of scope: the other tests of the PVA family and the PVA server code, unless the cause is found there, in which case the finding is recorded as separate work.
-
-##### Completion Criteria
-
-- The cause of the timeout is named with the line of the test or of the code it waits on, or the failure is recorded as not reproduced with the number and the kind of the runs.
-- The test passes in repeated runs on an idle host and on a host loaded by one busy loop for each core.
-
-##### Dependencies And Decisions
-
-- none
-
-##### Implementation Plan
-
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
-Superseded Plan Artifacts: none
-
-1. Read `PVAccessMetadataTest` and the waits that timed out, in `scanRetainsMetadataUntilAValueIsStored` and in `scanRetainsAnEmptyEnumListAcrossSkippedSamples`.
-2. Repeat the test on an idle host and on a loaded host, and change the test as the cause requires.
-
-##### Test Plan
-
-| Label | Layer | Method | Environment | Expected Result |
-| --- | --- | --- | --- | --- |
-| T1 | Unit | `./mvnw -B -ntp -Dtest=PVAccessMetadataTest test`, repeated on an idle host | JDK 21, Linux | Every run passes |
-| T2 | Unit | the same command, repeated with the host loaded by one busy loop for each core | JDK 21, Linux | Every run passes after the change; the runs before the change show whether the failure is reproduced |
-
-##### Verification Results
-
-| Label | Observed At | Environment | Result | Evidence |
-| --- | --- | --- | --- | --- |
-| T1 | Not run | JDK 21, Linux | Pending | none |
-| T2 | Not run | JDK 21, Linux | Pending | none |
-
-##### Closure Evidence
-
-- none
-
-##### GitHub Projection
-
-none: this row has no issue.
 
 #### M22 - Read the informational JDK 25 job of the Maven workflow
 
@@ -2547,6 +2561,69 @@ Superseded Plan Artifacts: none
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
 | T1 | Not run | JDK 21, Linux | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: none
+Labels: none
+GitHub Milestone: none
+Observed State: none
+Observed Labels: none
+Observed Milestone: none
+Last Compared: never
+
+#### M35 - Check whether the monitor race of core-pva affects the appliance
+
+Origin: 2aecc361 / M35
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+M21 found that the PVA server of `core-pva` 5.0.5 loses an update for a new monitor: `MonitorHandler` creates a `MonitorSubscription`, which takes its copy of the value and sends it, before `ServerPV.registerSubscription()`, so a `ServerPV.update()` between the two does not reach that monitor, which keeps the old value until a later update. M21 changed the test only. Whether a PVA server of the appliance is exposed to this has not been examined.
+
+##### Scope
+
+- Find from the code whether a PVA server of the appliance serves a monitor on a value that it updates.
+- If one does, confirm or reject the loss on it by a run, and bring the way to handle it to the owner.
+
+Out of scope: the test of M21; a change of `core-pva`.
+
+##### Completion Criteria
+
+- The record names each PVA server of the appliance and whether a client can monitor a value that it updates, and for each that can, the observed result of an update during the setup of a monitor.
+
+##### Dependencies And Decisions
+
+- none
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Find the uses of `org.epics.pva.server` in the appliance and name the values that each server updates.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Code reading | the uses of `org.epics.pva.server` under `src/main` | the repository | Each server and each value it updates is named, or no such value exists |
+| T2 | Fault injection | for a server that T1 names with an updated value: stop the server between the copy and the registration of a new monitor, update the value, and read what the monitor receives | JDK 21, Linux | The monitor receives the updated value; an old value confirms the loss |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | the repository | Pending | none |
+| T2 | Not run | JDK 21, Linux | Pending | none |
 
 ##### Closure Evidence
 
