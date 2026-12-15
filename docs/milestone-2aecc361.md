@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. Next: M36 (issue #100), `getData.json` writes a value that is not a number as a bare `NaN`; its first step is a reproduction with stored NaN and infinite samples, and its plan needs the decision between `null` and a quoted `"NaN"`. After it M37 (issue #101), an operator over a range that starts inside a partition does not answer the last sample before the range. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. Next: M36 (issue #100), every JSON answer that carries a sample value writes NaN and infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`; it is implemented and checked on this host (M36 / T1 to T6), and the workflows of its pushed commit (M36 / T7) and the title, the body and the closure of issue #100 remain. M31 moved from the Backlog on 2026-12-15: `ui-appliance.sh` and `check-type-change.sh` choose their WARs with `scripts/select-build.sh`; it is implemented and checked on this host (M31 / T1 to T5), and the workflows of its pushed commit (M31 / T6) remain; it has no issue. After it M37 (issue #101), an operator over a range that starts inside a partition does not answer the last sample before the range. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -31,7 +31,8 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Scripts and checks | M21 | Find the cause of the timeout of PVAccessMetadataTest | Milestone | Complete | No | | The cause of the timeout of the scan tests of `PVAccessMetadataTest`, which failed once on the JDK 21 job and once on the Debian 13 job, is named from the test and its wait, and the test is changed so that it does not time out on a loaded host, or the failure is recorded as not reproduced with the runs that were made; [detail](#m21---find-the-cause-of-the-timeout-of-pvaccessmetadatatest) |
 | Appliance defects | M6 | Refuse a raw retrieval of large arrays before it exhausts the retrieval heap | Milestone | Complete | No | M21, M32, M33 | A raw request for an array PV whose declared size of one event exceeds the request budget, a request of one frame included, is refused with its reason before an event is read (HTTP 400 from `getData` in every format and from `getDataForPVs`, the same reason from the pvAccess action), and the retrieval keeps answering other requests; with the shipped settings the requests that ran out of memory in the measurement of 2026-12-11 are refused and those that were answered are answered, and inside Tomcat the frame of 5,529,600 INT elements is refused at a retrieval heap of 440 MB and no request that passes admission runs out of memory at 480 MB; a test in the default suite drives the real servlet and the real pvAccess action under limits that the declared size exceeds and fails on the code before the change; the default suite passes; [detail](#m6---refuse-a-raw-retrieval-of-large-arrays-before-it-exhausts-the-retrieval-heap) |
 | Appliance defects | M34 | Read cached post-processor files without losing data | Milestone | Complete | No |  | A retrieval with an operator answers the same data whether or not the store holds cached post-processor files: every operator is computed from the raw files, and the ETL writes no cached file; the two defects reported on 2026-12-13, confirmed on this fork on 2026-12-14, are fixed; [detail](#m34---read-cached-post-processor-files-without-losing-data) |
-| Appliance defects | M36 | Answer a value that is not a number as valid JSON | Milestone | Not started | Yes |  | `getData.json` answers a sample whose value is NaN or infinite as text that a JSON parser accepts, for raw data and for an operator, and the bundled viewer shows a PV that holds such a sample; [detail](#m36---answer-a-value-that-is-not-a-number-as-valid-json) |
+| Appliance defects | M36 | Write a value that is not a number as the same string in every JSON answer | Milestone | In progress | No |  | Every JSON answer of the appliance that carries a sample value (`getData.json`, `getDataForPVs.json`, `qw`, `jplot`, `getDataAtTime` of retrieval and of the engine) writes NaN, positive and negative infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, for a scalar, each element of a waveform and each field of a structure, and a strict JSON parser accepts it; the pages and the sample script of this repository that read these answers handle the strings; the book states it; [detail](#m36---write-a-value-that-is-not-a-number-as-the-same-string-in-every-json-answer) |
+| Scripts and checks | M31 | Use the build of the present commit when target holds more than one build | Milestone | In progress | No |  | `scripts/ui-appliance.sh` and `scripts/release-verification/check-type-change.sh` select their WARs by one rule, kept in one script: a folder of one build gives that build, a folder of several gives the latest build day of the present commit for which all four WARs exist, and a folder without one stops with a message that names the folder and the commit; a test of the rule fails on the code before the change; [detail](#m31---use-the-build-of-the-present-commit-when-target-holds-more-than-one-build) |
 | Appliance defects | M37 | Answer the last sample before a range that starts inside a partition | Milestone | Not started | Yes |  | An operator over a range that starts inside a partition at a time without a sample answers the last sample before the range as its first point, as it does for a range that starts where a partition starts; [detail](#m37---answer-the-last-sample-before-a-range-that-starts-inside-a-partition) |
 | Verification | M7 | Verify the handling of several aliases of one record in storage, management and retrieval | Milestone | Not started | Yes |  | A table, measured on a local appliance and a soft IOC whose record has two aliases, states what the appliance does on each path of archiving, retrieval, management and restart for the real name and for each alias, with every difference from the expected behavior classified as a defect, a documentation gap or intended behavior; [detail](#m7---verify-the-handling-of-several-aliases-of-one-record-in-storage-management-and-retrieval) |
 | Scripts and checks | M8 | Verify the proxy to an external Archiver Appliance | Milestone | Not started | Yes |  | An integration test on two appliances registers the second as an external `ARCHAPPL_PBRAW` server of the first and observes, through the first, the data, the name match and the value at a time of a PV archived only on the second; [detail](#m8---verify-the-proxy-to-an-external-archiver-appliance) |
@@ -76,6 +77,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Work Identity | From Canonical | To Canonical | Target Commit | Authority Moved At |
 | --- | --- | --- | --- | --- |
 | 2aecc361 / M21 | this document, `## Backlog` | this document, `## Milestone` | this synchronization commit | this synchronization commit |
+| 2aecc361 / M31 | this document, `## Backlog` | this document, `## Milestone` | this synchronization commit | this synchronization commit |
 
 ### Milestone Details
 
@@ -1297,58 +1299,154 @@ Observed Labels: bug
 Observed Milestone: none
 Last Compared: 2026-12-15 00:58 UTC; `gh issue view 99` read #99 CLOSED after the body edit, the comment and the closure under Issue authority: title Cached post-processor files lose retrieval data, label bug, assignee jeonghanlee, milestone none, one comment, body equal to the prepared text; remote updatedAt 2026-12-15T00:58:30Z
 
-#### M36 - Answer a value that is not a number as valid JSON
+#### M36 - Write a value that is not a number as the same string in every JSON answer
 
 Origin: 2aecc361 / M36
 Identity History: none
 GitHub Issue: #100 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/100)
-Status: Not started
+Status: In progress
 
 ##### Summary
 
-`getData.json` writes the value of a sample with the text of the number: `JSONResponse.consumeEvent` writes `evnt.getSampleValue().toJSONString()`, and `ScalarValue.toJSONString` returns `value.toString()` (`VectorValue.toJSONString` does the same for each element). A value that is not a number is therefore written as a bare `NaN`, which is not JSON. On 2026-12-14 the test of M34 received `"val": NaN` from the real servlet for `kurtosis_3600` and `skewness_3600` over a range (M34 / T3), and the parser of `json-simple` refused the answer; the test quotes the token before parsing. Read from the code and not run: a raw sample whose value is NaN is written the same way, an infinite value is written as `Infinity`, and the bundled viewer (`viewer.js`) reads `getData.json`, so `JSON.parse` of a browser fails for such a PV.
+The row was first named "Answer a value that is not a number as valid JSON" and covered `getData.json` alone; on 2026-12-15 the owner chose the representation and widened it to every JSON answer that carries a sample value (Dependencies And Decisions).
+
+`getData.json` writes the value of a sample with the text of the number: `JSONResponse.consumeEvent` writes `evnt.getSampleValue().toJSONString()`, and `ScalarValue.toJSONString` returns `value.toString()` (`VectorValue.toJSONString` does the same for each element). A value that is not a number is therefore written as a bare `NaN`, which is not JSON. On 2026-12-14 the test of M34 received `"val": NaN` from the real servlet for `kurtosis_3600` and `skewness_3600` over a range (M34 / T3), and the parser of `json-simple` refused the answer; the test quotes the token before parsing. T1 confirmed that a raw sample whose value is NaN is written the same way and an infinite value as `Infinity` or `-Infinity`. Read from the code and not run: the bundled viewer (`viewer.js`) reads `getData.json`, so `JSON.parse` of a browser fails for such a PV.
 
 The code predates the fork. The value has been written through `toJSONString` since commit 15e46159 of 2015-02-13; the oldest commit of this repository, a949151c of 2015-05-06, already holds it. The `qw` format was given `if(valJS.equals("NaN")) { valJS = "null"; }` by commit d4b783ad of 2017-02-25 ("Return NaN's as null"); the `json` format was not.
 
 ##### Scope
 
-- Decide what `getData.json` writes for NaN and for an infinite value, for a scalar and for each element of a waveform, and write it.
-- Check the other formats that write a value as text into a structured answer (`qw`, `jplot`) for the same values.
+The representation, for a value of type double or float: NaN is the string `"NaN"`, positive infinity `"Infinity"` and negative infinity `"-Infinity"`; every finite number is written as today. It holds for a scalar, for each element of a waveform and for each double or float field of a structure value.
 
-Out of scope: the binary formats.
+- The answers that write a sample value as JSON, as read from the code on 2026-12-15:
+  - `getData.json` and `getDataForPVs.json` (`JSONResponse`, through `SampleValue.toJSONString`): a bare `NaN`, `Infinity` or `-Infinity` today (T1).
+  - `qw` (`QWResponse`): `null` for a scalar NaN, a bare `Infinity` and `-Infinity`, and a bare token inside a waveform, because it compares the whole text with `NaN`.
+  - `jplot` (`JPlotResponse`, through `SampleValue.toString`): a bare token.
+  - `getDataAtTime` of retrieval (`GetDataAtTime`) and of the engine (`GetDataAtTimeEngine`): they parse `toJSONString` back with `JSONValue.parse`, which returns `null` for a text it cannot parse, so a scalar NaN and a whole waveform with one such element are answered as `null`.
+  - A structure value, the type `DBR_V4_GENERIC_BYTES`, whose sample value is a `ByteBufSampleValue` (`PBV4GenericBytes`): `ByteBufSampleValue.toJSONString` writes it through `json-simple`, which gives `null` for such a field. T3 ran a structure through `getData.json` and `getDataAtTimeForAppliance`.
+- The readers of these answers in this repository handle the strings:
+  - the viewer (`retrieval/staticcontent/viewer/viewer.js`), which reads `getData.json` with `response.json()` and draws only finite numbers;
+  - the measure page of mgmt (`mgmt/staticcontent/js/retrieval.js`), which parses `getData.json` with `JSON.parse`;
+  - the browse pages of mgmt (`mgmt/staticcontent/js/browse/api.js`), which read `getData.json` and `getDataAtTime`;
+  - the sample script `docs/book/src/samples/getDataToCsv.bash`, which reads `getData.json` with `jq`; `jq` 1.7 turns a bare `NaN` into `null`.
+- The book (`docs/book/src/retrieval.md`) states the representation.
+- The quoting of `NaN` in `RetrievalCachedPostProcessorTest` is removed.
+
+Out of scope:
+- `csv`, `txt` and `flx`, which write the value as text and already show `NaN`.
+- `svg`, whose path is not drawable with such a value; a defect of its own if it is to be handled.
+- `raw`, `mat` and the pvAccess answer, which carry the binary value.
+- That a summary operator over a waveform answers the value of its first element, seen in T1 and not examined.
+- A JSON answer that carries no sample value (the reports and the other BPL calls).
 
 ##### Completion Criteria
 
-- For a PV that holds a NaN sample and an infinite sample, scalar and waveform, the answer of `getData.json` for raw data and for an operator is accepted by a JSON parser and tells such a sample from a number; a test in the default suite fails on the code before the change.
-- The book states what a client receives for such a value.
-- The quoting of `NaN` in `RetrievalCachedPostProcessorTest` is removed.
+- For a scalar and a waveform PV of type double and of type float, and a structure PV of type `DBR_V4_GENERIC_BYTES` with a double field, that hold NaN, positive infinity and negative infinity samples, every answer of the Scope is accepted by a strict JSON parser and carries the three strings where those values are, for raw data and for an operator; the finite values are written as before. A test in the default suite fails on the code before the change.
+- Each reader of the Scope shows or writes such a sample without failing: the viewer does not draw it and lists it, the measure page counts it, the browse pages and the sample script give it as text.
+- The book states the representation and names the answers it covers.
+- The quoting of `NaN` in `RetrievalCachedPostProcessorTest` is removed and that test passes.
 
 ##### Dependencies And Decisions
 
 - Decision Date: 2026-12-14. The owner directed that the finding is recorded as a milestone row and a bug.
-- Open decision for the plan: `null`, as the `qw` format writes, or a quoted `"NaN"`. A client whose parser accepts the bare token (the `json` module of Python does by default) receives NaN today and would receive `null`.
+- Decision Date: 2026-12-15. The owner chose the strings `"NaN"`, `"Infinity"` and `"-Infinity"` over `null`, because a reader tells the three apart, and directed that every JSON answer that carries a sample value follows it in this row, so that one value is not written three ways. A client that reads the answers with the `json` module of Python receives a float NaN today and will receive a string. Writing `null`, as `qw` does for a scalar NaN, was the alternative.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-15
+Implementation Authorization: 2026-12-15
 Superseded Plan Artifacts: none
 
 1. Reproduce with a stored NaN sample and an infinite sample through the real servlet, raw and with an operator. Closed by T1.
-2. Plan the change with the owner after the decision above.
+2. `ScalarValue.toJSONString` and `VectorValue.toJSONString` (`src/main/org/epics/archiverappliance/data`): a `Double` or `Float` that is NaN or infinite is written as `"NaN"`, `"Infinity"` or `"-Infinity"`; any other value as today. `getData.json`, `getDataForPVs.json` and both `getDataAtTime` read the value through this method; `getDataAtTime` parses it back with `JSONValue.parse`, which then gives the string. Closed by T2, T3 and T4.
+3. `QWResponse`: the replacement of `NaN` by `null` is removed, so `qw` writes what item 2 writes. `JPlotResponse`: the value is written with `toJSONString` instead of `toString`. Closed by T2, T3 and T4.
+4. `ByteBufSampleValue`: a double or float field, scalar or array, that is NaN or infinite is put into the map as the string of item 2, so that `json-simple` writes it and not `null`. Closed by T2, T3 and T4.
+5. The viewer (`viewer.js`) lists a string value as the string, without the quotes that `JSON.stringify` adds, and does not draw it. The measure page and the browse pages of mgmt and `getDataToCsv.bash` are changed only where T6 shows a failure. Closed by T6.
+6. `docs/book/src/retrieval.md` states the representation, the answers it covers, and that a client that read a bare token, such as the `json` module of Python, now receives a string. T5 closes the build and the links; the text is closed by the second-person review before the commit.
+7. `RetrievalCachedPostProcessorTest` parses its answers without quoting `NaN`. Closed by T3.
+8. The title and the body of issue #100 are brought in line with the Scope under their own authority.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
 | T1 | Integration | `getData.json` of the real `DataRetrievalServlet`, with only the HTTP transport substituted, for a scalar PV and a waveform PV that hold a NaN sample and an infinite sample, raw and with `mean_3600`; the answer is given to a JSON parser | JDK 21, Linux | The defect is confirmed or rejected for each case with its evidence |
+| T2 | Integration, code before the change | `RetrievalJsonNotANumberTest` as written for T3, on a copy of the tree with the changes of items 2 to 4 taken back | JDK 21, Linux | Every answer check of a PV that holds a NaN or infinite value fails, by a refused parse or a `null` where the contract expects a string; the checks of the finite values pass |
+| T3 | Integration | `RetrievalJsonNotANumberTest` in the default suite, contract below, and `RetrievalCachedPostProcessorTest` | JDK 21, Linux | Every check passes |
+| T4 | Mutation | one scratch copy of the changed tree for each row of the table below, run through T3 | JDK 21, Linux | X0 passes; each other copy fails the checks its row names, for the reason it names |
+| T5 | Suite | `./mvnw -B -ntp verify`, `bash scripts/ui-routine-checks.bash`, and the build of the book with its link check | JDK 21, Linux, Node | No failure |
+| T6 | System, browser | the WARs of the changed code on a real appliance started by `scripts/ui-appliance.sh`, with a soft IOC that serves a scalar `ai` and a waveform of doubles given NaN, `inf` and `-inf` by `caput`; contract below | JDK 21, Linux, Tomcat 9.0.124, EPICS base 7.0.10 with pvxs 1.5.3, Chromium | Every check passes |
+| T7 | System | the workflows of the pushed commit | GitHub Actions | Every job succeeds |
+
+Test contract of T3. Each check reads only the stores that its own method writes, in a temporary folder.
+
+- PVs, each in a store written by the shipped writer, seven samples a minute apart from the start of 2011 whose values are 1, NaN, 2, +Infinity, 3, -Infinity and 4: a scalar of type `DBR_SCALAR_DOUBLE` and one of `DBR_SCALAR_FLOAT`; a waveform of three elements of type `DBR_WAVEFORM_DOUBLE` and one of `DBR_WAVEFORM_FLOAT`, whose middle element takes the value; a structure of type `DBR_V4_GENERIC_BYTES` whose value field is a double, built as a `PVAStructure` and stored with its bytes, as `GenericStructureTest` does. A control PV of each type holds 1 to 7 and no other value.
+- Answers, through the real `DataRetrievalServlet` with only the HTTP transport substituted: `getData.json` raw for every PV and with `mean_60` for the scalars; `getDataForPVs.json` with the scalar and the waveform of type double; `getData.qw` and `getData.jplot` raw for the scalars and waveforms; `getDataAtTime` of retrieval at the time of each sample, which needs the request body that `PVsMatchingParameter.getPVNamesFromPostBody` reads, added to `ServletTransportFixture`.
+- Checks: each answer is parsed by `JSONValue.parseWithException` of `json-simple`, which refuses a bare token. Each value is compared with the value that the rule gives for its sample: a finite double or float is the number whose text is `Double.toString` or `Float.toString` of the stored value, as before the change; NaN is `"NaN"`, positive infinity `"Infinity"` and negative infinity `"-Infinity"`. For `mean_60` the bin of each sample holds that sample alone, so the rule gives the same value. Every answer of a control PV equals, byte for byte, the answer of the same request on the code before the change, kept in T2.
+- The expected values come from the list of stored values and the rule, not from an answer.
+- Not covered here: `getDataAtTime` of the engine, which answers from the buffers of a channel and is T6; the readers, which are T6.
+
+Test contract of T6. The appliance is started by `scripts/ui-appliance.sh` in its private network namespace from a folder that holds the four WARs of one build and nothing else, given with `--war-source`; the run records the SHA-256 of the WARs and the build line of the appliance log. A soft IOC adds the records `M36:SCALAR` (`ai`, `PREC` 3) and `M36:WAVE` (`waveform` of three doubles) to the generated ones. The command archives the two PVs with `MONITOR` and, once both are being archived, gives them six steps with `caput`, the scalar the value and the waveform `1 value 2`, for the values 1, `nan`, 2, `inf`, 3 and `-inf`, each read back with `caget` before the next and two seconds apart. The driver (Node, `playwright-core`, Chromium) then runs the checks of the table; a check that a page cannot complete within its bound records the reason and the other checks run. The first two runs, on 2026-12-15, were rehearsals: the first took the WARs of an older build that `target` also held, and the second found a defect of the change in the viewer and of the driver in the address of the browse page; neither is counted.
+
+Check design table of T6. The expected value of every check comes from the six steps that the command gives with `caput`, under the condition that the two PVs are created in this run, so that their archived samples are the six steps alone. The control run uses the WARs of commit b8276711, built from `git archive` of it, and the static content inside them.
+
+| ID | Claim (clause) | Input and readiness | Expected | On the control |
+| --- | --- | --- | --- | --- |
+| C1 | `getData.json` is JSON (Completion Criteria 1) | the answer for `M36:SCALAR` over the run, after its HTTP answer ends | `JSON.parse` accepts it | fails |
+| C2 | it carries the strings (CC 1) | the same answer | the last six values are 1, `"NaN"`, 2, `"Infinity"`, 3, `"-Infinity"` | fails |
+| C3, C4 | the same for `M36:WAVE` (CC 1) | the answer for `M36:WAVE` | C3 parses; C4 the middle elements as in C2 | fail |
+| C5 | the finite elements of a waveform stay numbers (CC 1) | the answer of C3 | the first and last element of each of the six samples are 1 and 2 | fails |
+| C6 to C11 | `getDataAtTime` of retrieval is JSON and gives the step (CC 1) | for step i, a POST of both names at the time at which the command read step i back with `caget`, plus 500 ms, after its answer ends; the sample of the step lies before that time and the next step comes at least two seconds after it, a margin of 1.5 s against a time resolution of 1 ms | each answer parses and gives the value of step i for both PVs | steps 0, 2 and 4 pass, 1, 3 and 5 fail (a scalar `null`, a whole waveform `null`) |
+| C12 | `getDataAtTime` at the present time, which the engine answers from its buffers (CC 1) | a POST without `at` | `"-Infinity"` for both PVs | fails (`null`) |
+| C13 to C15 | `getDataToCsv.bash` writes the word (CC 2) | the script over the run for both PVs, after it exits | exit status 0; the value column of the last six rows of each file is 1, `NaN`, 2, `Infinity`, 3, `-Infinity` (for the waveform, the middle element) | C13 passes; C14 and C15 fail (an empty field, `1.7976931348623157e+308`) |
+| C16 | the viewer reads the answer (CC 2) | `archViewer.html` with `M36:SCALAR` over the run; readiness: the status line is not empty, bound 60 s | the status line reads `1 signals retrieved.` | fails (`could not be read`) |
+| C17 | the viewer lists the words and draws the numbers (CC 2) | the Data tab after a click; readiness: its table exists, bound 60 s | the Value column of the last six rows is 1, `NaN`, 2, `Infinity`, 3, `-Infinity` | fails |
+| C18, C19 | the measure page of mgmt measures it (CC 2) | `retrieval.html`, `M36:SCALAR`, the last hour; readiness: a row in the table or a text in the error line, bound 60 s | no error; the Samples column is 6 | fail |
+| C20, C21 | the browse page shows the latest value (CC 2) | `index.html#pv=M36:SCALAR&pv=M36:WAVE`; readiness: the value cell of each row has a child or a title, bound 60 s | `-Infinity` for the scalar, `array of 3` for the waveform | fail (an empty cell) |
+| C22 | no page throws (CC 2) | the errors that the pages of C16 to C21 raised | none | passes |
+
+The run on the changed code passes all 22 checks. The control run fails the checks that its column names for the reason it names; a check that fails there for another reason is examined before the run of the changed code. Size: 22 checks, two appliance runs (the control and the changed code), no rerun.
+
+Mutation table of T4. X0 is the changed tree with a comment added, which must pass.
+
+| ID | Change | Expected failing checks |
+| --- | --- | --- |
+| X1 | `ScalarValue.toJSONString` writes a scalar as before | the scalar answers of `getData.json`, `getDataForPVs.json`, `qw` and `getDataAtTime`, on a refused parse |
+| X2 | `VectorValue.toJSONString` writes each element as before | the waveform answers of `getData.json`, `getDataForPVs.json`, `qw` and `getDataAtTime` |
+| X3 | the rule is applied to `Double` and not to `Float` | the answers of the scalar and the waveform of type float |
+| X4 | negative infinity is written as `"Infinity"` | the value of the sixth sample in every answer |
+| X5 | `QWResponse` replaces `"NaN"` by `null` | the `qw` answers, on a `null` where `"NaN"` is expected |
+| X6 | `JPlotResponse` writes the value with `toString` | the `jplot` answers, on a refused parse |
+| X7 | `ByteBufSampleValue` puts the double as it is | the structure answers, on a `null` where a string is expected |
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | JDK 21, Linux | Pending | none |
+| T1 | 2026-12-15 01:17 UTC | OpenJDK 21.0.13.1, Linux, HEAD b8276711 with one uncommitted test | Pass | the defect is confirmed, see below |
+| T2 | 2026-12-15 02:06 UTC | OpenJDK 21.0.13.1, Linux, HEAD b8276711 with the change of items 2 to 4 taken back | Pass | see below |
+| T3 | 2026-12-15 02:07 UTC | OpenJDK 21.0.13.1, Linux, HEAD b8276711 with the uncommitted change | Pass | see below |
+| T4 | 2026-12-15 02:08 to 02:10 UTC | OpenJDK 21.0.13.1, Linux, one copy of the changed tree for each row | Pass | X0 passes and X1 to X7 each fail the checks predicted, X3 after one corrected prediction, see below |
+| T5 | 2026-12-15 02:09 to 02:23 UTC | OpenJDK 21.0.13.1, Node 24.16.0, Linux, HEAD b8276711 with the uncommitted change | Pass | see below |
+| T6 | 2026-12-15 02:49 to 02:59 UTC | OpenJDK 21.0.13.1, Linux, Tomcat 9.0.124, EPICS base 7.0.10 with pvxs 1.5.3, Chromium headless shell 1248 through playwright-core 1.64.1 | Pass | 22 of 22 on the changed code; the control run failed the 17 checks its column names; see below |
+| T7 | Not run | GitHub Actions | Pending | none |
+
+T1 ran as `RetrievalJsonNotANumberTest` (not committed; SHA-256 7dadd8658063b565bfcb523961a8cb51df493b64c41c4fe945d82f15bef42a59): a scalar PV and a waveform PV of three elements in a store written by the shipped writer, seven samples a minute apart in 2011 whose values are 1, NaN, 2, +Infinity, 3, -Infinity and 4 (for the waveform, the middle element), and `getData.json` of the real `DataRetrievalServlet` with only the HTTP transport substituted, for raw data, `mean_60` and `mean_3600`. Its log is `work/tmp/m36/t1.log` (not tracked; SHA-256 eb0541af762bea92fb9eae687a683607c60509b36d6d2913369f3057d70df58d).
+
+- The parser of `json-simple` refused 4 of the 6 answers: the scalar raw, `mean_60` and `mean_3600`, and the waveform raw. They hold `"val": NaN`, `"val": Infinity` and `"val": -Infinity`, and for the waveform `[1.0,NaN,2.0]`; the `mean_3600` of the scalar is a single bin with `"val": NaN`.
+- The waveform with `mean_60` and `mean_3600` answered `1.0` for every bin, a number, so those two answers parsed. The value is that of the first element; whether a summary of a waveform answers its first element by design was not examined here.
+- The raw scalar answer was given to the `json` module of Python 3, which read the values as `nan`, `inf` and `-inf`, and to `JSON.parse` of Node.js, which refused it at the first `NaN`. The bundled viewer reads `getData.json` with `response.json()` (`viewer.js`), which follows the same grammar as `JSON.parse`; no browser was run.
+
+T2 to T6 ran with `RetrievalJsonNotANumberTest` of SHA-256 46fc704ff99074a6 (first 16 digits) and the changed files `JsonNumbers.java` dbd7a01d55d29957, `ScalarValue.java` 962a1df4fdc15f92, `VectorValue.java` 2ba62fe0f38ac471, `ByteBufSampleValue.java` ac957b54a34bda3a, `QWResponse.java` 96e46afcd77cc981 and `JPlotResponse.java` ca22ecc792ee5a44. The answers of the control PVs that the code of commit b8276711 gave are kept as test data under `src/test/org/epics/archiverappliance/retrieval/data/nonfinite/` (50 files and SHA256SUMS). The logs are under `work/tmp/m36/` (not tracked).
+
+- T2 (`t2-final.log`): of the three checking methods, two fail: every answer of a PV that holds a NaN or infinite value fails, by a refused parse (`json`, `json mean_60`, `qw`, `jplot` of the scalars and waveforms; `getDataForPVs.json`) or by a `null` (`getDataAtTime` of the scalars at the samples 1, 3 and 5; of the waveforms, "the whole value is null"; the structure field in `json` and `getDataAtTime`); the method of the control PVs passes.
+- T3 (`t3-final.log`): with `RetrievalCachedPostProcessorTest`, 15 tests, no failure, 2 skipped (the two methods that write test data).
+- T4 (`mut/<ID>/`): X0 passes; X1 to X7 fail the checks their rows name. The first prediction of X3 named every answer of the float PVs; the run passed `json mean_60` of the float scalar, because a summary operator answers a double. The corrected prediction, kept beside the first in `mut/X3/`, was written before the same copy ran again unchanged, and the second run failed the same checks as the first.
+- T5 (`t5-verify.log`, `t5-ui.log`, `t5-book.log`): `./mvnw -B -ntp verify` 1443 tests, no failure, 2 skipped, BUILD SUCCESS; `scripts/ui-routine-checks.bash` no failure; the book 1365 links in 23 pages, 0 fail. After T5 the function of item 5 in `viewer.js` was renamed from `valueText` to `nonFiniteText`, because the name was already imported from `export.js` and the page failed to load (found by T6); no other line changed, and T6 ran on the renamed file (`viewer.js` 3d977ce41cec5b90).
+- T6 (`t6/control.log`, `t6/changed.log`, run folders `t6/run-control/` and `t6/run-changed/`): the WARs of the changed code (retrieval WAR 5f6703bc92008770) passed the 22 checks of the table. The control, the WARs of commit b8276711 built from a clone of it (retrieval WAR c863a71b2763488a), failed C1 to C5, C7, C9, C11, C12, C14 to C21, for the reasons the table names, and passed C6, C8, C10, C13 and C22. On the code before the change, `getDataToCsv.bash` wrote an empty field for NaN in the scalar, `null` in the waveform, and `1.7976931348623157e+308` for infinity; the measure page showed "Unexpected token 'N' ... is not valid JSON"; the browse page showed an empty value.
+- Runs of T6 not counted: two rehearsals (the first took the WARs of aa-20261208-3b21978a, an older build that `target` held, which is M31; the second found the collision of `valueText` in `viewer.js` and a wrong address of the browse page in the driver), and a first series whose C6 to C11 took their times from the answer of C2, so that on the control they failed for want of a time and not for the reason of the table; the driver now takes the time at which the command read each step back.
+- Not covered by a check: the JavaScript checks of the repository do not load `viewer.js` as a module, so the collision of names that T6 found would not fail them; this is outside this row.
 
 ##### Closure Evidence
 
@@ -1356,13 +1454,98 @@ Superseded Plan Artifacts: none
 
 ##### GitHub Projection
 
-Title: JSON answer holds a bare NaN
+Title: JSON answers write NaN and infinity in different ways
 Labels: bug
 GitHub Milestone: none
 Observed State: OPEN (2026-12-14)
 Observed Labels: bug
 Observed Milestone: none
 Last Compared: 2026-12-14 20:39 UTC; `gh issue view 100` read #100 OPEN after its creation under Issue authority: title JSON answer holds a bare NaN, label bug, assignee jeonghanlee, milestone none; remote updatedAt 2026-12-14T20:39:29Z
+
+#### M31 - Use the build of the present commit when target holds more than one build
+
+Origin: 2aecc361 / M31
+Identity History: none (named "Run check-type-change.sh when target holds more than one build" until 2026-12-15)
+GitHub Issue: none
+Status: In progress
+
+##### Summary
+
+`scripts/release-verification/check-type-change.sh` starts its appliance with `scripts/run-local-appliance.bash --war-dir "${ROOT}/target"` (line 140 at commit f149e1e5), and `run-local-appliance.bash` stops when the WAR folder does not hold exactly one build (line 130). Since the integration tests use the WARs of an earlier build day of the same commit, a `package` without `clean` is enough for them, and builds of several days and commits stay in `target`; on 2026-12-09 it held six. `clean` removes them but also the evidence folders under `target` that the register cites. As a result, step 3 of the plan of M30 could not run `check-type-change.sh`.
+
+On 2026-12-15 the same cause gave a quieter failure in M36 / T6: `scripts/ui-appliance.sh` takes the first name that the glob `"$war_folder"/*-"$war_component".war` gives (`find_war`, lines 164 to 170 at commit b8276711), which is the oldest build in name order, and started the appliance of the run with the WARs of aa-20261208-3b21978a while `target` also held those of the present commit; the run gave no warning, and its checks judged the code of another commit. `target` then held eleven builds of eight commits. The integration tests do not have the fault: `TomcatSetup.builtFinalName` (M28) uses the final name of the Maven run and otherwise the latest build day of the same commit for which all four WARs exist.
+
+##### Scope
+
+- One script, `scripts/select-build.sh` (POSIX `sh`, as `ui-appliance.sh`), prints the name of the build to use from a WAR folder, by the rule of `TomcatSetup.builtFinalName`: a folder that holds one build, all four WARs of it, gives that build; a folder that holds several gives the latest build day of the present commit (the commit of `git rev-parse HEAD` of the repository, matched by its first eight hexadecimal digits, the abbreviation of `pom.xml`) for which all four WARs exist; otherwise it exits with status 1 and a message that names the folder and the commit.
+- `scripts/ui-appliance.sh` copies the four WARs of that build.
+- `scripts/release-verification/check-type-change.sh` gives `run-local-appliance.bash` a folder of its run that holds the four WARs of that build alone.
+- The documents of the two scripts, where they say how the scripts find their WARs.
+
+Out of scope: the rule of `run-local-appliance.bash` that a WAR folder holds one build; the evidence folders under `target`; the integration tests, which have their own rule.
+
+##### Completion Criteria
+
+- With builds of several days and commits in `target`, `ui-appliance.sh` and `check-type-change.sh` use the build of the present commit, and the run records its name.
+- A folder of one build is used as it is, whatever its commit, so that a run on the WARs of an earlier commit (the control run of a check) stays possible with `--war-source`.
+- Without a complete build of the present commit, among several builds, both scripts stop before they start an appliance, with a message that names the folder and the commit.
+- A test of the rule in the default checks of the repository fails on the code before the change.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-09. The owner decided that this is recorded as its own work in the Backlog, apart from M30.
+- Decision Date: 2026-12-15. After `ui-appliance.sh` took an older build in M36 / T6, the owner directed that the selection of `ui-appliance.sh` is joined to this row and fixed now; the row moved from the Backlog into the Milestone section.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: 2026-12-15, the owner's direction to join and fix the two selections
+Implementation Authorization: 2026-12-15
+Superseded Plan Artifacts: none
+
+1. Add `scripts/select-build.sh WAR_DIR` with the rule of the Scope; it prints the build name on its standard output. Closed by T2 and T3.
+2. `scripts/ui-appliance.sh`: it copies the four WARs of the name that `select-build.sh` prints, in place of the glob of `find_war`, which is removed, and prints the name it uses. Closed by T2, T3 and T4.
+3. `scripts/release-verification/check-type-change.sh`: before it starts the appliance, it copies the four WARs of that name into a folder of its run and passes that folder with `--war-dir`, and its summary names the build. Closed by T1.
+4. The documents of the two scripts state the rule: `scripts/release-verification/README.md`, `scripts/ui-contracts/README.md` and the comment of `WAR_SOURCE` in `scripts/ui-contracts/common.sh`; the book and `TESTING.md` do not describe how these scripts find their WARs. Closed by the second-person review before the commit and by T5.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Integration | `unshare -rn bash scripts/release-verification/check-type-change.sh` with several builds in `target` | JDK 21, Linux | The script reaches every check and uses the build of the present commit |
+| T2 | Unit | `SelectBuildScriptTest` in the default suite: the shipped `select-build.sh`, copied into a git repository of the test, on folders of empty files named as WARs, in a temporary folder, against a git repository whose HEAD the test knows: (a) one build of another commit gives that build; (b) builds of several commits and days give the latest complete day of the present commit; (c) the latest day of the present commit without its `etl` WAR gives the day before; (d) several builds without the present commit stop with status 1 and a message that names the folder and the commit; (e) an empty folder stops with status 1; (f) a build whose commit has the first seven digits of the present commit and another eighth is not taken | Linux | Each case gives its expected name or status; the expected values come from the names the test creates |
+| T3 | Mutation | one scratch copy of `select-build.sh` for each row below, run through T2 | Linux | X0 passes; X1 takes a build of any commit and fails (b), (d) and (f); X2 does not require all four WARs and fails (c); X3 takes the earliest day and fails (b); X4 prints the first build when none is of the present commit and fails (d) and (e) |
+| T4 | System | `ui-appliance.sh` with `--war-source target`, which holds builds of several commits, and a command that prints the `Build:` line of the appliance log | JDK 21, Linux, Tomcat 9.0.124 | The line names the build of the present commit, the latest complete day |
+| T5 | Static | `sh -n`, `bash -n` and ShellCheck on the changed scripts; the build of the book with its link check | Linux | No finding |
+| T6 | System | the workflows of the pushed commit | GitHub Actions | Every job succeeds |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-12-15 03:02 to 03:05 UTC | OpenJDK 21.0.13.1, Linux, Tomcat 9.0.124, pvxs 1.5.3, `target` with 11 builds of 8 commits | Pass | 4 assertions, 4 passed, `[NOTE] build aa-20261215-b8276711`, `[VERDICT] Passed`; `OUTPUT_DIR/wars` held the four WARs of that build alone (`work/tmp/m31/t4-t1.log`, `t1-run/`, not tracked) |
+| T2 | 2026-12-15 03:01 UTC | OpenJDK 21.0.13.1, Linux, git | Pass | `SelectBuildScriptTest` 6 tests, no failure, on `select-build.sh` 4ffdaf0f973797ce and the test 834992dc9a5fd63a (first 16 digits of SHA-256; `work/tmp/m31/t2.log`) |
+| T3 | 2026-12-15 03:01 to 03:02 UTC | OpenJDK 21.0.13.1, Linux | Pass | X0 passed; X1 failed (b), (d) and (f), X2 (c), X3 (b), X4 (d) and (e), each as its prediction written before the run named; each copy passed `sh -n` (`work/tmp/m31/mut/`) |
+| T4 | 2026-12-15 03:05 to 03:07 UTC | OpenJDK 21.0.13.1, Linux, Tomcat 9.0.124, `target` with 11 builds | Pass | `ui-appliance.sh: WARs of aa-20261215-b8276711 from .../target`; the appliance log read `Build: aa-20261215-b8276711` and the run folder held its four WARs (`work/tmp/m31/t4.log`). A first call at 03:02 stopped before the selection because the command gave no `--softioc`; it is not counted |
+| T5 | 2026-12-15 03:08 UTC; 03:08 to 03:22 UTC for the suite of both rows | Linux, ShellCheck; OpenJDK 21.0.13.1, Node 24.16.0 | Pass | `sh -n` and `bash -n` of the changed scripts and ShellCheck of `select-build.sh`, `ui-appliance.sh` and `check-type-change.sh`: no finding (`work/tmp/m31/t5.log`); the book is not changed by this row. On the tree of this row and M36 together, `./mvnw -B -ntp verify` 1449 tests, no failure, 2 skipped, BUILD SUCCESS; `scripts/ui-routine-checks.bash` 256 passed, 0 failed; the book 1365 links in 23 pages, 0 fail (`work/tmp/final-verify.log`, `final-ui.log`, `final-book.log`) |
+| T6 | Not run | GitHub Actions | Pending | none |
+
+Under X3 of T3 the case (c) passes, because its later day lacks a WAR and only one day of the present commit is complete. Before the change, `ui-appliance.sh` took `aa-20261208-3b21978a` from the same `target` (M36 / T6, first rehearsal).
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: none
+Labels: none
+GitHub Milestone: none
+Observed State: none
+Observed Labels: none
+Observed Milestone: none
+Last Compared: never
+
 
 #### M37 - Answer the last sample before a range that starts inside a partition
 
@@ -2595,7 +2778,6 @@ Backlog rows are unassigned, use the same schema, and are excluded from the rele
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Scripts and checks | M22 | Read the informational JDK 25 job of the Maven workflow | Milestone | Complete | No | D13 | Retired on 2026-12-07 by D13: the JDK 25 job stays informational and its later results are not read under this row; the result of the job on the Maven run after its commit is recorded; [detail](#m22---read-the-informational-jdk-25-job-of-the-maven-workflow) |
 | Scripts and checks | M23 | Find why the push of 99ec67bc started no Maven run | Milestone | Not started | Yes | | The cause of the missing Maven run on the push of 99ec67bc is named, or the next push of a path outside `paths-ignore` is observed to start a Maven run and the missing run is recorded as not reproduced; [detail](#m23---find-why-the-push-of-99ec67bc-started-no-maven-run) |
-| Scripts and checks | M31 | Run check-type-change.sh when target holds more than one build | Milestone | Not started | Yes | | `check-type-change.sh` runs to its checks with builds of several days and commits in `target` and uses the build of the present commit; [detail](#m31---run-check-type-changesh-when-target-holds-more-than-one-build) |
 | Appliance defects | M35 | Check whether the monitor race of core-pva affects the appliance | Milestone | Not started | Yes | | Whether a PVA server of the appliance serves a monitor on a value that it updates is established from the code, and if one does, the loss of an update to a new monitor is confirmed or rejected on it by a run; [detail](#m35---check-whether-the-monitor-race-of-core-pva-affects-the-appliance) |
 
 ### Backlog Details
@@ -2715,66 +2897,6 @@ Superseded Plan Artifacts: none
 ##### GitHub Projection
 
 none: this row has no issue.
-
-#### M31 - Run check-type-change.sh when target holds more than one build
-
-Origin: 2aecc361 / M31
-Identity History: none
-GitHub Issue: none
-Status: Not started
-
-##### Summary
-
-`scripts/release-verification/check-type-change.sh` starts its appliance with `scripts/run-local-appliance.bash --war-dir "${ROOT}/target"` (line 140 at commit f149e1e5), and `run-local-appliance.bash` stops when the WAR folder does not hold exactly one build (line 130). Since the integration tests use the WARs of an earlier build day of the same commit, a `package` without `clean` is enough for them, and builds of several days and commits stay in `target`; on 2026-12-09 it held six. `clean` removes them but also the evidence folders under `target` that the register cites. As a result, step 3 of the plan of M30 could not run `check-type-change.sh`.
-
-##### Scope
-
-- Let `check-type-change.sh` select the build of the present commit when `target` holds more than one, for example by giving `run-local-appliance.bash` a WAR folder that holds only that build.
-
-Out of scope: the rule of `run-local-appliance.bash` that a WAR folder holds one build; the evidence folders under `target`.
-
-##### Completion Criteria
-
-- `check-type-change.sh` runs to its checks with several builds in `target` and uses the build of the present commit.
-
-##### Dependencies And Decisions
-
-- Decision Date: 2026-12-09. The owner decided that this is recorded as its own work in the Backlog, apart from M30.
-
-##### Implementation Plan
-
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
-Superseded Plan Artifacts: none
-
-1. Choose how `check-type-change.sh` selects the build of the present commit and bring it to the owner.
-
-##### Test Plan
-
-| Label | Layer | Method | Environment | Expected Result |
-| --- | --- | --- | --- | --- |
-| T1 | Integration | `unshare -rn bash scripts/release-verification/check-type-change.sh` with several builds in `target` | JDK 21, Linux | The script reaches every check and uses the build of the present commit |
-
-##### Verification Results
-
-| Label | Observed At | Environment | Result | Evidence |
-| --- | --- | --- | --- | --- |
-| T1 | Not run | JDK 21, Linux | Pending | none |
-
-##### Closure Evidence
-
-- none
-
-##### GitHub Projection
-
-Title: none
-Labels: none
-GitHub Milestone: none
-Observed State: none
-Observed Labels: none
-Observed Milestone: none
-Last Compared: never
 
 #### M35 - Check whether the monitor race of core-pva affects the appliance
 
