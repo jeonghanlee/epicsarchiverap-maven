@@ -34,6 +34,8 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Appliance defects | M36 | Write a value that is not a number as the same string in every JSON answer | Milestone | Complete | No |  | Every JSON answer of the appliance that carries a sample value (`getData.json`, `getDataForPVs.json`, `qw`, `jplot`, `getDataAtTime` of retrieval and of the engine) writes NaN, positive and negative infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, for a scalar, each element of a waveform and each field of a structure, and a strict JSON parser accepts it; the pages and the sample script of this repository that read these answers handle the strings; the book states it; [detail](#m36---write-a-value-that-is-not-a-number-as-the-same-string-in-every-json-answer) |
 | Scripts and checks | M31 | Use the build of the present commit when target holds more than one build | Milestone | Complete | No |  | `scripts/ui-appliance.sh` and `scripts/release-verification/check-type-change.sh` select their WARs by one rule, kept in one script: a folder of one build gives that build, a folder of several gives the latest build day of the present commit for which all four WARs exist, and a folder without one stops with a message that names the folder and the commit; a test of the rule fails on the code before the change; [detail](#m31---use-the-build-of-the-present-commit-when-target-holds-more-than-one-build) |
 | Appliance defects | M37 | Answer the last sample before a range that starts inside a partition | Milestone | Not started | Yes |  | An operator over a range that starts inside a partition at a time without a sample answers the last sample before the range as its first point, as it does for a range that starts where a partition starts; [detail](#m37---answer-the-last-sample-before-a-range-that-starts-inside-a-partition) |
+| Scripts and checks | M38 | Fail the checks when a shipped JavaScript module does not parse | Milestone | Not started | Yes |  | A check run by the Maven workflow parses every JavaScript file that the web applications serve as an ES module and fails on one that does not parse, and a scratch change that breaks one file makes it fail; [detail](#m38---fail-the-checks-when-a-shipped-javascript-module-does-not-parse) |
+| Appliance defects | M39 | Summarize a waveform as a waveform or say that an operator uses its first element | Milestone | Not started | Yes |  | A summary operator over an array PV answers either a value for each element or a refusal or a book statement that names what it computes, as the owner decides in the plan, and a test fails on the code before the change; [detail](#m39---summarize-a-waveform-as-a-waveform-or-say-that-an-operator-uses-its-first-element) |
 | Verification | M7 | Verify the handling of several aliases of one record in storage, management and retrieval | Milestone | Not started | Yes |  | A table, measured on a local appliance and a soft IOC whose record has two aliases, states what the appliance does on each path of archiving, retrieval, management and restart for the real name and for each alias, with every difference from the expected behavior classified as a defect, a documentation gap or intended behavior; [detail](#m7---verify-the-handling-of-several-aliases-of-one-record-in-storage-management-and-retrieval) |
 | Scripts and checks | M8 | Verify the proxy to an external Archiver Appliance | Milestone | Not started | Yes |  | An integration test on two appliances registers the second as an external `ARCHAPPL_PBRAW` server of the first and observes, through the first, the data, the name match and the value at a time of a PV archived only on the second; [detail](#m8---verify-the-proxy-to-an-external-archiver-appliance) |
 | Scripts and checks | M9 | Mail delivery for the alert checks | Milestone | Not started | Yes |  | emailHandler.py's mail delivery is available to the on-demand alert checks of M37 (previous document, commit bfb0dc71) with a defined configuration, timeout and failure contract and is verified against a real SMTP endpoint; [detail](#m9---mail-delivery-for-the-alert-checks) |
@@ -1614,6 +1616,130 @@ Observed State: OPEN (2026-12-14)
 Observed Labels: bug
 Observed Milestone: none
 Last Compared: 2026-12-14 21:02 UTC; `gh issue view 101` read #101 OPEN after its creation under Issue authority: title Operator answer lacks the sample before a range, label bug, assignee jeonghanlee, milestone none; remote updatedAt 2026-12-14T21:01:53Z
+
+#### M38 - Fail the checks when a shipped JavaScript module does not parse
+
+Origin: 2aecc361 / M38
+Identity History: none
+GitHub Issue: #102 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/102)
+Status: Not started
+
+##### Summary
+
+On 2026-12-15 the change of M36 declared a function `valueText` in `retrieval/staticcontent/viewer/viewer.js`, which already imports `valueText` from `export.js`. A browser refuses such a module with `SyntaxError: Identifier 'valueText' has already been declared`, so the viewer did not start. The checks of the repository passed with that file: `bash scripts/ui-routine-checks.bash` ran 256 tests with no failure (M36 / T5, 2026-12-15 02:23 UTC), `bash scripts/ui-static-checks.bash` does not read the syntax of a script, and `./mvnw verify` does not load the pages. Only the browser check M36 / T6 found it. The cause, read from the scripts: `ui-routine-checks.bash` runs the Node tests of `src/test/js/analyzer`, which import the modules they test; a module that no test imports, such as `viewer.js` with its page imports, is never parsed. 74 JavaScript files are served under the `staticcontent` folders. `node --input-type=module --check < viewer.js` refused the file with the collision and accepted the corrected one (2026-12-15).
+
+##### Scope
+
+- A check that parses every JavaScript file served under `src/main/org/epics/archiverappliance/**/staticcontent` as an ES module, or as a classic script where the file is one, and fails with the file and the message on the first that does not parse.
+- The check runs in the Maven workflow where Node runs today.
+
+Out of scope: the behaviour of the pages, which the browser contracts check.
+
+##### Completion Criteria
+
+- The check passes on the shipped files and fails on a copy of the tree where one file holds a declaration twice. Whether it also fails on an import of a name that the imported module does not export is decided in the plan: a parse does not find it, `node --input-type=module --check` accepted such a module on 2026-12-15, and only a check that links the imports of each module does.
+- The Maven workflow runs it.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-15. The owner directed that the gap found in M36 is recorded as a milestone row and filed as a bug.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Choose where the check lives (`ui-routine-checks.bash`, which already needs Node, or `ui-static-checks.bash`), how a classic script is told from a module, and whether the check also links the imports of each module, and bring it to the owner.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Static | the check on the shipped files, on a scratch copy with a duplicate declaration in `viewer.js`, and, when the plan has the check link the imports, on one with an import of a name that `export.js` does not export | Linux, Node | It passes on the shipped files and fails on each copy, naming the file |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Linux, Node | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: Shipped JavaScript modules are not checked for syntax
+Labels: bug
+GitHub Milestone: none
+Observed State: OPEN (2026-12-15)
+Observed Labels: bug
+Observed Milestone: none
+Last Compared: 2026-12-15 08:12 UTC; `gh issue view 102` read #102 OPEN after its creation under Issue authority: title Shipped JavaScript modules are not checked for syntax, label bug, assignee jeonghanlee, milestone none, body equal to the prepared text; remote updatedAt 2026-12-15T08:12:48Z
+
+#### M39 - Summarize a waveform as a waveform or say that an operator uses its first element
+
+Origin: 2aecc361 / M39
+Identity History: none
+GitHub Issue: #103 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/103)
+Status: Not started
+
+##### Summary
+
+A summary operator such as `mean_60` over a waveform PV answers the summary of the first element of each sample and nothing else. Observed on 2026-12-15 in M36 / T1: a waveform of three elements whose samples were `[1, x, 2]` answered `1.0` for every bin of `mean_60` and `mean_3600`. The cause, read from the code: the collectors of `SummaryStatsPostProcessor` read the value of a sample with `getValue()`, and `VectorValue.getValue()` returns the first element (`src/main/org/epics/archiverappliance/data/VectorValue.java`, `return values.get(0)`). Of the operators, only `stats` (`Statistics`) and `optimized` (`Optimized`) collect a whole array (`SummaryStatsVectorCollector`). The book does not say what a summary operator computes for an array PV, so a reader takes the answer for the summary of the waveform. The code predates the fork.
+
+##### Scope
+
+- What a summary operator answers for an array PV, decided by the owner in the plan: a value for each element, a refusal with HTTP 400 and the reason, or the first element as today with a statement in the book.
+- The operators of the registry that read the value of a sample through `getValue()`; T1 lists which they are, by a run of each operator over a waveform whose elements differ, and which keep a whole sample as it is.
+
+Out of scope: `stats` and `optimized`, which already collect a whole array; the Waveform tab of the viewer, which reads raw frames.
+
+##### Completion Criteria
+
+- For a waveform PV, each summary operator of the Scope answers what the owner decided, through `getData.json` and the pvAccess action; a test in the default suite fails on the code before the change.
+- The book states it.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-15. The owner directed that the observation of M36 / T1 is recorded as a milestone row and filed as a bug.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Confirm by a run, for each summary operator, what it answers for a waveform PV, and bring the three ways of the Scope to the owner. Closed by T1.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Integration | `getData.json` of the real `DataRetrievalServlet`, with only the HTTP transport substituted, for a waveform PV whose elements differ, with each summary operator of the Scope | JDK 21, Linux | What each operator answers is recorded with its evidence |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | JDK 21, Linux | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: Summary operators use only the first element of a waveform
+Labels: bug
+GitHub Milestone: none
+Observed State: OPEN (2026-12-15)
+Observed Labels: bug
+Observed Milestone: none
+Last Compared: 2026-12-15 08:12 UTC; `gh issue view 103` read #103 OPEN after its creation under Issue authority: title Summary operators use only the first element of a waveform, label bug, assignee jeonghanlee, milestone none, body equal to the prepared text; remote updatedAt 2026-12-15T08:12:50Z
 
 #### M7 - Verify the handling of several aliases of one record in storage, management and retrieval
 
