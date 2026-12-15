@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. M36 is Complete: every JSON answer that carries a sample value writes NaN and infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, and issue #100 is closed. M31 is Complete: `ui-appliance.sh` and `check-type-change.sh` choose their WARs with `scripts/select-build.sh`, the build of the present commit when `target` holds several. Next: M37 (issue #101), an operator over a range that starts inside a partition does not answer the last sample before the range; its first step runs the probe on the present code and on the parent of commit 60cdeeb6. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. M36 is Complete: every JSON answer that carries a sample value writes NaN and infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, and issue #100 is closed. M31 is Complete: `ui-appliance.sh` and `check-type-change.sh` choose their WARs with `scripts/select-build.sh`, the build of the present commit when `target` holds several. Next: M37 (issue #101), widened on 2026-12-15 after its probe (M37 / T1): most operators answer the last sample before a range late, at the middle of the bin before, as a summary, from an older partition, or not at all, and some answer a sample before a range that starts at a sample; its next step probes the readings through other stores, appliances and plugins (M37 / T2), whose size goes to the owner first. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -33,7 +33,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Appliance defects | M34 | Read cached post-processor files without losing data | Milestone | Complete | No |  | A retrieval with an operator answers the same data whether or not the store holds cached post-processor files: every operator is computed from the raw files, and the ETL writes no cached file; the two defects reported on 2026-12-13, confirmed on this fork on 2026-12-14, are fixed; [detail](#m34---read-cached-post-processor-files-without-losing-data) |
 | Appliance defects | M36 | Write a value that is not a number as the same string in every JSON answer | Milestone | Complete | No |  | Every JSON answer of the appliance that carries a sample value (`getData.json`, `getDataForPVs.json`, `qw`, `jplot`, `getDataAtTime` of retrieval and of the engine) writes NaN, positive and negative infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, for a scalar, each element of a waveform and each field of a structure, and a strict JSON parser accepts it; the pages and the sample script of this repository that read these answers handle the strings; the book states it; [detail](#m36---write-a-value-that-is-not-a-number-as-the-same-string-in-every-json-answer) |
 | Scripts and checks | M31 | Use the build of the present commit when target holds more than one build | Milestone | Complete | No |  | `scripts/ui-appliance.sh` and `scripts/release-verification/check-type-change.sh` select their WARs by one rule, kept in one script: a folder of one build gives that build, a folder of several gives the latest build day of the present commit for which all four WARs exist, and a folder without one stops with a message that names the folder and the commit; a test of the rule fails on the code before the change; [detail](#m31---use-the-build-of-the-present-commit-when-target-holds-more-than-one-build) |
-| Appliance defects | M37 | Answer the last sample before a range that starts inside a partition | Milestone | Not started | Yes |  | An operator over a range that starts inside a partition at a time without a sample answers the last sample before the range as its first point, as it does for a range that starts where a partition starts; [detail](#m37---answer-the-last-sample-before-a-range-that-starts-inside-a-partition) |
+| Appliance defects | M37 | Answer the last sample before a range as a point of its own from every operator | Milestone | In progress | No |  | Every operator of the registry, through `getData` and the pvAccess action, answers a range that starts at a time without a sample with the last sample before the range as its first point, with the time and the value of that sample, and a range that starts at a sample with no sample before it, whatever the partitions of the store and wherever the start lies in a bin; the bins of the range take only the samples of the range; [detail](#m37---answer-the-last-sample-before-a-range-as-a-point-of-its-own-from-every-operator) |
 | Scripts and checks | M38 | Fail the checks when a shipped JavaScript module does not parse | Milestone | Not started | Yes |  | A check run by the Maven workflow parses every JavaScript file that the web applications serve as an ES module and fails on one that does not parse, and a scratch change that breaks one file makes it fail; [detail](#m38---fail-the-checks-when-a-shipped-javascript-module-does-not-parse) |
 | Appliance defects | M39 | Summarize a waveform as a waveform or say that an operator uses its first element | Milestone | Not started | Yes |  | A summary operator over an array PV answers either a value for each element or a refusal or a book statement that names what it computes, as the owner decides in the plan, and a test fails on the code before the change; [detail](#m39---summarize-a-waveform-as-a-waveform-or-say-that-an-operator-uses-its-first-element) |
 | Verification | M7 | Verify the handling of several aliases of one record in storage, management and retrieval | Milestone | Not started | Yes |  | A table, measured on a local appliance and a soft IOC whose record has two aliases, states what the appliance does on each path of archiving, retrieval, management and restart for the real name and for each alias, with every difference from the expected behavior classified as a defect, a documentation gap or intended behavior; [detail](#m7---verify-the-handling-of-several-aliases-of-one-record-in-storage-management-and-retrieval) |
@@ -1550,12 +1550,12 @@ Observed Milestone: none
 Last Compared: never
 
 
-#### M37 - Answer the last sample before a range that starts inside a partition
+#### M37 - Answer the last sample before a range as a point of its own from every operator
 
 Origin: 2aecc361 / M37
-Identity History: none
+Identity History: title widened on 2026-12-15 from "Answer the last sample before a range that starts inside a partition"
 GitHub Issue: #101 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/101)
-Status: Not started
+Status: In progress
 
 ##### Summary
 
@@ -1563,45 +1563,57 @@ On 2026-12-14 the owner decided, in M34, the rule for a range that starts at a t
 
 A probe on the changed tree of M34 confirmed it with the real `DataRetrievalServlet`, only the HTTP transport substituted, on 1 Hz data in hourly partitions (the data of M34 / T3, the control PV, `to` at 02:59:59): from 01:30:00.500 `mean_3600`, `count_3600` and `firstSample_3600` answer 2 points and no point for the sample before the range, and `mean_900` answers a first point with the value 3599, the last sample of the partition before, not the sample at 01:30:00; from 01:00:00.500 and from 01:00:00.000 (the sample at 01:00:00 is left out) each answers the sample at 00:59:59 as its first point. The probe was a test method added to a scratch copy of the tree (`work/tmp/m34/mut/X0/probe-rule.log`, not tracked).
 
-Read from the code and not run: `PlainPBStoragePlugin.getDataForPV` reads the file of the partition in which the range starts from the start time on, so an operator never receives the samples of that partition before the start; the only sample before the range that it receives is the last event of the partition before. The parts named here predate the fork by the history of the repository (the handling of the sample before the start in `SummaryStatsPostProcessor` and `FirstSamplePP` since commit 573cbfe5 of 2014, changed by 88a3668b and 8c542625 of 2025; the last event of the partition before since a949151c of 2015); this fork changed the stamp of a bin in `SummaryStatsPostProcessor` with commit 60cdeeb6 of 2026-11-03, and no run on the code before that commit was made. The change of M34 does not touch these parts. With a store of one partition a year, the last sample of the partition before is a sample of the year before.
+The probe M37 / T1 (2026-12-15) ran every operator of the registry on the current code and on the parent of commit 60cdeeb6 and found the defect wider: of 276 answers, 63 follow the rule. The two codes answer alike, so the change of the bin stamp of this fork takes no part. Read from the code after the probe, three steps of the reading decide the answer, each of them older than the fork:
+
+- The store: `PlainPBStoragePlugin.getDataForPV` reads the partition in which the range starts from the start on and adds the last event of the partition before (since a949151c of 2015); an operator never receives a sample of the same partition before the start, and receives an older one instead.
+- The operator: `SummaryStatsPostProcessor`, under most of the registry and the `optimized` family, puts the sample before the start into the bin before the first bin (`firstBin - 1`) and answers that bin, stamped at its middle and summarized (a count of 1, a deviation of 0), not the sample (since 573cbfe5 of 2014; its comment says that a bin before the first gives incorrect summaries). Its step for a stream without a sample in the range runs for each stream, so the one-event stream of the partition before adds the sample before the start even when a later stream holds a sample at the start. `firstSample`, `deadBand` and `ignoreflyers` answer the sample as a point of its own.
+- The merge: `MergeDedupConsumer`, and its copy `PvaMergeDedupConsumer` for the pvAccess action, keep only the last event at or before the start; a bin stamped at the start, as the middle of the first bin is for a start at 01:30:00 with bins of an hour, replaces the point before it.
+
+Not yet run: a PV whose sample before the start lies in another store of its chain, a reading through another appliance (`PBOverHTTPStoragePlugin`) or a failover store (`DataSourceResolution`), `MergeDedupStoragePlugin` and the Channel Archiver plugin.
 
 ##### Scope
 
-- Give an operator the last sample before the start of the range from the partition in which the range starts, and answer it as the rule says.
+- The store, the operators and the merge, so that every operator of the registry answers the sample before a range as the rule says, through `getData` in each format and through the pvAccess action.
+- A probe of the readings named as not yet run in the Summary; a defect found there is recorded as a row of its own unless the owner adds it here.
 
 Out of scope: the answer for raw data, which already starts with the last sample before the range.
 
 ##### Completion Criteria
 
-- For a range that starts inside a partition at a time without a sample, each operator answers the last sample before the range as its first point, with the value and time of that sample, and the bins of the range are computed from the samples of the range alone; a test in the default suite fails on the code before the change.
-- For a range that starts at a sample, no sample before the range is answered.
-- The book states the rule without the exception for a range that starts inside a partition.
+- For a range that starts at a time without a sample, each operator of the registry answers the last sample before the range as its first point, with the time and the value of that sample, for a store of one partition and one of several and for a start inside a bin, at a bin start and at the middle of a bin; the bins of the range are computed from the samples of the range alone.
+- For a range that starts at a sample, no operator answers a sample before the range.
+- `getData.json` and the pvAccess action answer alike; a test in the default suite fails on the code before the change.
+- The book states the rule for every operator.
 
 ##### Dependencies And Decisions
 
 - Decision Date: 2026-12-14. The owner directed that the finding is recorded as a row with an issue of its own and that M34 keeps its scope.
+- Decision Date: 2026-12-15. After M37 / T1 the owner widened the row to every operator, the store, the operators and the merge together, and had the readings not yet run probed first.
 
 ##### Implementation Plan
 
 Plan Status: draft
 Plan Acceptance: none
 Implementation Authorization: none
-Superseded Plan Artifacts: none
+Superseded Plan Artifacts: the plan accepted on 2026-12-15 with step 1 and its run T1, which is done
 
-1. Confirm by a run where the sample before the range is lost, for each operator of the registry and for a store of one partition a year, on the current code and on the code before commit 60cdeeb6, which tells whether the change of the bin stamp of this fork takes part. Closed by T1.
-2. Plan the change with the owner.
+1. Confirm by a run where the sample before the range is lost, for each operator of the registry and for a store of one partition a year, on the current code and on the code before commit 60cdeeb6. Closed by T1.
+2. Probe the readings named as not yet run in the Summary, and a start inside a bin away from its middle; bring the size of T2 to the owner first. Closed by T2.
+3. Plan the change of the store, the operators and the merge with the owner.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
 | T1 | Integration | `getData.json` of the real `DataRetrievalServlet`, with only the HTTP transport substituted, for each operator of the registry over a range that starts inside a partition and over one that starts where a partition starts, without a sample at the start, against the values that the rule gives; run on the current code and on the parent of commit 60cdeeb6 | JDK 21, Linux | The defect is confirmed or rejected for each operator with its evidence, on each of the two codes |
+| T2 | Integration | The same answers for a start inside a bin away from its middle, for a PV whose sample before the start lies in another store of its chain, through another appliance, through a failover store, through `MergeDedupStoragePlugin` and the Channel Archiver plugin, and through the pvAccess action | JDK 21, Linux | The defect is confirmed or rejected for each reading with its evidence |
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | JDK 21, Linux | Pending | none |
+| T1 | 2026-12-15 08:20 to 08:21 UTC | JDK 21, Linux | Pass | The defect is confirmed on both codes and is wider than the Summary states. A probe class added to an untracked copy of commit 392b3c07 and of commit 4ac950f3, the parent of 60cdeeb6 (one run of each, exit 0), asked `getData.json` of the real `DataRetrievalServlet`, only the HTTP transport substituted, with the 28 operator arguments of the registry and the 18 no-fill variants (46), over ranges to 02:59:59 that start at 01:30:00 (A, inside a partition and a bin, no sample), at 01:00:00 (B, at a partition and bin start, no sample) and at 01:15:00 (C, at a sample), from a store of hourly partitions and one of a partition a year; the data is one sample a second of 2011-01-01 00:00 to 03:00 with the value of its second, without 01:00:00 and 01:30:00. The judgment takes the expected answer from the rule: for A and B one point with the time and value of the last sample before the range (01:29:59, 5399; 00:59:59, 3599), for C no point before the range. Current code, 276 answers, 63 as the rule says, 213 not: (1) `deadBand`, `firstSample_3600` and `ignoreflyers_3600_3` answer A and B as the rule says, and `lastSample_3600` B, in both stores; (2) for B, 20 binned operators answer the value 3599 at 00:30:00, the middle of the bin before, `optimized_100` and `optimizedSample_100` answer it at 00:59:03.5, 14 answer another value at 00:30:00 (a count of 1, a deviation of 0) and 6 answer none, in both stores; (3) for A no point before the range from 38 operators in the hourly store and 41 in the yearly one, the hourly store answers the last sample of the partition before (3599) instead of 5399 from `lastSample_3600` and the 4 of the `optimized` family, and the yearly store answers 5399 at the middle of a bin, 01:29:14.5, from `optimized_100` and `optimizedSample_100`; (4) for C, which the rule answers with no point before the range, 39 operators of the hourly store answer one: 34 a point at 00:30:00 that summarizes the sample 3599 of the partition before (3599 from 18, 0 from 8, 1 from 2, NaN from 4, an array from 2), `lastSample_3600` that sample at 00:59:59, and the 4 of the `optimized` family a bin at 01:14:49 that starts before the range; the yearly store answers none but for those 4. The two codes answer byte for byte alike except 12 answers of `kurtosis` and `skewness` that the old code writes with a bare NaN (the defect of M36) and 16 of the `optimized` family where the old code leaves out the last part bin that 60cdeeb6 stamps at the end of the range; the change of the bin stamp takes no part in the sample before the range. Evidence: `work/tmp/m37/` (not tracked): `RangeStartProbeTest.java`, `run.bash`, `judge.pl`, `cur/` and `old/` with `identity.txt`, `probe.tsv` and `judged.tsv`, `hashes.txt` |
+| T2 | Not run | JDK 21, Linux | Pending | none |
 
 ##### Closure Evidence
 
@@ -1609,13 +1621,13 @@ Superseded Plan Artifacts: none
 
 ##### GitHub Projection
 
-Title: Operator answer lacks the sample before a range
+Title: Operators misplace the sample before a range
 Labels: bug
 GitHub Milestone: none
-Observed State: OPEN (2026-12-14)
+Observed State: OPEN (2026-12-15)
 Observed Labels: bug
 Observed Milestone: none
-Last Compared: 2026-12-14 21:02 UTC; `gh issue view 101` read #101 OPEN after its creation under Issue authority: title Operator answer lacks the sample before a range, label bug, assignee jeonghanlee, milestone none; remote updatedAt 2026-12-14T21:01:53Z
+Last Compared: 2026-12-15 09:01 UTC; `gh issue view 101` read #101 OPEN after the edit of its title and body to the widened scope under Issue authority: title Operators misplace the sample before a range, label bug, assignee jeonghanlee, milestone none, no comment, body equal to the prepared text; remote updatedAt 2026-12-15T09:01:08Z
 
 #### M38 - Fail the checks when a shipped JavaScript module does not parse
 
