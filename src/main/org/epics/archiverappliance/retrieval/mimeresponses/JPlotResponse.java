@@ -37,7 +37,7 @@ public class JPlotResponse implements MimeResponse {
 		} else {
 			out.println(",");
 		}
-        out.print("[" + e.getEventTimeStamp().toEpochMilli() + ", " + e.getSampleValue().toString() + "]");
+        out.print("[" + e.getEventTimeStamp().toEpochMilli() + ", " + e.getSampleValue().toJSONString() + "]");
 	}
 
 	@Override

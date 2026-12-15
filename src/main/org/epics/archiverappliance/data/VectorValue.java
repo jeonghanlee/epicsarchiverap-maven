@@ -91,7 +91,7 @@ public class VectorValue <T extends Number> implements SampleValue {
 		buf.append('[');
 		for(T value : values) {
 			if(first) { first = false; } else { buf.append(","); }
-			buf.append(value.toString());
+			buf.append(JsonNumbers.text(value));
 		}
 		buf.append(']');
 		return buf.toString();

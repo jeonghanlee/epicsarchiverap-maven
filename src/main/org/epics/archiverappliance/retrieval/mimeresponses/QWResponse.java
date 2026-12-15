@@ -43,7 +43,6 @@ public class QWResponse implements MimeResponse {
 			out.println(",");
 		}
 		String valJS = evnt.getSampleValue().toJSONString();
-		if(valJS.equals("NaN")) { valJS = "null"; }
         out.print("{ \"millis\": " + (evnt.getEpochSeconds() * 1000 + evnt.getEventTimeStamp().getNano() / 1000000)
 				+ ", \"val\": " + valJS
 				+ consumeMetadata(evnt)

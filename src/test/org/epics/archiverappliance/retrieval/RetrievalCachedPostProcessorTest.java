@@ -344,9 +344,7 @@ class RetrievalCachedPostProcessorTest {
                 ServletTransportFixture.request("getData.json", query(pv, operator, range)), response.transport);
         assertEquals(200, response.status, operator + ": " + response.message);
         JSONArray all = new JSONArray();
-        // The JSON answer writes a value that is not a number as a bare NaN, which the parser refuses.
-        String body = response.body().replaceAll("(?<=[:,\\[ ])NaN(?=[,\\]} ])", "\"NaN\"");
-        for (Object entry : (JSONArray) JSONValue.parseWithException(body)) {
+        for (Object entry : (JSONArray) JSONValue.parseWithException(response.body())) {
             all.addAll((JSONArray) ((JSONObject) entry).get("data"));
         }
         return all;

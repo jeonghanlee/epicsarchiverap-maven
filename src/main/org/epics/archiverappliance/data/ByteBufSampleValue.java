@@ -108,11 +108,11 @@ public class ByteBufSampleValue implements SampleValue {
 
 		}
 		if (type == PVADouble.class) {
-			return ((PVADouble) pvaData).get();
+			return JsonNumbers.value(((PVADouble) pvaData).get());
 
 		}
 		if (type == PVAFloat.class) {
-			return ((PVAFloat) pvaData).get();
+			return JsonNumbers.value(((PVAFloat) pvaData).get());
 
 		}
 		if (type == PVAInt.class) {
@@ -152,18 +152,18 @@ public class ByteBufSampleValue implements SampleValue {
 		}
 		if (type == PVADoubleArray.class) {
 			double[] data = ((PVADoubleArray) pvaData).get();
-			ArrayList<Double> vals = new ArrayList<>();
+			ArrayList<Object> vals = new ArrayList<>();
 			for (double dataitem : data) {
-				vals.add(dataitem);
+				vals.add(JsonNumbers.value(dataitem));
 			}
 			return vals;
 
 		}
 		if (type == PVAFloatArray.class) {
 			float[] data = ((PVAFloatArray) pvaData).get();
-			ArrayList<Float> vals = new ArrayList<>();
+			ArrayList<Object> vals = new ArrayList<>();
 			for (float dataitem : data) {
-				vals.add(dataitem);
+				vals.add(JsonNumbers.value(dataitem));
 			}
 			return vals;
 

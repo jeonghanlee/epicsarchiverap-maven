@@ -1,0 +1,12 @@
+[ 
+{ "meta": { "name": "NonFinite:control:waveDouble" , "PREC": "0" },
+"data": [ 
+{ "secs": 1293840000, "val": [1.0,1.0,2.0], "nanos": 0, "severity":0, "status":0 },
+{ "secs": 1293840060, "val": [1.0,1.5,2.0], "nanos": 0, "severity":0, "status":0 },
+{ "secs": 1293840120, "val": [1.0,2.0,2.0], "nanos": 0, "severity":0, "status":0 },
+{ "secs": 1293840180, "val": [1.0,2.5,2.0], "nanos": 0, "severity":0, "status":0 },
+{ "secs": 1293840240, "val": [1.0,3.0,2.0], "nanos": 0, "severity":0, "status":0 },
+{ "secs": 1293840300, "val": [1.0,3.5,2.0], "nanos": 0, "severity":0, "status":0 },
+{ "secs": 1293840360, "val": [1.0,4.0,2.0], "nanos": 0, "severity":0, "status":0 }
+] }
+ ]

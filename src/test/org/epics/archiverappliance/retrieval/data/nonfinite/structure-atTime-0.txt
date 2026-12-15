@@ -1,0 +1,1 @@
+{"NonFinite:control:structure":{"severity":0,"val":{"timeStamp":{"secondsPastEpoch":1293840000,"userTag":0,"nanoseconds":0},"alarm":{"severity":0,"status":0},"value":1.0},"nanos":0,"secs":1293840000,"status":0}}

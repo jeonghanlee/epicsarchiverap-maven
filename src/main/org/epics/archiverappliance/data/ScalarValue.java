@@ -72,7 +72,7 @@ public class ScalarValue<T extends Number> implements SampleValue {
 
 	@Override
 	public String toJSONString() {
-		return value.toString();
+		return JsonNumbers.text(value);
 	}
 
 	@Override

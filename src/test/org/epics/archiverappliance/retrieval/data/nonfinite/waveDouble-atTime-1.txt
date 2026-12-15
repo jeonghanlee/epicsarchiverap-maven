@@ -1,0 +1,1 @@
+{"NonFinite:control:waveDouble":{"severity":0,"val":[1.0,1.5,2.0],"nanos":0,"secs":1293840060,"status":0}}

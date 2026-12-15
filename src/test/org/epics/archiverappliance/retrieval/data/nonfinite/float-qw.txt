@@ -1,0 +1,11 @@
+[ 
+{ "meta": { "name": "NonFinite:control:float" , "waveform": false , "PREC": "0" },
+"data": [ 
+{ "millis": 1293840000000, "val": 1.0 },
+{ "millis": 1293840060000, "val": 1.5 },
+{ "millis": 1293840120000, "val": 2.0 },
+{ "millis": 1293840180000, "val": 2.5 },
+{ "millis": 1293840240000, "val": 3.0 },
+{ "millis": 1293840300000, "val": 3.5 },
+{ "millis": 1293840360000, "val": 4.0 }] }
+ ]

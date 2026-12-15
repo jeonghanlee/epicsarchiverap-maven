@@ -119,6 +119,8 @@ with this object:
 | `jplot`, `qw` | `application/json` | JSON shapes for plotting clients |
 | `flx` | `text/xml` | an XML shape |
 
+A value that is not a finite number has no JSON number, so the JSON answers (`json`, `jplot`, `qw` and `getDataAtTime`) write it as a string: NaN as `"NaN"`, positive infinity as `"Infinity"` and negative infinity as `"-Infinity"`. This holds for a scalar, for each element of a waveform and for each field of a structure; every finite number is a JSON number. A client reads `val` as a number or as one of these three strings; one that reads the answer with a parser that took the bare tokens, such as the `json` module of Python, now receives the string, which `float()` turns into the number. `csv`, `txt` and `flx` write such a value as the text `NaN`, `Infinity` or `-Infinity`.
+
 ## Post-processing
 
 A post-processor reduces the data on the server. Write it around the PV

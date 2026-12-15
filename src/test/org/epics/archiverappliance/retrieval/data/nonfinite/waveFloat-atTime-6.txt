@@ -1,0 +1,1 @@
+{"NonFinite:control:waveFloat":{"severity":0,"val":[1.0,4.0,2.0],"nanos":0,"secs":1293840360,"status":0}}

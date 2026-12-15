@@ -1,0 +1,1 @@
+{"NonFinite:control:float":{"severity":0,"val":1.5,"nanos":0,"secs":1293840060,"status":0}}

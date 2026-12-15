@@ -270,6 +270,14 @@ function autoSeconds(from, to) {
     return Math.max(1, Math.ceil((to - from) / 1000 / TARGET_SAMPLES));
 }
 
+// The words that the retrieval writes, as strings, for a value that is not a finite number.
+const NON_FINITE_WORDS = new Set(["NaN", "Infinity", "-Infinity"]);
+
+/** The text of a value that is not drawn: one of the words above as it is, any other value as JSON. */
+function nonFiniteText(value) {
+    return NON_FINITE_WORDS.has(value) ? value : JSON.stringify(value ?? null);
+}
+
 /** The resolution of a range under the interval option: raw records, or the whole seconds of the means. */
 function resolutionOf(from, to) {
     return state.interval === "raw" ? "raw" : state.interval === "auto" ? autoSeconds(from, to) : state.interval;
@@ -349,7 +357,7 @@ async function fetchSeries(name, kind, seconds, from, to, signal) {
         const t = secs * 1000 + Math.floor(nanos / 1e6);
         const severity = Number(sample.severity) || 0;
         if (finite) points.push({ t, v: sample.val, s: severity, g: lost });
-        records.push({ secs, nanos, t, v: finite ? sample.val : null, text: finite ? null : JSON.stringify(sample.val ?? null),
+        records.push({ secs, nanos, t, v: finite ? sample.val : null, text: finite ? null : nonFiniteText(sample.val),
             severity, status: Number(sample.status) || 0, lost });
     }
     const form = !first ? "No samples" : points.length ? "Numeric samples" : first.data.length ? "No supported scalar samples" : "No samples";
@@ -1098,7 +1106,7 @@ async function dataAtTime(names, at) {
         const event = body && typeof body === "object" ? body[name] : null;
         if (!event || event.secs === undefined) continue;
         const finite = typeof event.val === "number" && Number.isFinite(event.val);
-        out.set(name, { secs: Number(event.secs), nanos: Number(event.nanos || 0), v: finite ? event.val : null, text: finite ? null : JSON.stringify(event.val ?? null),
+        out.set(name, { secs: Number(event.secs), nanos: Number(event.nanos || 0), v: finite ? event.val : null, text: finite ? null : nonFiniteText(event.val),
             severity: Number(event.severity) || 0, status: Number(event.status) || 0, lost: false });
     }
     return out;

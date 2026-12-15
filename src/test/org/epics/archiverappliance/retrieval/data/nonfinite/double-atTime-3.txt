@@ -1,0 +1,1 @@
+{"NonFinite:control:double":{"severity":0,"val":2.5,"nanos":0,"secs":1293840180,"status":0}}
