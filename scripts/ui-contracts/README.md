@@ -51,7 +51,7 @@ Output: `work/ui-contracts/LABEL` (run folder), `work/ui-contracts/LABEL.log` (e
 
     KINDS_EXTRA="SR:GEN:IMG:LASER=laser SR:GEN:IMG:ALS=als SR:GEN:IMG:AIRY=airy SR:GEN:IMG:SCREEN=screen SR:GEN:IMG:BOUND=bound" APPLIANCE_OPTIONS="--retrieval-heap 1g --engine-heap 1g" bash scripts/ui-contracts/run.sh LABEL waveform/step5-driver.cjs waveform/expect5.pl
 
-`WAR_SOURCE` selects the folder with the four WARs (default `target`); a contract run of a
+`WAR_SOURCE` selects the folder of built WARs (default `target`); `ui-appliance.sh` takes the build it holds when it holds one, and otherwise the latest build day of the present commit for which all four WARs exist (`scripts/select-build.sh`), and stops when there is none; a contract run of a
 release candidate needs WARs built from that candidate. A run folder is about 1.5 GB and stays after the run (`run-series.sh` removes its own); remove a run folder when its results are no longer needed.
 
 ## Prove that the checks can fail

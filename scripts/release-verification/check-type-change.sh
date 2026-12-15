@@ -4,7 +4,8 @@
 # restarts with RECORD_CHANGE=Types (the same name as a longin, unit mm, no precision), and the type of the PV becomes DBR_SCALAR_INT
 # between pauseArchivingPV and resumeArchivingPV. getPVTypeInfo is read before the restart and after the first event that follows the
 # resume; when EVENT_TIMEOUT seconds pass without one, it is read as it is then and the summary carries a NOTE. The WARs must already be
-# built in target/ by "./mvnw clean package".
+# built in target/ by "./mvnw package"; when target holds several builds, scripts/select-build.sh chooses that of the present commit, and
+# its four WARs are copied into OUTPUT_DIR/wars, the folder the appliance starts from. The summary names the build.
 # Usage:  unshare -rn bash scripts/release-verification/check-type-change.sh
 # Environment (required): PVXS_BIN     folder with softIocPVX
 #                         TOMCAT_HOME  Tomcat 9 folder
@@ -40,6 +41,7 @@ TEST_COMPLETE=0
 FAILED_DETAILS=()
 INCOMPLETE_DETAILS=()
 NOTES=()
+BUILD=""
 OUT=""
 IOC_DIR="${IOC_DIR:-${DEFAULT_IOC_DIR}}"
 IOC_PID=""
@@ -134,10 +136,21 @@ function stop_ioc {
     IOC_PID=""
 }
 
+# Copies the four WARs of the build that scripts/select-build.sh chooses from target into OUT/wars, a folder of that build alone.
+function select_wars {
+    local component
+    BUILD=$(sh "${ROOT}/scripts/select-build.sh" "${ROOT}/target") || die "no build to use in ${ROOT}/target"
+    mkdir -p "${OUT}/wars"
+    for component in mgmt engine etl retrieval; do
+        cp "${ROOT}/target/${BUILD}-${component}.war" "${OUT}/wars/" || die "cannot copy the ${component} WAR of ${BUILD}"
+    done
+    NOTES+=("build ${BUILD}")
+}
+
 # Starts the local appliance in the run folder OUT/appliance and waits until the launcher writes "ready"; the launcher bounds the start.
 function start_appliance {
     local run_dir="${OUT}/appliance"
-    bash "${ROOT}/scripts/run-local-appliance.bash" --war-dir "${ROOT}/target" --tomcat-home "${TOMCAT_HOME}" --port-base "${PORT_BASE}" \
+    bash "${ROOT}/scripts/run-local-appliance.bash" --war-dir "${OUT}/wars" --tomcat-home "${TOMCAT_HOME}" --port-base "${PORT_BASE}" \
         "${run_dir}" > "${OUT}/appliance.log" 2>&1 < /dev/null &
     APPLIANCE_PID=$!
     until [[ -f "${run_dir}/status" && "$(< "${run_dir}/status")" == "ready" ]]; do
@@ -265,8 +278,9 @@ function main {
         git -C "${ROOT}" rev-parse HEAD
         command -v softIocPVX
     } > "${OUT}/run.txt"
+    select_wars
     sha256sum "${BASH_SOURCE[0]}" "${ROOT}/scripts/run-local-appliance.bash" "${IOC_DIR}/st.cmd" "${IOC_DIR}"/ConsoleChartPVs*.db \
-        "${ROOT}"/target/*.war > "${OUT}/sources.sha256"
+        "${ROOT}/scripts/select-build.sh" "${OUT}"/wars/*.war > "${OUT}/sources.sha256"
 
     printf "Step: archive %s from the default records\n" "${PV}"
     start_ioc "" "${OUT}/ioc-default.log"

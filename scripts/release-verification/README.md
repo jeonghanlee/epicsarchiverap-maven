@@ -60,6 +60,10 @@ namespace, and stops both at the end; no service of the workstation is touched. 
 before the restart and after the first event that follows the resume. When no event follows within 60 s, it reads `getPVTypeInfo` as it is then and
 the summary carries a `[NOTE]` line.
 
+The appliance starts from the four WARs of one build, which `scripts/select-build.sh` names from `target` and the script copies into `OUTPUT_DIR/wars`:
+the build that `target` holds when it holds one, otherwise the latest build day of the present commit for which all four WARs exist. Without such a build
+the run stops before it starts the appliance. The summary names the build in a `[NOTE]` line.
+
 | Check | Expected value | Source of the expected value |
 | --- | --- | --- |
 | 1 type, unit and precision before the change | `DBR_SCALAR_DOUBLE`, `mm`, 3 | the `calc` record of `ConsoleChartPVsRecordChange.db` |

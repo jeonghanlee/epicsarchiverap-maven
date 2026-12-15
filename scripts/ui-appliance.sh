@@ -4,7 +4,8 @@
 # shell) must be started by this script; nothing outside can reach the appliance, and it never meets another appliance.
 # Usage: ui-appliance.sh [OPTIONS] -- COMMAND [ARG...]
 #   --count N          number of test PVs, written by gen-test-pvs.pl (default 1000)
-#   --war-source DIR   folder with the four WARs of one build (default target)
+#   --war-source DIR   folder of built WARs (default target); with several builds, the latest complete build day of the present
+#                      commit is used (select-build.sh), a folder of one build is used as it is
 #   --working-tree     put the static content of the working tree into the mgmt and retrieval WARs of the copy
 #   --source-root DIR  take that static content from DIR (a copy of src/main/org/epics/archiverappliance, e.g. of git archive HEAD)
 #   --tomcat-home DIR  Tomcat 9 (the namespace has no network, so a download by the launcher fails)
@@ -159,18 +160,11 @@ perl "$script_dir/gen-test-pvs.pl" --count "$count" --db "$run_dir/pvs.db" --nam
 
 wars="$run_dir/wars"
 mkdir -p "$wars"
-# The positional parameters of this script are COMMAND and its arguments, so a function takes the glob.
-# It sets found_war instead of printing it: a command substitution would hide the exit of fail.
-find_war() {
-    war_folder=$1
-    war_component=$2
-    set -- "$war_folder"/*-"$war_component".war
-    [ -f "$1" ] || fail "no $war_component WAR in $war_folder"
-    found_war=$1
-}
+# select-build.sh names the build of the folder, by the rule that the integration tests use; it reports why it finds none.
+build=$(sh "$script_dir/select-build.sh" "$war_source") || fail "no build to use in $war_source"
+log "WARs of $build from $war_source"
 for component in mgmt engine etl retrieval; do
-    find_war "$war_source" "$component"
-    cp "$found_war" "$wars/"
+    cp "$war_source/$build-$component.war" "$wars/"
 done
 
 # The static content of a WAR is under ui/; the files shared by the two web applications are under ui/comm/.
@@ -180,8 +174,7 @@ repack() {
     mkdir -p "$stage/ui/comm"
     cp -R "$source_root/staticcontent/." "$stage/ui/comm/"
     cp -R "$source_root/$component/staticcontent/." "$stage/ui/"
-    find_war "$wars" "$component"
-    (cd "$stage" && zip -qr "$found_war" ui)
+    (cd "$stage" && zip -qr "$wars/$build-$component.war" ui)
 }
 if [ "$working_tree" -eq 1 ]; then
     repack mgmt

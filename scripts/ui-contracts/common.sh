@@ -4,7 +4,8 @@
 # the variable to set when nothing is found.
 #   REPO              repository root (default: two folders above this file)
 #   WORK              folder for run folders, logs and inputs (default: REPO/work/ui-contracts; work/ is not tracked)
-#   WAR_SOURCE        folder with the four WARs of one build (default: REPO/target)
+#   WAR_SOURCE        folder of built WARs (default: REPO/target); ui-appliance.sh takes the one build it holds, or else the
+#                     latest complete build day of the present commit (scripts/select-build.sh)
 #   JAVA_HOME         JDK 21 (default: the JDK of the first java in PATH, when it is version 21)
 #   T1_SOFTIOC        softIocPVX binary (default: softIocPVX, else softIoc, in PATH)
 #   TOMCAT_HOME       Tomcat 9 folder, relative to REPO or absolute (default: the newest REPO/work/*/apache-tomcat-9* folder)
