@@ -26,6 +26,7 @@ public class FirstFill implements PostProcessor, PostProcessorWithConsolidatedEv
 	private static Logger logger = LogManager.getLogger(FirstFill.class.getName());
 	private int intervalSecs = PostProcessors.DEFAULT_SUMMARIZING_INTERVAL;
 	private long firstBin = 0;
+	private Instant windowStart = null;
 	private Instant windowEnd = null;
 	private long lastBin = Long.MAX_VALUE;
 	private long currentBin = -1;
@@ -48,6 +49,7 @@ public class FirstFill implements PostProcessor, PostProcessorWithConsolidatedEv
 
 	@Override
     public long estimateMemoryConsumption(String pvName, PVTypeInfo typeInfo, Instant start, Instant end, HttpServletRequest req) {
+		windowStart = start;
 		windowEnd = end;
 		firstBin = TimeUtils.convertToEpochSeconds(start)/intervalSecs;
 		lastBin = TimeUtils.convertToEpochSeconds(end)/intervalSecs;
@@ -140,7 +142,7 @@ public class FirstFill implements PostProcessor, PostProcessorWithConsolidatedEv
 		if(bin2Event.isEmpty()) { 
 			return new ArrayListEventStream(0, srcDesc);
 		} else { 
-			return new FillsCollectorEventStream(this.firstBin == 0 ? 0 : this.firstBin-1, lastBin, intervalSecs, srcDesc, bin2Event, true, windowEnd);
+			return new FillsCollectorEventStream(this.firstBin == 0 ? 0 : this.firstBin-1, lastBin, intervalSecs, srcDesc, bin2Event, true, windowStart, windowEnd);
 		}
 	}
 

@@ -112,6 +112,15 @@ public class PvaMergeDedupConsumer implements EventStreamConsumer, AutoCloseable
 	 * to the very beginning and very end of the time period being retrieved over,
 	 * regardless of whether it is divided up or not.
 	 */
+	/**
+	 * Keeps every event of the PV that is being processed, also those before the start of the request: the answer
+	 * of an operator, which {@link org.epics.archiverappliance.retrieval.OperatorAnswer} computes, already holds
+	 * the point before the range it needs. Call it after {@link #processingPV}.
+	 */
+	public void keepEventsBeforeStart() {
+		this.startTimeStamp = Instant.MIN;
+	}
+
 	public void processingPV(BasicContext retrievalContext, String PV, Instant start, Instant end, EventStreamDesc streamDesc) {
 		pushRemainingEvents();
 		logNumbersAndCollectTotal();

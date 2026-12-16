@@ -20,6 +20,7 @@ import org.epics.archiverappliance.EventStreamDesc;
 import org.epics.archiverappliance.common.BasicContext;
 import org.epics.archiverappliance.config.ArchDBRTypes;
 import org.epics.archiverappliance.data.DBRTimeEvent;
+import org.epics.archiverappliance.data.ScalarValue;
 import org.epics.archiverappliance.retrieval.RemotableEventStreamDesc;
 import org.epics.archiverappliance.retrieval.mimeresponses.MimeResponse;
 import org.epics.pva.data.ElementTypeException;
@@ -61,6 +62,16 @@ public class PvaMimeResponse implements MimeResponse {
     private final List<PVAStructure> samples = new ArrayList<>();
     private PVAStructure elementType;
 
+    /**
+     * The values of an array sample. A scalar in an array stream is one element: an operator that answers its raw
+     * sample for few samples, such as {@code optimized} for the point before a range, writes that sample so.
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> List<T> arrayValues(DBRTimeEvent event) {
+        if (event.getSampleValue() instanceof ScalarValue<?> scalar) return List.of((T) scalar.getValue());
+        return (List<T>) event.getSampleValue().getValues();
+    }
+
     @SuppressWarnings("unchecked")
     @Override
     public void consumeEvent(Event e) throws Exception {
@@ -87,7 +98,7 @@ public class PvaMimeResponse implements MimeResponse {
                 builder = PVAScalar.floatArrayScalarBuilder(Floats.toArray(values));
             }
             case DBR_WAVEFORM_DOUBLE -> {
-                List<Double> values = evnt.getSampleValue().getValues();
+                List<Double> values = arrayValues(evnt).stream().map(v -> ((Number) v).doubleValue()).toList();
                 builder = PVAScalar.doubleArrayScalarBuilder(Doubles.toArray(values));
             }
             case DBR_WAVEFORM_SHORT -> {

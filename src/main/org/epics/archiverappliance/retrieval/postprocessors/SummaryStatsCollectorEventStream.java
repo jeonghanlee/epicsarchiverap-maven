@@ -42,6 +42,7 @@ public class SummaryStatsCollectorEventStream implements EventStream, RemotableO
 	private Iterator<Event> theOneAndOnlyIterator;
 	private final boolean vectorType;
 	private final ArchDBRTypes dbrType;
+	private final Instant windowStart;
 	private final Instant windowEnd;
 
 	public SummaryStatsCollectorEventStream(long firstBin, long lastBin, int intervalSecs, RemotableEventStreamDesc desc, LinkedHashMap<Long, SummaryValue> consolidatedData, boolean inheritValuesFromPreviousBins, boolean zeroOutEmptyBins, boolean vectorType, int elementCount) {
@@ -52,6 +53,15 @@ public class SummaryStatsCollectorEventStream implements EventStream, RemotableO
 	 * @param windowEnd the end of the request window; the event of the bin that contains it is stamped no later than it, see {@link BinTimeStamp}
 	 */
 	public SummaryStatsCollectorEventStream(long firstBin, long lastBin, int intervalSecs, RemotableEventStreamDesc desc, LinkedHashMap<Long, SummaryValue> consolidatedData, boolean inheritValuesFromPreviousBins, boolean zeroOutEmptyBins, boolean vectorType, int elementCount, Instant windowEnd) {
+		this(firstBin, lastBin, intervalSecs, desc, consolidatedData, inheritValuesFromPreviousBins, zeroOutEmptyBins, vectorType, elementCount, null, windowEnd);
+	}
+
+	/**
+	 * @param windowStart the start of the request window; the event of the bin that contains it is stamped no earlier than it, see {@link BinTimeStamp}
+	 * @param windowEnd the end of the request window; the event of the bin that contains it is stamped no later than it, see {@link BinTimeStamp}
+	 */
+	public SummaryStatsCollectorEventStream(long firstBin, long lastBin, int intervalSecs, RemotableEventStreamDesc desc, LinkedHashMap<Long, SummaryValue> consolidatedData, boolean inheritValuesFromPreviousBins, boolean zeroOutEmptyBins, boolean vectorType, int elementCount, Instant windowStart, Instant windowEnd) {
+	    this.windowStart = windowStart;
 	    this.windowEnd = windowEnd;
 	    this.vectorType = vectorType;
 		this.firstBin = firstBin;
@@ -135,7 +145,7 @@ public class SummaryStatsCollectorEventStream implements EventStream, RemotableO
 				}
 				if(foundValue) { 
 					long epochSeconds = binNum*intervalSecs + intervalSecs/2;
-					Instant stamp = BinTimeStamp.of(binNum, intervalSecs, nanos, consolidatedData.containsKey(binNum), windowEnd);
+					Instant stamp = BinTimeStamp.of(binNum, intervalSecs, nanos, consolidatedData.containsKey(binNum), windowStart, windowEnd);
 					POJOEvent pojoEvent;
 					if (vectorType) {
 					    pojoEvent = new POJOEvent(dbrType,

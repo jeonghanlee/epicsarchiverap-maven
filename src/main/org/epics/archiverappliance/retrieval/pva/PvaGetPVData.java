@@ -22,6 +22,8 @@ import org.epics.archiverappliance.mgmt.policy.PolicyConfig.SamplingMethod;
 import org.epics.archiverappliance.mgmt.pva.actions.PvaAction;
 import org.epics.archiverappliance.mgmt.pva.actions.PvaActionException;
 import org.epics.archiverappliance.retrieval.DataSourceResolution;
+import org.epics.archiverappliance.retrieval.MergedSourcesEventStream;
+import org.epics.archiverappliance.retrieval.OperatorAnswer;
 import org.epics.archiverappliance.retrieval.MismatchedDBRTypeException;
 import org.epics.archiverappliance.retrieval.RemotableEventStreamDesc;
 import org.epics.archiverappliance.retrieval.RetrievalMemoryProtection;
@@ -328,6 +330,15 @@ public class PvaGetPVData implements PvaAction {
 				if (fetchLatestMetadata) {
 					// Make a call to the engine to fetch the latest metadata.
 					engineMetadata = fetchLatestMedataFromEngine(pvName, applianceForPV);
+				}
+
+				if (OperatorAnswer.applies(postProcessor)) {
+					answerWithOperator(pvName, typeInfo, postProcessorUserArg, postProcessor, applianceForPV,
+							retrievalContext, requestTimes, start, end, mergeDedupCountingConsumer, engineMetadata,
+							configService);
+					mergeDedupCountingConsumer.send();
+					pmansProfiler.mark("After writing the answer of the operator");
+					return result;
 				}
 
 				LinkedList<Future<RetrievalResult>> retrievalResultFutures = resolveAllDataSources(pvName, typeInfo,
@@ -803,6 +814,11 @@ public class PvaGetPVData implements PvaAction {
 			 */
 			List<LinkedList<Future<RetrievalResult>>> listOfRetrievalResultFuturesLists = new ArrayList<LinkedList<Future<RetrievalResult>>>();
 			for (int i = 0; i < pvNames.size(); i++) {
+				if (OperatorAnswer.applies(postProcessors.get(i))) {
+					// The answer of an operator is read when the PV is written, from the raw samples of its sources.
+					listOfRetrievalResultFuturesLists.add(new LinkedList<>());
+					continue;
+				}
 				listOfRetrievalResultFuturesLists
 						.add(resolveAllDataSources(pvNames.get(i), typeInfos.get(i), postProcessors.get(i),
 								applianceForPVs.get(i), retrievalContexts.get(i), executorResults.get(i)));
@@ -843,6 +859,13 @@ public class PvaGetPVData implements PvaAction {
 					logger.debug("Done with the RetrievalResults; moving onto the individual event stream "
 							+ "from each source for " + StringUtils.join(pvNames, ", "));
 					pmansProfiler.mark("After retrieval results");
+					if (OperatorAnswer.applies(postProcessor)) {
+						answerWithOperator(pvName, typeInfo, postProcessorUserArgs.get(i), postProcessor,
+								applianceForPVs.get(i), retrievalContext, requestTimes, start, end,
+								mergeDedupCountingConsumer, engineMetadata, configService);
+						pmansProfiler.mark("After writing the answer of the operator");
+						continue;
+					}
 					for (Future<EventStream> future : eventStreamFutures) {
 						EventStreamDesc sourceDesc = null;
 
@@ -1206,6 +1229,50 @@ public class PvaGetPVData implements PvaAction {
 	 * @return
 	 * @throws IOException
 	 */
+	/**
+	 * Writes the answer of the operator for each range of the request, as {@code DataRetrievalServlet} does: the raw
+	 * samples of every source of the PV are merged in time order and {@link OperatorAnswer} computes the answer from
+	 * them, with the point before the range, so the consumer keeps the events of the answer as they come.
+	 */
+	private void answerWithOperator(String pvName, PVTypeInfo typeInfo, String userArg, PostProcessor postProcessor,
+			ApplianceInfo applianceForPV, BasicContext retrievalContext, LinkedList<TimeSpan> requestTimes,
+			Instant start, Instant end, PvaMergeDedupConsumer consumer, HashMap<String, String> engineMetadata,
+			ConfigService configService) throws Exception {
+		DataSourceResolution resolver = new DataSourceResolution(configService);
+		OperatorAnswer.Factory factory = (from, to) -> {
+			PostProcessor operator = PostProcessors.findPostProcessor(userArg);
+			if (operator == null) operator = postProcessor.getClass().getConstructor().newInstance();
+			operator.initialize(userArg, pvName);
+			operator.estimateMemoryConsumption(pvName, typeInfo, from, to, null);
+			return operator;
+		};
+		boolean started = false;
+		for (TimeSpan span : requestTimes) {
+			List<List<Callable<EventStream>>> sources = new ArrayList<>();
+			for (UnitOfRetrieval unit : resolver.resolveDataSources(pvName, span.getStartTime(), span.getEndTime(),
+					typeInfo, retrievalContext, new DefaultRawPostProcessor(), null, applianceForPV)) {
+				RetrievalResult result = unit.call();
+				if (!result.hasNoData()) sources.add(result.getResultStreams());
+			}
+			try (MergedSourcesEventStream merged = new MergedSourcesEventStream(sources, desc -> {
+						try {
+							mergeTypeInfo(typeInfo, desc, engineMetadata);
+						} catch (IOException ex) {
+							logger.error("Exception merging the type information of " + pvName, ex);
+						}
+					});
+					EventStream answer = OperatorAnswer.answer(merged, span.getStartTime(), span.getEndTime(), factory)) {
+				if (answer.getDescription() == null) continue;
+				if (!started) {
+					consumer.processingPV(retrievalContext, pvName, start, end, answer.getDescription());
+					consumer.keepEventsBeforeStart();
+					started = true;
+				}
+				consumer.consumeEventStream(answer);
+			}
+		}
+	}
+
 	private void mergeTypeInfo(PVTypeInfo typeInfo, EventStreamDesc eventDesc, HashMap<String, String> engineMetaData)
 			throws IOException {
 		if (typeInfo != null && eventDesc != null && eventDesc instanceof RemotableEventStreamDesc) {

@@ -240,6 +240,7 @@ public abstract class SummaryStatsPostProcessor
                             zeroOutEmptyBins(),
                             vectorType,
                             elementCount,
+                            start,
                             end);
                 }
             }
@@ -330,6 +331,7 @@ public abstract class SummaryStatsPostProcessor
                     zeroOutEmptyBins(),
                     isProvidingVectorData(),
                     getElementCount(),
+                    this.start,
                     this.end);
         }
     }

@@ -132,6 +132,15 @@ class MergeDedupConsumer implements EventStreamConsumer, AutoCloseable {
     /** Leave an incomplete response to the servlet container without writing its normal footer. */
     public void abort() { aborted = true; }
 
+    /**
+     * Keeps every event of the PV that is being processed, also those before the start of the request: the answer
+     * of an operator, which {@link OperatorAnswer} computes, already holds the point before the range it needs.
+     * Call it after {@link #processingPV}.
+     */
+    public void keepEventsBeforeStart() {
+        this.startTimeStamp = Instant.MIN;
+    }
+
     public void processingPV(BasicContext retrievalContext, String PV, Instant start, Instant end, EventStreamDesc streamDesc) {
 		pushRemainingEvents();
 		logNumbersAndCollectTotal();

@@ -86,11 +86,15 @@ public class CAPlotBinning implements PostProcessor, PostProcessorWithConsolidat
 	long currentBin = -1;
 	RemotableEventStreamDesc srcDesc = null;
 
+	/** The epoch seconds of the start of the request window; the events of the bin that contains it stay at or after it. */
+	long windowStartSeconds = Long.MIN_VALUE;
+
 	Event lastSampleBeforeStart = null;
 	boolean lastSampleBeforeStartAdded = false;
 
 	@Override
     public long estimateMemoryConsumption(String pvName, PVTypeInfo typeInfo, Instant start, Instant end, HttpServletRequest req) {
+		windowStartSeconds = TimeUtils.convertToEpochSeconds(start);
 		firstBin = TimeUtils.convertToEpochSeconds(start)/intervalSecs;
 		lastBin = TimeUtils.convertToEpochSeconds(end)/intervalSecs;
 		logger.debug("Expecting " + lastBin + " - " + firstBin + " values " + (lastBin+2 - firstBin)); // Add 2 for the first and last bins..
@@ -264,6 +268,13 @@ public class CAPlotBinning implements PostProcessor, PostProcessorWithConsolidat
 
 		private Event makeEvent(SampleLocation location, long binStartEpochSeconds, double value) {
 			long epochSeconds = location.getLocationEpochSeconds(binStartEpochSeconds, binNumber, intervalSecs);
+			long binStart = binNumber*intervalSecs;
+			if(location != SampleLocation.ASIS && windowStartSeconds > binStart && windowStartSeconds < binStart + intervalSecs) {
+				// The bin that contains the window start: its four places are spread over the part of the bin in the window, in
+				// the same proportions, so that no event of the answer comes before the start of the window.
+				long binEnd = binStart + intervalSecs;
+				epochSeconds = windowStartSeconds + (epochSeconds - binStart) * (binEnd - windowStartSeconds) / intervalSecs;
+			}
 			// logger.info("Location " + location.toString() + " epochSeconds " + epochSeconds + " for bin " + binNumber + " and intervalSecs " + intervalSecs);
 			POJOEvent pojoEvent = new POJOEvent(ArchDBRTypes.DBR_SCALAR_DOUBLE,
 					TimeUtils.convertFromEpochSeconds(epochSeconds, 0),

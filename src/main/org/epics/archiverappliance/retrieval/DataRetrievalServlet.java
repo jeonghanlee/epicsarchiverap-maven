@@ -488,6 +488,14 @@ public class DataRetrievalServlet extends HttpServlet {
                     engineMetadata = fetchLatestMedataFromEngine(pvName, applianceForPV);
                 }
 
+                if (OperatorAnswer.applies(postProcessor)) {
+                    answerWithOperator(req, resp, pvName, typeInfo, postProcessorUserArg.toString(), postProcessor,
+                            applianceForPV, retrievalContext, requestTimesOb, mergeDedupCountingConsumer,
+                            engineMetadata);
+                    pmansProfiler.mark("After writing the answer of the operator");
+                    return;
+                }
+
                 LinkedList<Future<RetrievalResult>> retrievalResultFutures = resolveAllDataSources(
                         pvName, typeInfo, postProcessor, applianceForPV, retrievalContext, executorResult, req);
                 pmansProfiler.mark("After data source resolution");
@@ -547,6 +555,69 @@ public class DataRetrievalServlet extends HttpServlet {
         if (pmansProfiler.totalTimeMS() > 5000) {
             logger.error("Retrieval time for " + pvName + " from " + requestTimesOb.start + " to " + requestTimesOb.end
                     + pmansProfiler);
+        }
+    }
+
+    /**
+     * Writes the answer of the operator for each range of the request: the raw samples of every source of the PV
+     * are merged in time order and {@link OperatorAnswer} computes the answer from them, with the point before
+     * the range, so the consumer keeps the events of the answer as they come.
+     */
+    private void answerWithOperator(
+            HttpServletRequest req,
+            HttpServletResponse resp,
+            String pvName,
+            PVTypeInfo typeInfo,
+            String userArg,
+            PostProcessor postProcessor,
+            ApplianceInfo applianceForPV,
+            BasicContext retrievalContext,
+            RequestTimes requestTimesOb,
+            MergeDedupConsumer consumer,
+            HashMap<String, String> engineMetadata)
+            throws Exception {
+        DataSourceResolution resolver = new DataSourceResolution(configService);
+        OperatorAnswer.Factory factory = (from, to) -> {
+            PostProcessor operator = PostProcessors.findPostProcessor(userArg);
+            if (operator == null) operator = postProcessor.getClass().getConstructor().newInstance();
+            operator.initialize(userArg, pvName);
+            operator.estimateMemoryConsumption(pvName, typeInfo, from, to, req);
+            return operator;
+        };
+        boolean started = false;
+        for (TimeSpan span : requestTimesOb.requestTimes()) {
+            List<List<Callable<EventStream>>> sources = new ArrayList<>();
+            for (UnitOfRetrieval unit : resolver.resolveDataSources(
+                    pvName,
+                    span.getStartTime(),
+                    span.getEndTime(),
+                    typeInfo,
+                    retrievalContext,
+                    new DefaultRawPostProcessor(),
+                    req,
+                    applianceForPV)) {
+                RetrievalResult result = unit.call();
+                if (!result.hasNoData()) sources.add(result.getResultStreams());
+            }
+            try (MergedSourcesEventStream merged = new MergedSourcesEventStream(sources, desc -> {
+                        try {
+                            mergeTypeInfo(typeInfo, engineMetadata, desc);
+                        } catch (IOException ex) {
+                            logger.error("Exception merging the type information of " + pvName, ex);
+                        }
+                    });
+                    EventStream answer =
+                            OperatorAnswer.answer(merged, span.getStartTime(), span.getEndTime(), factory)) {
+                if (answer.getDescription() == null) continue;
+                if (!started) {
+                    consumer.processingPV(retrievalContext, pvName, requestTimesOb.start(), requestTimesOb.end(),
+                            answer.getDescription());
+                    consumer.keepEventsBeforeStart();
+                    started = true;
+                }
+                consumer.consumeEventStream(answer);
+                resp.flushBuffer();
+            }
         }
     }
 
@@ -1004,6 +1075,11 @@ public class DataRetrievalServlet extends HttpServlet {
             List<LinkedList<Future<RetrievalResult>>> listOfRetrievalResultFuturesLists =
                     new ArrayList<LinkedList<Future<RetrievalResult>>>();
             for (int i = 0; i < pvNames.size(); i++) {
+                if (OperatorAnswer.applies(postProcessors.get(i))) {
+                    // The answer of an operator is read when the PV is written, from the raw samples of its sources.
+                    listOfRetrievalResultFuturesLists.add(new LinkedList<>());
+                    continue;
+                }
                 listOfRetrievalResultFuturesLists.add(resolveAllDataSources(
                         pvNames.get(i),
                         typeInfos.get(i),
@@ -1052,6 +1128,13 @@ public class DataRetrievalServlet extends HttpServlet {
                     logger.debug("Done with the RetrievalResults; moving onto the individual event stream "
                             + "from each source for " + StringUtils.join(pvNames, ", "));
                     pmansProfiler.mark("After retrieval results");
+                    if (OperatorAnswer.applies(postProcessor)) {
+                        answerWithOperator(req, resp, pvName, typeInfo, postProcessorUserArgs.get(i), postProcessor,
+                                applianceForPVs.get(i), retrievalContext, requestTimesOb, mergeDedupCountingConsumer,
+                                engineMetadata);
+                        pmansProfiler.mark("After writing the answer of the operator");
+                        continue;
+                    }
                     evaluateEventStreamFutures(
                             resp,
                             pmansProfiler,

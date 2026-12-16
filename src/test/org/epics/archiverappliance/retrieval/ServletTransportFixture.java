@@ -12,6 +12,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.lang.reflect.Proxy;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.Map;
@@ -59,6 +60,10 @@ final class ServletTransportFixture {
                     case "getContentType" -> "application/x-www-form-urlencoded";
                     case "getHeader" -> null;
                     case "getRequestURL" -> new StringBuffer("http://localhost/retrieval/data/" + path);
+                    case "getQueryString" -> query.entrySet().stream()
+                            .map(entry -> URLEncoder.encode(entry.getKey(), StandardCharsets.UTF_8) + "="
+                                    + URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8))
+                            .collect(Collectors.joining("&"));
                     default -> throw new UnsupportedOperationException(method.toString());
                 });
     }

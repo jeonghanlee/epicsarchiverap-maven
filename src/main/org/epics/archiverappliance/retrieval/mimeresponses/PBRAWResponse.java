@@ -20,7 +20,12 @@ import org.epics.archiverappliance.Event;
 import org.epics.archiverappliance.EventStream;
 import org.epics.archiverappliance.EventStreamDesc;
 import org.epics.archiverappliance.common.BasicContext;
+import org.epics.archiverappliance.common.POJOEvent;
 import org.epics.archiverappliance.common.TimeUtils;
+import org.epics.archiverappliance.config.ArchDBRTypes;
+import org.epics.archiverappliance.data.DBRTimeEvent;
+import org.epics.archiverappliance.data.ScalarValue;
+import org.epics.archiverappliance.data.VectorValue;
 import org.epics.archiverappliance.retrieval.RemotableEventStreamDesc;
 import org.epics.archiverappliance.retrieval.RemotableOverRaw;
 
@@ -29,6 +34,7 @@ import java.io.OutputStream;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -45,6 +51,8 @@ public class PBRAWResponse implements MimeResponse {
 	private Builder headerToBeSentLater = null;
 	private String pvName = null;
 	private short previouslySentYear = 0;
+	/** The type of the stream being written, as its header names it. */
+	private ArchDBRTypes streamType;
 
 	@Override
 	public void setOutputStream(OutputStream os) {
@@ -59,6 +67,8 @@ public class PBRAWResponse implements MimeResponse {
 	}
 
 	public void swicthingToStream(EventStream strm) {
+		// The type is read from the description that the header of the stream is built from.
+		streamType = ((RemotableOverRaw) strm).getDescription().getArchDBRType();
 		// The merge dedup consumer has this nasty habit of buffering the first two events and sending them post stream to satisfy various constraints.
 		// We have to treat these two events as special as the year that the message header has may not be the one that the event refers to.
 		if(eventsWritten > MERGEDEDUP_BUFFER_EVENTCOUNT) {
@@ -71,6 +81,23 @@ public class PBRAWResponse implements MimeResponse {
 	}
 	
 	
+	/**
+	 * The raw form of the event in the type of the stream. A scalar in a stream of doubles arrays is written as an array
+	 * of one element: an operator that answers its raw sample for few samples, such as {@code optimized} for the point
+	 * before a range, answers a scalar beside arrays. The scalar of a PV of another numeric type than double has another
+	 * wire type than a packed double, so a reader of the arrays stream drops its value and decodes an empty array; the
+	 * scalar of a double PV only happens to decode, as a non-packed element of a packed field.
+	 */
+	private ByteArray rawForm(Event e) {
+		if (streamType == ArchDBRTypes.DBR_WAVEFORM_DOUBLE && e.getSampleValue() instanceof ScalarValue<?> scalar) {
+			int status = e instanceof DBRTimeEvent timed ? timed.getStatus() : 0;
+			int severity = e instanceof DBRTimeEvent timed ? timed.getSeverity() : 0;
+			return new POJOEvent(streamType, e.getEventTimeStamp(),
+					new VectorValue<Double>(List.of(scalar.getValue().doubleValue())), status, severity).getRawForm();
+		}
+		return e.getRawForm();
+	}
+
 	@Override
 	public void consumeEvent(Event e) throws Exception {
 		if(eventsWritten <= MERGEDEDUP_BUFFER_EVENTCOUNT) { 
@@ -93,7 +120,7 @@ public class PBRAWResponse implements MimeResponse {
 			}
 		}
 		
-		ByteArray val = e.getRawForm();
+		ByteArray val = rawForm(e);
 		os.write(val.data, val.off, val.len);
 		os.write(LineEscaper.NEWLINE_CHAR);
 		eventsWritten++;
