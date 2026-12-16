@@ -1599,7 +1599,7 @@ Out of scope: the answer for raw data, which already starts with the last sample
 ##### Implementation Plan
 
 Plan Status: accepted
-Plan Acceptance: 2026-12-15, steps 3 to 5 with the test contract, the case table, the check design table, the mutation table and the size below (T3 to T8)
+Plan Acceptance: 2026-12-15, steps 3 to 5 with the test contract, the case table, the check design table, the mutation table and the size below (T3 to T8); the check design table accepted again the same day in its revision that compares whole answers with the controls (P1 to P3 and P5, 1,255 and 282 checks)
 Implementation Authorization: 2026-12-15, for steps 3 to 5; each commit and push runs under its own delegation trigger
 Superseded Plan Artifacts: the plans accepted on 2026-12-15 with step 1 and its run T1 and with step 2 and its run T2, which are done
 
@@ -1633,39 +1633,39 @@ Test contract of T3 and T6. Every PV holds one sample a second, on whole seconds
 
 | Case | Test | PV and stores | Samples | Range | Sample before the range | Checks |
 | --- | --- | --- | --- | --- | --- | --- |
-| C1 | T3 | A, one store of hourly partitions | 00:00:00 to 02:59:59 without 01:00:00, 01:20:00 and 01:30:00 | 01:20:00 to 02:59:59, inside a bin | 01:19:59 | P1, P4, P7, P8 |
-| C2 | T3 | A | as C1 | 01:00:00 to 02:59:59, at a partition and bin start | 00:59:59, in the partition before | P1, P4, P7, P8 |
-| C3 | T3 | A | as C1 | 01:30:00 to 02:59:59, at the middle of the bin | 01:29:59 | P1, P4, P7, P8 |
-| C4 | T3 | A | as C1 | 01:15:00 to 02:59:59, at a sample | none answered | P2, P4, P7, P8 |
+| C1 | T3 | A, one store of hourly partitions | 00:00:00 to 02:59:59 without 01:00:00, 01:20:00 and 01:30:00 | 01:20:00 to 02:59:59, inside a bin | 01:19:59 | P1, P7, P8 |
+| C2 | T3 | A | as C1 | 01:00:00 to 02:59:59, at a partition and bin start | 00:59:59, in the partition before | P1, P7, P8 |
+| C3 | T3 | A | as C1 | 01:30:00 to 02:59:59, at the middle of the bin | 01:29:59 | P1, P7, P8 |
+| C4 | T3 | A | as C1 | 01:15:00 to 02:59:59, at a sample | none answered | P2, P7, P8 |
 | C5 to C8 | T3 | B, one store of a partition a year | as C1 | as C1 to C4 | as C1 to C4, each inside the one partition of the store | as C1 to C4 |
-| C9 | T3 | the chain: a store of hourly partitions, then one of daily partitions | the hourly store 02:00:01 to 02:59:59; the daily store 00:00:00 to 01:59:59 without 01:50:00 | 02:00:00 to 02:59:59 | 01:59:59, in the daily store | P1, P4, P7, P8 |
-| C10 | T3 | the chain of C9 | as C9 | 01:50:00 to 02:59:59 | 01:49:59, in the daily store | P1, P4, P7, P8 |
-| C11 | T3 | D, one store of hourly partitions | 00:00:00 to 02:59:59 without 00:20:00 and 01:20:00 | two ranges in one request: 00:20:00 to 00:40:00 and 01:20:00 to 01:40:00 | 00:19:59 and 01:19:59 | P1, P4, P5 |
-| C12 | T3 | E, one store of hourly partitions | 2011-12-31 22:00:00 to 2012-01-01 01:59:59 without 2011-12-31 23:20:00 | 2011-12-31 23:20:00 to 2012-01-01 01:59:59 | 2011-12-31 23:19:59 | P1, P4, P7, P8 |
-| C13 | T3 | A | as C1 | 2010-12-31 23:00:00 to 00:30:00, an hour before the first sample | none, the PV has none before | P3, P4, P7, P8 |
-| C14 | T3 | F, one store of hourly partitions | 00:00:00 to 01:00:00 and 02:00:00 to 02:59:59 | 01:20:00 to 01:40:00, no sample inside | 01:00:00 | P1, P6, P7, P8 |
-| R1 | T6 | G, a PV of the other appliance, one store of hourly partitions there | 00:00:00 to 02:59:59 without 01:20:00, all on the other appliance | 01:20:00 to 02:59:59 | 01:19:59 | P1, P4, P9 |
-| R2 | T6 | G | as R1 | 01:15:00 to 02:59:59, at a sample | none answered | P2, P4, P9 |
-| R3 | T6 | H, a store of hourly partitions here and a failover appliance | the failover appliance 00:00:00 to 01:23:19 without 01:20:00; this appliance 01:23:20 to 02:59:59 | 01:20:00 to 02:59:59 | 01:19:59, on the failover appliance | P1, P4, P9 |
-| R4 | T6 | H | as R3 | 01:15:00 to 02:59:59, at a sample | none answered | P2, P4, P9 |
-| R5 | T6 | I, `MergeDedupStoragePlugin` with its dest here and its other on the other appliance | as R3, the dest holding the samples of this appliance | 01:20:00 to 02:59:59 | 01:19:59, on the other appliance | P1, P4, P9 |
-| R6 | T6 | I | as R5 | 01:15:00 to 02:59:59, at a sample | none answered | P2, P4, P9 |
+| C9 | T3 | the chain: a store of hourly partitions, then one of daily partitions | the hourly store 02:00:01 to 02:59:59; the daily store 00:00:00 to 01:59:59 without 01:50:00 | 02:00:00 to 02:59:59 | 01:59:59, in the daily store | P1, P7, P8 |
+| C10 | T3 | the chain of C9 | as C9 | 01:50:00 to 02:59:59 | 01:49:59, in the daily store | P1, P7, P8 |
+| C11 | T3 | D, one store of hourly partitions | 00:00:00 to 02:59:59 without 00:20:00 and 01:20:00 | two ranges in one request: 00:20:00 to 00:40:00 and 01:20:00 to 01:40:00 | 00:19:59 and 01:19:59 | P5 |
+| C12 | T3 | E, one store of hourly partitions | 2011-12-31 22:00:00 to 2012-01-01 01:59:59 without 2011-12-31 23:20:00 | 2011-12-31 23:20:00 to 2012-01-01 01:59:59 | 2011-12-31 23:19:59 | P1, P7, P8 |
+| C13 | T3 | A | as C1 | 2010-12-31 23:00:00 to 00:30:00, an hour before the first sample | none, the PV has none before | P3, P7, P8 |
+| C14 | T3 | F, one store of hourly partitions | 00:00:00 to 01:00:00 and 02:00:00 to 02:59:59 | 01:20:00 to 01:40:00, no sample inside | 01:00:00 | P1, P7, P8 |
+| R1 | T6 | G, a PV of the other appliance, one store of hourly partitions there | 00:00:00 to 02:59:59 without 01:20:00, all on the other appliance | 01:20:00 to 02:59:59 | 01:19:59 | P1, P9 |
+| R2 | T6 | G | as R1 | 01:15:00 to 02:59:59, at a sample | none answered | P2, P9 |
+| R3 | T6 | H, a store of hourly partitions here and a failover appliance | the failover appliance 00:00:00 to 01:23:19 without 01:20:00; this appliance 01:23:20 to 02:59:59 | 01:20:00 to 02:59:59 | 01:19:59, on the failover appliance | P1, P9 |
+| R4 | T6 | H | as R3 | 01:15:00 to 02:59:59, at a sample | none answered | P2, P9 |
+| R5 | T6 | I, `MergeDedupStoragePlugin` with its dest here and its other on the other appliance | as R3, the dest holding the samples of this appliance | 01:20:00 to 02:59:59 | 01:19:59, on the other appliance | P1, P9 |
+| R6 | T6 | I | as R5 | 01:15:00 to 02:59:59, at a sample | none answered | P2, P9 |
 
-Expected values. The time and the value of the sample before a range come from the data and the rule. The value of the point before the range for an operator is the value of the one event that the same operator answers for a control PV that holds that sample alone, over a range that holds it; an operator that answers no event for that control (`flyers_3600_3` on 2026-12-15, the other 45 answer one) answers no point before the range, as the rule reads; the bins of a range are compared with the answer of the same operator for a control PV that holds the samples of the range alone, in one store of hourly partitions on this appliance, over the same range. Both controls are of that one kind for every case, the chain, the two ranges of one request and the readings of T6 included, so that no control passes through a chain, another appliance or a merge of two appliances. The controls take no sample before their range, so they do not pass through the code under test for the point before the range; whether an operator computes a bin correctly from its samples is the claim of the existing operator tests, which T7 runs. The raw answer comes from the data alone.
+Expected values. The time and the value of the sample before a range come from the data and the rule. The value of the point before the range for an operator is the value of the one event that the same operator answers for a control PV that holds that sample alone, over a range that holds it; an operator that answers no event for that control (`flyers_3600_3` on 2026-12-15, the other 45 answer one) answers no point before the range, as the rule reads; the bins of a range are compared with the answer of the same operator for a control PV that holds the samples of the range alone, in one store of hourly partitions on this appliance, over the same range. Both controls are of that one kind for every case, the chain, the two ranges of one request and the readings of T6 included, so that no control passes through a chain, another appliance or a merge of two appliances. A control thus differs from its case in two conditions: the sample before the range, which is the factor under test, and, for C5 to C10 and R1 to R6, the kind of store. The second is needed for the chain and the two appliances, which a control must not share with the case; for the store of a partition a year it does not change the bins of the range: in T1 the events at and after the start were the same in the store of hourly partitions and in that of a partition a year for all 46 operators and all three starts (138 answers each). A case and its controls run in the same build and in the same run of the test, once each. The controls take no sample before their range, so they do not pass through the code under test for the point before the range; whether an operator computes a bin correctly from its samples is the claim of the existing operator tests, which T7 runs. The raw answer comes from the data alone.
 
 Check design table of T3 and T6. A check runs for each case and operator it names. Each PV of the case table is written once, before its first case, and only read by the cases that name it; each case writes its own controls; so no check reads a state that another check sets.
 
 | ID | Claim (clause) | Input | Expected | Before the change |
 | --- | --- | --- | --- | --- |
-| P1 | the point before the range (Completion Criteria 1, Decision 2026-12-15) | C1 to C3, C5 to C7, C9 to C12, C14, R1, R3, R5, every operator | exactly one event earlier than the start, at the time of the last sample before the range, with the value of the one-sample control; no event earlier than the start for an operator whose one-sample control answers none | fails for most operators of every case that T1 and T2 ran, as they found, and passes there for `deadBand`, `firstSample_3600` and `ignoreflyers_3600_3` in most cases; not run before for C14 |
-| P2 | no point before a range that starts at a sample (CC 2) | C4, C8, R2, R4, R6, every operator | no event earlier than the start | fails for the store of hourly partitions and the `optimized` family (T1) and for a PV of another appliance (T2); not run before for the failover appliance and the merge plugin |
-| P3 | no point before a range that starts before the first sample (keep) | C13, every operator | no event earlier than the start | passes |
-| P4 | the bins take the samples of the range alone (CC 1, 3) | every case but C14, which has no sample in its range, every operator | the events at and after the start equal the answer of the range control, time and value | fails where the point before the range is summarized into the first bin, for the failover appliance, the merge plugin and the ranges of one request |
-| P5 | each range of one request by itself (CC 4) | C11, every operator | P1 and P4 for each range, the second range included | fails |
-| P6 | a range with no sample inside answers the point before alone (keep) | C14, every operator | the event of P1 and nothing else | fails for most operators |
+| P1 | the point before the range and the bins of the range (Completion Criteria 1 and 3, Decision 2026-12-15) | C1 to C3, C5 to C7, C9, C10, C12, C14, R1, R3, R5, every operator | the answer is the point before the range followed by the answer of the range control, event by event, time and value; the point before the range stands at the time of the last sample before the range with the value of the one event of the one-sample control, and is absent when that control answers none | fails for most operators of every case that T1 and T2 ran, as they found, and passes there for `deadBand`, `firstSample_3600` and `ignoreflyers_3600_3` in most cases; not run before for C14 |
+| P2 | no point before a range that starts at a sample, and its bins (CC 2 and 3) | C4, C8, R2, R4, R6, every operator | the answer equals the answer of the range control, event by event, time and value | fails for the store of hourly partitions (T1) and for a PV of another appliance (T2); not run before for the failover appliance and the merge plugin |
+| P3 | no point before a range that starts before the first sample (keep) | C13, every operator | the answer equals the answer of the range control | passes |
+| P5 | each range of one request by itself (CC 4) | C11, every operator | P1 for each of the two ranges, against the controls of that range, the answer being split at 01:00:00, 20 minutes from the end of the first range and from the start of the second | fails |
 | P7 | the pvAccess action answers as `getData.json` (CC 5) | the cases of T3 but C11, every operator | the same events, time and value; for the `optimized` family the times alone, until M40 | passes where `getData.json` passes, the `optimized` family of the hourly store aside |
 | P8 | raw data stays as it is (keep) | the cases of T3 but C11, whose raw answer for several ranges M37 does not change, no operator | the last sample before the range when the PV has one, then every sample of the range, from the data | passes |
 | P9 | the other appliance served the case (exposure, T6 only) | R1 to R6, the request count of the other appliance before and after each case | it grows by at least one | passes |
+
+The answers are compared whole and not by the time of an event, because an operator may stamp a bin of the samples of the range before the start (the `optimized` family stamped its first bin of a range from 01:15:00 at 01:14:49 in T1); the range control stamps the same bin at the same time. P4 and P6 of the earlier table are parts of P1 and P2.
 
 Mutation table of T5, applied to the changed code. X0 is the changed tree with a comment added, which must pass; X5 makes P7 fail where the two readings differ, and X7 to X9 make fail the checks that pass before the change (P3, P8, P9); the checks each other row fails are written from its mechanism before the series, beside this table, and kept beside any corrected one.
 
@@ -1679,9 +1679,9 @@ Mutation table of T5, applied to the changed code. X0 is the changed tree with a
 | X6 | the merge chooses the last event at or before the start again |
 | X7 | the point before the range is answered from the first sample of the range when the PV has no sample before it (P3) |
 | X8 | the merge drops the samples before the start for raw data too (P8) |
-| X9 | the failover appliance and the other plugin of `MergeDedupStoragePlugin` are not read (P9 and P4 of T6) |
+| X9 | the failover appliance and the other plugin of `MergeDedupStoragePlugin` are not read (P9, and P1 and P2 of R3 to R6) |
 
-Size: T3 14 cases (C1 to C14) by 46 operators with the checks of the table, about 2,000 checks, and T6 6 cases (R1 to R6) by 46 operators, 558 checks (two checks for each operator and P9 once in each case), each in one test class and one run; T4 one run of both on the code before the change; T5 ten copies (X0 to X9), one run each; T7 once; T8 once. A run that fails from the environment is run again once, alone. Evidence: the surefire reports and the logs of each run, with the SHA-256 of the test files and the source tree of the run, under `work/tmp/m37/` (not tracked), and the results in this table; the request count of P9 in the report of T6.
+Size: T3 14 cases (C1 to C14) by 46 operators with the checks of the case table, 1,255 checks, and T6 6 cases (R1 to R6) by 46 operators, 282 checks (one check for each operator and P9 once in each case), each in one test class and one run; T4 one run of both on the code before the change; T5 ten copies (X0 to X9), one run each; T7 once; T8 once. A run that fails from the environment is run again once, alone. Evidence: the surefire reports and the logs of each run, with the SHA-256 of the test files and the source tree of the run, under `work/tmp/m37/` (not tracked), and the results in this table; the request count of P9 in the report of T6.
 
 ##### Verification Results
 
