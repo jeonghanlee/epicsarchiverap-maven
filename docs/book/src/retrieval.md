@@ -170,6 +170,18 @@ operators have no `Sample` variant. Of `optimized` and `optimLastSample`
 only `optimized` has one, `optimizedSample`; `optimLastSampleSample` is
 accepted and fills the empty bins like `optimLastSample`.
 
+For an array PV of double values, no operator summarizes the whole array. An operator that computes a statistic or chooses samples reads the first element of each sample alone:
+
+| Operators | Answer for an array PV |
+| --- | --- |
+| `mean`, `median`, `min`, `max`, `count`, `std`, `variance`, `popvariance`, `rms`, `jitter`, `kurtosis`, `skewness`, `stats`, `errorbar`, `linear`, `loess`, `caplotbinning` | computed from the first element of each sample, as for a scalar PV that holds that element; `count` leaves out a sample whose first element is NaN |
+| `flyers`, `ignoreflyers`, `deadBand` | the samples chosen by their first element, each as the whole array |
+| `firstSample`, `lastSample`, `firstFill`, `lastFill`, `nth` | the samples, each as the whole array |
+| `optimized`, `optimLastSample` | the samples, each as the whole array, when the range holds no more samples than the number of points; otherwise the statistics of the first element for each bin |
+| `ncount` | the number of samples |
+
+The table describes the operators under the names it lists, for an array of double values; it does not describe the variants with `Sample` appended, an array of another type, or an empty array. The array that `stats`, `optimized`, and `optimLastSample` answer for a bin holds statistics, not elements of the array PV: the mean, the standard deviation, the minimum, the maximum, and the count, and for `optimLastSample` also the last value. To summarize the other elements, request the raw data, without an operator.
+
 When the range starts at a time without a sample, the value of the PV at the start of the range is the last sample before it, and the answer for raw data starts with that sample. The answer of an operator starts with a point at the time of that sample, which holds the value that the operator answers for that sample alone: the sample itself for `mean`, `firstSample` or `lastSample`, a count of 1 for `count`, a deviation of 0 for `std`, the five statistics of the one sample for `stats`, and the sample itself for `optimized`, which answers raw samples when the range holds few. `flyers` answers nothing for one sample, so its answer has no such point. The bins of the range take the samples of the range alone. No point is answered when a sample lies exactly at the start of the range or when the PV has no sample before it.
 
 The server merges the raw samples of every source of the PV in time order before it runs the operator: the stores of its chain, a failover appliance and the two stores of `MergeDedupStoragePlugin`; a PV of another appliance is answered by that appliance. The answer is therefore the same whatever the partitions of the stores and wherever the sample before the range lies. In a request with several ranges (`timeranges`), each range is answered so, with the point before it, and an event stamped after the end of a range is left out. The pvAccess action and `getData.raw` answer the same; as the samples of their answer share one type, the point of `optimized` before a range is an array of one element there.
