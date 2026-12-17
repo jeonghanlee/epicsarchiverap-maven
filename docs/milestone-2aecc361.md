@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. M36 is Complete: every JSON answer that carries a sample value writes NaN and infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, and issue #100 is closed. M31 is Complete: `ui-appliance.sh` and `check-type-change.sh` choose their WARs with `scripts/select-build.sh`, the build of the present commit when `target` holds several. M37 is Complete: every operator answers the last sample before a range as a point of its own, from one time-ordered merge of all sources, through every reading and format, and issue #101 is closed. Next: M38 (issue #102), the check that every shipped JavaScript module parses; M39 (issue #103) and M40 (issue #104) follow. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. M36 is Complete: every JSON answer that carries a sample value writes NaN and infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, and issue #100 is closed. M31 is Complete: `ui-appliance.sh` and `check-type-change.sh` choose their WARs with `scripts/select-build.sh`, the build of the present commit when `target` holds several. M37 is Complete: every operator answers the last sample before a range as a point of its own, from one time-ordered merge of all sources, through every reading and format, and issue #101 is closed. M38 (issue #102), the check that every served JavaScript file parses and its imports resolve, is In progress: steps 1 to 4 are done and T1 to T5 pass; T6, the workflows of the pushed commit, and the closure remain. M39 (issue #103) and M40 (issue #104) follow. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -34,7 +34,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Appliance defects | M36 | Write a value that is not a number as the same string in every JSON answer | Milestone | Complete | No |  | Every JSON answer of the appliance that carries a sample value (`getData.json`, `getDataForPVs.json`, `qw`, `jplot`, `getDataAtTime` of retrieval and of the engine) writes NaN, positive and negative infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, for a scalar, each element of a waveform and each field of a structure, and a strict JSON parser accepts it; the pages and the sample script of this repository that read these answers handle the strings; the book states it; [detail](#m36---write-a-value-that-is-not-a-number-as-the-same-string-in-every-json-answer) |
 | Scripts and checks | M31 | Use the build of the present commit when target holds more than one build | Milestone | Complete | No |  | `scripts/ui-appliance.sh` and `scripts/release-verification/check-type-change.sh` select their WARs by one rule, kept in one script: a folder of one build gives that build, a folder of several gives the latest build day of the present commit for which all four WARs exist, and a folder without one stops with a message that names the folder and the commit; a test of the rule fails on the code before the change; [detail](#m31---use-the-build-of-the-present-commit-when-target-holds-more-than-one-build) |
 | Appliance defects | M37 | Answer the last sample before a range as a point of its own from every operator | Milestone | Complete | No |  | Every operator of the registry, through `getData` and the pvAccess action, answers a range that starts at a time without a sample with the last sample before the range as its first point, at the time of that sample and with the value that the operator answers for that sample alone, and a range that starts at a sample with no sample before it, whatever the partitions of the store and wherever the start lies in a bin; the bins of the range take only the samples of the range, also with a failover store, with `MergeDedupStoragePlugin` and for each of several ranges in one request; [detail](#m37---answer-the-last-sample-before-a-range-as-a-point-of-its-own-from-every-operator) |
-| Scripts and checks | M38 | Fail the checks when a shipped JavaScript module does not parse | Milestone | Not started | Yes |  | A check run by the Maven workflow parses every JavaScript file that the web applications serve as an ES module and fails on one that does not parse, and a scratch change that breaks one file makes it fail; [detail](#m38---fail-the-checks-when-a-shipped-javascript-module-does-not-parse) |
+| Scripts and checks | M38 | Fail the checks when a shipped JavaScript module does not parse | Milestone | In progress | No |  | A check run by the Maven workflow parses every JavaScript file that the web applications serve, as the page loads it, and fails on one that does not parse or whose imports do not resolve, and a scratch change that breaks one file makes it fail; [detail](#m38---fail-the-checks-when-a-shipped-javascript-module-does-not-parse) |
 | Appliance defects | M39 | Summarize a waveform as a waveform or say that an operator uses its first element | Milestone | Not started | Yes |  | A summary operator over an array PV answers either a value for each element or a refusal or a book statement that names what it computes, as the owner decides in the plan, and a test fails on the code before the change; [detail](#m39---summarize-a-waveform-as-a-waveform-or-say-that-an-operator-uses-its-first-element) |
 | Appliance defects | M40 | Answer optimized through the pvAccess action as getData.json does | Milestone | Not started | Yes |  | The pvAccess action answers `optimized` and its variants with the same statistics for each bin as `getData.json`, whatever the partitions of the store, and a test fails on the code before the change; [detail](#m40---answer-optimized-through-the-pvaccess-action-as-getdatajson-does) |
 | Verification | M7 | Verify the handling of several aliases of one record in storage, management and retrieval | Milestone | Not started | Yes |  | A table, measured on a local appliance and a soft IOC whose record has two aliases, states what the appliance does on each path of archiving, retrieval, management and restart for the real name and for each alias, with every difference from the expected behavior classified as a defect, a documentation gap or intended behavior; [detail](#m7---verify-the-handling-of-several-aliases-of-one-record-in-storage-management-and-retrieval) |
@@ -1731,7 +1731,7 @@ Last Compared: 2026-12-16 22:10 UTC; `gh issue view 101` read #101 CLOSED at 202
 Origin: 2aecc361 / M38
 Identity History: none
 GitHub Issue: #102 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/102)
-Status: Not started
+Status: In progress
 
 ##### Summary
 
@@ -1739,40 +1739,77 @@ On 2026-12-15 the change of M36 declared a function `valueText` in `retrieval/st
 
 ##### Scope
 
-- A check that parses every JavaScript file served under `src/main/org/epics/archiverappliance/**/staticcontent` as an ES module, or as a classic script where the file is one, and fails with the file and the message on the first that does not parse.
-- The check runs in the Maven workflow where Node runs today.
+- A check that parses every JavaScript file served under `src/main/org/epics/archiverappliance/**/staticcontent`, as a classic script where a page or a worker loads it as one and as an ES module otherwise, and links the imports of every module without running it. It names each file that fails, with the message. The names that a module imports are judged once every file it imports, directly or through another, is served and passes.
+- The check runs in the Maven workflow where Node runs today, the job on JDK 21. The Debian 13 and Rocky Linux 8.10 jobs have no Node and skip it, as they skip the routine checks.
 
-Out of scope: the behaviour of the pages, which the browser contracts check.
+Out of scope: the behaviour of the pages, which the browser contracts check; a module loaded by `import()`, which no served file uses (2026-12-16).
 
 ##### Completion Criteria
 
-- The check passes on the shipped files and fails on a copy of the tree where one file holds a declaration twice. Whether it also fails on an import of a name that the imported module does not export is decided in the plan: a parse does not find it, `node --input-type=module --check` accepted such a module on 2026-12-15, and only a check that links the imports of each module does.
+- The check passes on the shipped files and fails on a copy of the tree where one file holds a declaration twice, imports a name that the imported module does not export, or imports a file that the web application does not serve.
 - The Maven workflow runs it.
 
 ##### Dependencies And Decisions
 
 - Decision Date: 2026-12-15. The owner directed that the gap found in M36 is recorded as a milestone row and filed as a bug.
+- Decision Date: 2026-12-16. The check links the imports of each module as well as parsing it, because a missing name or file stops a page as a syntax error does and a parse does not find it. This needs the Node option `--experimental-vm-modules`.
+- Decision Date: 2026-12-16. The check runs from `scripts/ui-routine-checks.bash`, which already needs Node; `scripts/ui-static-checks.bash` also runs in the jobs that have no Node.
+- Decision Date: 2026-12-16. Whether a file is a classic script is read from what loads it (a `<script>` without `type="module"`, `new Worker`, `importScripts`), not from a list of names. A file that nothing loads is checked as a module.
+- Decision Date: 2026-12-16. Before #102 is closed, its body is updated from this detail: the Proposed Change of 2026-12-15 only parses the files and stops at the first failure, and its Acceptance Criteria do not name an import of a file that is not served. The update and the close each run under Issue authority.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
-Superseded Plan Artifacts: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-16, steps 1 to 4 with the test plan, its size and the table of broken copies
+Implementation Authorization: 2026-12-16, for steps 1 to 4 and the checks T1 to T5; each commit and push runs under its own delegation trigger
+Superseded Plan Artifacts: the draft of 2026-12-15, whose one step was to bring the three choices to the owner, decided on 2026-12-16
 
-1. Choose where the check lives (`ui-routine-checks.bash`, which already needs Node, or `ui-static-checks.bash`), how a classic script is told from a module, and whether the check also links the imports of each module, and bring it to the owner.
+1. Confirm on Node 22.23.5, the version of the JDK 21 job in run 49879229702 (2026-12-16), that `vm.SourceTextModule` refuses a missing name and a missing file as Node 24.16.0 did in a probe on 2026-12-16. The binary is fetched into `work/tmp` and checked against the SHA-256 that nodejs.org publishes. If it does not, stop and bring the result to the owner. Closed by T1.
+2. Add `src/test/js/served-scripts.mjs`, which takes the top of the tree as its argument. It is JavaScript because only a JavaScript engine can link a module.
+   1. It places the files as `pom.xml` places them in the two web applications that serve pages: for mgmt, `mgmt/staticcontent` at `ui/`; for retrieval, `retrieval/staticcontent` at `ui/` and `menu.js` of mgmt at `ui/js/`; for both, `staticcontent` at `ui/comm/`. An import is resolved in that layout, so a path that the browser would not find fails.
+   2. It reads the classic scripts from the pages and from the literal addresses of `new Worker` (relative to the page) and `importScripts` (relative to the worker), and fails when an address names a file that is not served.
+   3. It parses each classic script with `vm.Script` and each other file with `vm.SourceTextModule`, then links every module in each web application that serves it. No module is evaluated.
+   4. It prints each failing file with its message and goes on to the next; the names that a module imports are judged once every file it imports is served and passes (wording corrected on 2026-12-16 after the second-person review). It prints the counts of modules and classic scripts, and ends with status 1 when a file fails or when it finds no file.
+3. Run it from `scripts/ui-routine-checks.bash` before the Node tests, under the same rule for a missing or old Node, and describe it in the header of that script. Closed by T2 to T4.
+4. State the check in `docs/book/src/building.md` and in the list of checks in `docs/book/src/interface.md`. Closed by T5.
 
 ##### Test Plan
 
+Size: one check of 74 files, nine broken copies, two versions of Node.
+
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Static | the check on the shipped files, on a scratch copy with a duplicate declaration in `viewer.js`, and, when the plan has the check link the imports, on one with an import of a name that `export.js` does not export | Linux, Node | It passes on the shipped files and fails on each copy, naming the file |
+| T1 | Static | the probe of 2026-12-16 on the shipped files and on copies of X1 to X3, before the check is written | Linux, Node 22.23.5 | The shipped files pass and each copy is refused, naming `viewer.js` |
+| T2 | Static | `bash scripts/ui-routine-checks.bash` as it is before the change, on the copy of X1 | Linux, Node 24.16.0 | It ends with status 0: the defect is reproduced |
+| T3 | Static | `bash scripts/ui-routine-checks.bash` on the changed tree (X0) | Linux, Node 22.23.5 and 24.16.0 | Status 0, 68 modules and 6 classic scripts with no failure, and every Node test passes |
+| T4 | Static | the same command, run from each broken copy of the changed tree in the table below, after T3 | Linux, Node 22.23.5 and 24.16.0 | Each copy ends with status 1 for the failure its row names, and for no other |
+| T5 | System | `bash scripts/ui-static-checks.bash` and `sh scripts/build-book.sh` on the changed tree | Linux | Both pass |
+| T6 | System | the Maven workflow and the docs workflow of the pushed commit | GitHub Actions | Every job passes, and the log of the JDK 21 job shows the counts of T3 |
+
+The broken copies of T4, one change each. The expected failure follows from the rule that the change breaks.
+
+| Copy | Change | Expected failure |
+| --- | --- | --- |
+| X1 | `viewer.js` declares `valueText`, which it imports, a second time (the defect of M36) | `viewer.js`: the identifier has already been declared |
+| X2 | `viewer.js` imports `noSuchName` from `./export.js` | `viewer.js`: `./export.js` does not provide the name |
+| X3 | `viewer.js` imports from `./no-such-file.js` | `viewer.js`: the file is not served |
+| X4 | `browse/format.js` imports `../comm/js/aa/timezone.js`, one folder short | `browse/format.js`: the file is not served |
+| X5 | `menu.js`, a classic script of the pages, ends with `export {};` | `menu.js`: unexpected `export`, which a parse as a module would accept |
+| X6 | `browse/names-worker.js`, loaded by `new Worker`, ends with `export {};` | `names-worker.js`: unexpected `export` |
+| X7 | `uFuzzy.iife.min.js`, loaded by `importScripts`, ends with `export {};` | `uFuzzy.iife.min.js`: unexpected `export` |
+| X8 | a new file `staticcontent/js/aa/unused.js`, which nothing loads, declares a name twice | `unused.js`: the identifier has already been declared |
+| X9 | `browse.js` starts the worker `js/browse/no-such-worker.js` | `browse.js`: the worker is not served |
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | Linux, Node | Pending | none |
+| T1 | 2026-12-16 23:00 UTC | Linux, Node 22.23.5 (archive checked against the SHA-256 of nodejs.org) | Pass | the probe (SHA-256 cef8abab15101281), 74 files of commit 35f7818b: status 0; the copies of X1 to X3: status 1, each naming `viewer.js` (`work/tmp/m38/t1.log`, not tracked) |
+| T2 | 2026-12-16 23:00 UTC | Linux, Node 24.16.0 | Pass | `bash scripts/ui-routine-checks.bash` of commit 35f7818b (SHA-256 4e26f1c36b0a39af) on its copy of X1: 256 tests, no failure, status 0, so the defect is reproduced (`work/tmp/m38/t2.log`, not tracked) |
+| T3 | 2026-12-16 23:41 UTC | Linux, Node 22.23.5 and 24.16.0 | Pass | `ui-routine-checks.bash` at SHA-256 ed65d7c5a70cf96f and `served-scripts.mjs` at 94cc3464ee96ad98, commit 35f7818b with the uncommitted change: on both, 68 modules and 6 classic scripts, 0 failed, then 256 tests, no failure, status 0 (`work/tmp/m38/t4.log`, not tracked) |
+| T4 | 2026-12-16 23:41 UTC | Linux, Node 22.23.5 and 24.16.0 | Pass | the files of T3, in the same series: each of X1 to X9 ended with status 1 on both versions, and its whole output was the Node version, the failure line written for it before the run and the counts (`work/tmp/m38/t4.log` and `t4/`, not tracked). The run of 23:02 UTC on the earlier `served-scripts.mjs` (5a6ecfe4baf39c43) compared the failure lines alone and missed a stack trace that followed the failure line of X3; the second-person review of 2026-12-16 found it, and this run replaces that one |
+| T5 | 2026-12-16 23:41 to 23:42 UTC | Linux | Pass | `bash scripts/ui-static-checks.bash`: 566 passed, 0 failed; `sh scripts/build-book.sh`: 1365 links in 23 pages, 0 fail (`work/tmp/m38/t5.log`, not tracked) |
+| T6 | Not run | GitHub Actions | Pending | none |
 
 ##### Closure Evidence
 

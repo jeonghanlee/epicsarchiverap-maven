@@ -449,7 +449,7 @@ from its own `getApplianceInfo` action and the returned `mgmtURL`.
 
 ## Checks
 
-Three checks guard the interface files:
+Four checks guard the interface files:
 
 - `StaticContentBPLCallsTest` reads every `../bpl/<name>` call of the
   management files and checks each name against the registered BPL
@@ -474,3 +474,15 @@ Three checks guard the interface files:
   each be refused for their own reason. Run it locally with
   `bash scripts/ui-static-checks.bash`; it needs `python3` and
   `sha256sum`.
+- `scripts/ui-routine-checks.bash` runs in the CI after the static checks,
+  in the job on JDK 21; the Debian 13 and Rocky Linux 8.10 jobs have no
+  Node and skip it. Before the tests of the Analyzer routines, it parses
+  every JavaScript file of the `staticcontent` folders as the browser loads
+  it, as a classic script or as a module, and links the imports of every
+  module without running it. A syntax error, an import of a name that the
+  module does not export, and an import or a worker whose file the web
+  application does not serve each fail with the name of the file. The names
+  that a module imports are judged once every file it imports, directly or
+  through another, is served and passes. Run it locally with
+  `bash scripts/ui-routine-checks.bash`; it needs Node 20.19, 22.7 or
+  later.

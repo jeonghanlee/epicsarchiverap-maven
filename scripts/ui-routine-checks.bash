@@ -2,7 +2,8 @@
 # Checks of the routines of the Analyzer pages under Node: the vendored D3 bundle and the shipped modules of
 # src/main/org/epics/archiverappliance/staticcontent/js and of the data viewer, run by Node's own test runner over the
 # files of src/test/js/analyzer. No package is installed. Node must read ES module syntax in a .js file, which Node 20.19,
-# 22.7 and later do.
+# 22.7 and later do. Before those checks, src/test/js/served-scripts.mjs parses every JavaScript file that the web
+# applications serve and links the imports of every module, without running it.
 #
 # Usage: bash scripts/ui-routine-checks.bash [--optional]
 #   --optional  a missing or too old Node prints a notice and ends with status 0, for a job that may lack Node.
@@ -41,4 +42,5 @@ printf 'ui-routine-checks: node %s\n' "${version}"
 # The files are named one by one: the argument of the runner for a folder or a pattern differs between Node versions.
 mapfile -t files < <(find "${TESTS}" -name '*.test.mjs' | sort)
 ((${#files[@]} > 0)) || { printf 'ui-routine-checks: no check files under %s\n' "${TESTS}" >&2; exit 1; }
+node --disable-warning=ExperimentalWarning --experimental-vm-modules "${TOP}/src/test/js/served-scripts.mjs" "${TOP}"
 exec node --test "${files[@]}"
