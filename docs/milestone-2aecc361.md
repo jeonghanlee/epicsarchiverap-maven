@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. M36 is Complete: every JSON answer that carries a sample value writes NaN and infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, and issue #100 is closed. M31 is Complete: `ui-appliance.sh` and `check-type-change.sh` choose their WARs with `scripts/select-build.sh`, the build of the present commit when `target` holds several. M37 is Complete: every operator answers the last sample before a range as a point of its own, from one time-ordered merge of all sources, through every reading and format, and issue #101 is closed. M38 is Complete: `ui-routine-checks.bash` parses every served JavaScript file as the browser loads it and links the imports of every module, and issue #102 is closed. M39 is Complete: the operators keep their answer for an array PV, the book states it for each operator for an array of double values, `RetrievalWaveformOperatorTest` holds them to it, and issue #103 is closed. M40 is Complete: commit 9da7a44f had removed the defect, `RetrievalPvaOptimizedTest` holds the pvAccess action to the statistics that `getData.json` answers for the `optimized` family, and issue #104 is closed. M7 is Complete: the appliance handles a registered alias as the code and the book say on every path, and issue #93 is closed. Its two differences are Backlog rows: M41 (issue #105), a second alias given to `archivePV` is not registered, and M42 (issue #106), the book does not say that an answer carries the name of the request. The next row in order is M8 (the proxy to an external Archiver Appliance). The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. M36 is Complete: every JSON answer that carries a sample value writes NaN and infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, and issue #100 is closed. M31 is Complete: `ui-appliance.sh` and `check-type-change.sh` choose their WARs with `scripts/select-build.sh`, the build of the present commit when `target` holds several. M37 is Complete: every operator answers the last sample before a range as a point of its own, from one time-ordered merge of all sources, through every reading and format, and issue #101 is closed. M38 is Complete: `ui-routine-checks.bash` parses every served JavaScript file as the browser loads it and links the imports of every module, and issue #102 is closed. M39 is Complete: the operators keep their answer for an array PV, the book states it for each operator for an array of double values, `RetrievalWaveformOperatorTest` holds them to it, and issue #103 is closed. M40 is Complete: commit 9da7a44f had removed the defect, `RetrievalPvaOptimizedTest` holds the pvAccess action to the statistics that `getData.json` answers for the `optimized` family, and issue #104 is closed. M7 is Complete: the appliance handles a registered alias as the code and the book say on every path, and issue #93 is closed. Its two differences are Backlog rows: M41 (issue #105), a second alias given to `archivePV` is not registered, and M42 (issue #106), the book does not say that an answer carries the name of the request. M8 (issue #65, the proxy to an external Archiver Appliance) is In progress: T1 to T3 passed, the proxy works for data, name match and value at a time, and the commit, T4 and the close of the issue remain. The test config service of the integration tests leaves the name match empty; that is the Backlog row M43 (issue #107). The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -38,7 +38,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Appliance defects | M39 | Summarize a waveform as a waveform or say that an operator uses its first element | Milestone | Complete | No |  | The book states for each operator what it answers for an array PV of double values, and a test in the default suite holds each operator to that statement through `getData.json` and the pvAccess action; [detail](#m39---summarize-a-waveform-as-a-waveform-or-say-that-an-operator-uses-its-first-element) |
 | Appliance defects | M40 | Answer optimized through the pvAccess action as getData.json does | Milestone | Complete | No |  | The pvAccess action answers `optimized` and its variants with the same statistics for each bin as `getData.json`, whatever the partitions of the store, and a test fails on the code before commit 9da7a44f, which removed the defect; [detail](#m40---answer-optimized-through-the-pvaccess-action-as-getdatajson-does) |
 | Verification | M7 | Verify the handling of several aliases of one record in storage, management and retrieval | Milestone | Complete | No |  | A table, measured on a local appliance and a soft IOC whose record has two aliases, states what the appliance does on each path of archiving, retrieval, management and restart for the real name and for each alias, with every difference from the expected behavior classified as a defect, a documentation gap or intended behavior; [detail](#m7---verify-the-handling-of-several-aliases-of-one-record-in-storage-management-and-retrieval) |
-| Scripts and checks | M8 | Verify the proxy to an external Archiver Appliance | Milestone | Not started | Yes |  | An integration test on two appliances registers the second as an external `ARCHAPPL_PBRAW` server of the first and observes, through the first, the data, the name match and the value at a time of a PV archived only on the second; [detail](#m8---verify-the-proxy-to-an-external-archiver-appliance) |
+| Scripts and checks | M8 | Verify the proxy to an external Archiver Appliance | Milestone | In progress | No |  | An integration test on two appliances registers the second as an external `ARCHAPPL_PBRAW` server of the first and observes, through the first, the data, the name match and the value at a time of a PV archived only on the second; [detail](#m8---verify-the-proxy-to-an-external-archiver-appliance) |
 | Scripts and checks | M9 | Mail delivery for the alert checks | Milestone | Not started | Yes |  | emailHandler.py's mail delivery is available to the on-demand alert checks of M37 (previous document, commit bfb0dc71) with a defined configuration, timeout and failure contract and is verified against a real SMTP endpoint; [detail](#m9---mail-delivery-for-the-alert-checks) |
 | Interface analyzer | M10 | Show each selected signal in its own small canvas in a grid | Milestone | Not started | Yes | D6 | The Trend of the Analyzer offers, beside the overlaid plot, a grid of small independent canvases, one for each selected signal (the owner's example is nine signals in three rows of three), that shows how each signal progresses over the shared time range, with its option in the address and in the book; [detail](#m10---show-each-selected-signal-in-its-own-small-canvas-in-a-grid) |
 | Appliance defects | M11 | Archive an array PV of millions of elements within the engine heap | Milestone | Not started | Yes |  | The engine builds the archived event of every numeric array type (byte, short, int, enum, float, double; Channel Access and PV Access) with no object for each element and no protobuf list, one write of the message and one counting escape, the event keeping the escaped bytes, wire-identical to the one built before, and the element count it records for each event read without parsing; a test in the default suite on an integer waveform of 5,529,600 elements whose every byte is escaped shows at most 12 allocated bytes an element, which the code before the change exceeds; the default suite passes |
@@ -2115,7 +2115,7 @@ Last Compared: 2026-12-18 01:23 UTC; `gh issue view 93` read #93 CLOSED at 2026-
 Origin: 2aecc361 / M8
 Identity History: none
 GitHub Issue: #65 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/65)
-Status: Not started
+Status: In progress
 
 ##### Summary
 
@@ -2137,30 +2137,65 @@ Out of scope: the Channel Archiver XML-RPC data server (`CA_XMLRPC`); the interf
 
 - Origin: recorded on 2026-10-12 at the owner's direction during the review of the management interface, where the Integration page keeps only the external Archiver Appliance servers.
 - Decision Date: 2026-11-02 (D5). This row is part of release Ghost.
+- Decision Date: 2026-12-18. The owner directed the plan, the test plan, the test and its run in one request. The test is an integration test of the repository (tag `integration`), run by `scripts/release-verification/run-integration.sh` in a private network namespace; the default suite does not run it.
+- Decision Date: 2026-12-18. The appliances of the test run the shipped config service (`TomcatSetup.withProductionConfig()`). With `ConfigServiceForTests`, the default of `TomcatSetup`, the appliance does not find by name a PV archived while it runs, so the name match through the proxy cannot be judged; the owner directed that this is recorded as a defect of its own, M43 (issue #107), and is not repaired in this row.
+- Decision Date: 2026-12-18. The test also asks for a range whose last hour holds no sample. `DataRetrievalServlet.checkIfPVisServedByExternalServer` reads only the last hour of the requested range to learn the type of the PV, so such a range may answer HTTP 404 although the external appliance holds data in it. A defect found there is recorded as a row of its own and is not repaired in this row.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
-Superseded Plan Artifacts: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-18, the two steps, the check design table and the size, in the owner's request for the plan, the test plan, the test and its run
+Implementation Authorization: 2026-12-18, for the test and the checks T1 to T3 in the same request; each commit, push and issue change runs under its own delegation trigger
+Superseded Plan Artifacts: the draft of 2026-10-12, whose two steps this plan keeps and makes concrete
 
-1. Build the two-appliance setup from the existing test support (`TomcatSetup.setUpFailoverWithWebApps`) and the shipped IOC fixture.
-2. Write the test against the real calls and run it. Closes with T1 and T2.
+1. Add `src/test/org/epics/archiverappliance/retrieval/ExternalArchiverProxyTest.java`, tagged `integration` and `localEpics`, from the check design table below: two appliances from `TomcatSetup.setUpFailoverWithWebApps` with `withProductionConfig()` (dest on port 17665, other on 17669), the shipped IOC fixture `UnitTestPVs.db` through `SIOCSetup`, every call through the HTTP interfaces of the two appliances. Closed by T1.
+2. Show that the test can fail: on a clone of the tree whose proxy of `getData` never asks an external server, the data checks fail and the others pass. Closed by T2.
+
+No file under `src/main` and no page of the book changes in this row.
 
 ##### Test Plan
 
+Purpose of T1 and T2, stated on 2026-12-18 before they run: to show on the real appliances whether a PV that only an external Archiver Appliance archives is served through this appliance, for data, name match and value at a time, until the server is removed.
+
+Size: one test class with the nine checks of the table in one run (T1), one run of it on one broken clone (T2), `./mvnw -B -ntp clean verify` once (T3), and the workflows of the pushed commit (T4). A run that fails from the environment is run again once, alone.
+
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Integration | Run the new test with the integration profile: two appliances, the shipped IOC fixture, registration and removal through the mgmt calls, reads through the first appliance's retrieval | JDK 21, Tomcat 9, softIocPVX | Data, name match and value at a time through the first appliance match the second's; removal ends the proxy |
-| T2 | Integration | ./mvnw -B -ntp clean verify | JDK 21, wrapper Maven | Build and the default suite pass |
+| T1 | Integration | `ExternalArchiverProxyTest` through `scripts/release-verification/run-integration.sh` | JDK 21, Tomcat 9.0.124, `softIocPVX` of EPICS 7.0.10 | Each check of the table answers as its row states; a check of X5 that does not is a finding of the study recorded as its own row |
+| T2 | Integration | T1 on a clone of the tree where `checkIfPVisServedByExternalServer` asks no external server | as T1 | X2 and X5 fail for want of data; X3, X4 and X6 to X8 pass |
+| T3 | System | `./mvnw -B -ntp clean verify` on the changed tree | JDK 21, Linux | It passes, and the new test is compiled and left out of the default suite |
+| T4 | System | the Maven workflow of the pushed commit | GitHub Actions | Every job passes |
+
+###### Check design of T1
+
+`P` is `UnitTestNoNamingConvention:sine` of the shipped fixture, archived on other only. `t0` is the time before P is archived and `t1` a time at least 20 seconds after other reports it `Being archived`. `D` is `http://localhost:17665` and `O` is `http://localhost:17669`; the address that dest registers is `O/retrieval`, the `data_retrieval_url` of other. Expected values come from the completion criteria of this row and from the section Two appliances for critical PVs of `docs/book/src/redundancy.md`; the answer of other to the same request is the expected answer of dest.
+
+| ID | Request | State it needs, and the step that sets it | Expected response | Source |
+| --- | --- | --- | --- | --- |
+| X0 | `D/retrieval/data/getData.json` for P over `t0` to `t1` | P archived on other, nothing registered on dest | HTTP 404: dest does not know P | control; `DataRetrievalServlet` |
+| X1 | `D/mgmt/bpl/addExternalArchiverServer` with `O/retrieval` and `ARCHAPPL_PBRAW`, then `addExternalArchiverServerArchives` with `pbraw`, then `getExternalArchiverServers` | X0 | `Connected` `ok` from both calls, and the listing holds `O/retrieval` | `redundancy.md` |
+| X2 | `getData.json` for P over `t0` to `t1` from D and from O | X1 | HTTP 200 from D, and the events of D equal those of O | criteria; `redundancy.md` |
+| X3 | `retrieval/bpl/getMatchingPVs?pv=UnitTestNoNamingConvention:*` from O and from D | X1 | P is in the answer of O and in the answer of D | criteria; `GetMatchingPVs` |
+| X4 | `getDataAtTime` by POST with `includeProxies=true` for P at `t1` from D and from O | X1 | the value and the time of D equal those of O | criteria; `GetDataAtTime`; `docs/book/src/retrieval.md` |
+| X5 | `getData.json` for P over `t0` to `t1` plus two hours, from D and from O | X1 | HTTP 200 from D, and the events of D equal those of O | `redundancy.md`, the same range is fetched; the decision of 2026-12-18 |
+| X6 | `getData.json` for `M8:noSuchPV` from D | X1 | HTTP 404 | criteria |
+| X7 | `D/mgmt/bpl/removeExternalArchiverServer` with `O/retrieval` and `pbraw`, then `getExternalArchiverServers` | X2 to X6 | the call answers, and the listing does not hold `O/retrieval` | criteria |
+| X8 | `getData.json` for P over `t0` to `t1` and `getMatchingPVs` from D | X7 | HTTP 404, and P is not in the match | criteria |
+
+Corrections of the table after its first runs, each with its reason:
+
+- X4, the request. Original: `getDataAtTime` by POST for P at `t1`. New: the same with `includeProxies=true`. `docs/book/src/retrieval.md` states that `getDataAtTime` asks the external servers only with `includeProxies=true`, whose default is false; the first run omitted it and dest answered no value. The expected response is unchanged.
+- X3, the request. Original: the name match from D only. New: from O and from D. The answer of O is the expected answer of D, as for the other checks, and an empty answer of O now fails the check by its own message.
+- The environment of T1 and T2: the shipped config service, by the decision of 2026-12-18 above.
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | JDK 21, Tomcat 9, softIocPVX | Pending | none |
-| T2 | Not run | JDK 21, wrapper Maven | Pending | none |
+| T1 | 2026-12-18 08:57 to 09:01 UTC | JDK 21, Tomcat 9.0.124, `softIocPVX` of EPICS 7.0.10, the WARs of 6d7c1234, the shipped config service, a private network namespace | Passed: X0 to X8 passed, `Tests run: 1, Failures: 0`. A PV that only the external appliance archives is served through dest for data, name match and value at a time, also over a range whose last hour holds no sample, and no longer after the removal. Four earlier runs of the same day led to the corrections of the table: about 05:46 UTC, X3 and X4 failed (X4 for want of `includeProxies=true`, an error of the test); 05:47 to 05:51 UTC, X3 failed and other itself answered `[]` to the name match; 08:36 to 08:40 UTC with `ConfigServiceForTests`, `getAllPVs` of other listed P and every form of its name match answered `[]`; 08:49 to 08:53 UTC with the shipped config service, every form answered P and X0 to X8 passed | `work/tmp/m8/t1-final/` and, for the earlier runs, `t1/`, `t1b/`, `t1c/`, `t1d/` beside it (not tracked); SHA-256 of the test file begins 41bff419a824 |
+| T2 | 2026-12-18 09:01 to 09:05 UTC | as T1, on a clone of 6d7c1234 whose `checkIfPVisServedByExternalServer` reads `if (false && index.equals("pbraw"))`, with WARs built from the clone | Passed as predicted: X2 and X5 failed with HTTP 404 from dest, and X0, X1, X3, X4 and X6 to X8 passed. The `retrieval.war` that dest ran has the SHA-256 of the WAR built from the clone. X0, X1, X3, X4 and X6 to X8 have no mutation of their own and are unproven by this run | `work/tmp/m8/t2/` (not tracked) |
+| T3 | 2026-12-18 09:05 to 09:22 UTC | JDK 21, Linux | Passed: `BUILD SUCCESS`, `Tests run: 4449, Failures: 0, Errors: 0, Skipped: 2`; `ExternalArchiverProxyTest` is compiled and not run | `work/tmp/m8/t3/verify.log` (not tracked) |
+| T4 | Not run | GitHub Actions | Pending | none |
 
 ##### Closure Evidence
 
@@ -3203,6 +3238,7 @@ Backlog rows are unassigned, use the same schema, and are excluded from the rele
 | Appliance defects | M35 | Check whether the monitor race of core-pva affects the appliance | Milestone | Not started | Yes | | Whether a PVA server of the appliance serves a monitor on a value that it updates is established from the code, and if one does, the loss of an update to a new monitor is confirmed or rejected on it by a run; [detail](#m35---check-whether-the-monitor-race-of-core-pva-affects-the-appliance) |
 | Appliance defects | M41 | Register a second alias given to archivePV for an archived PV | Milestone | Not started | Yes | | `archivePV` for a second alias of a PV that is archived adds the alias, or answers that it did not, and leaves no request in `Initial sampling`; a test fails on the code before the change; [detail](#m41---register-a-second-alias-given-to-archivepv-for-an-archived-pv) |
 | Documentation | M42 | State in the book which name an answer carries for a request by an alias | Milestone | Not started | Yes | | The Aliases section of the book states that an answer carries the name of the request and where the real name is found; [detail](#m42---state-in-the-book-which-name-an-answer-carries-for-a-request-by-an-alias) |
+| Scripts and checks | M43 | Make an appliance of the test config service hold the state of the shipped one for a registered PV | Milestone | Not started | Yes | | On an appliance started with `ConfigServiceForTests`, the name match answers a PV archived while the appliance runs, and a test fails on the code before the change; [detail](#m43---make-an-appliance-of-the-test-config-service-hold-the-state-of-the-shipped-one-for-a-registered-pv) |
 
 ### Backlog Details
 
@@ -3505,6 +3541,70 @@ Observed State: OPEN (2026-12-18)
 Observed Labels: documentation
 Observed Milestone: none
 Last Compared: 2026-12-18 01:21 UTC; `gh issue view 106` read #106 OPEN after its creation under Issue authority: title The book does not say which name an answer carries for a request by an alias, label documentation, assignee jeonghanlee, milestone none, body equal to the prepared text
+
+#### M43 - Make an appliance of the test config service hold the state of the shipped one for a registered PV
+
+Origin: 2aecc361 / M43
+Identity History: none
+GitHub Issue: #107 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/107)
+Status: Not started
+
+##### Summary
+
+Observed on 2026-12-18 in M8 / T1, on the build of 6d7c1234: an appliance that `TomcatSetup` starts with `ConfigServiceForTests`, its default, lists a PV archived while it runs in `getAllPVs`, and answers `[]` to every form of the name match (`mgmt/bpl/getMatchingPVsForThisAppliance` and `retrieval/bpl/getMatchingPVs`, by glob and by regex). The same appliance started with `TomcatSetup.withProductionConfig()` answers the PV to each. The archive of the PV, its data and its value at a time answered the same with both, and so did its data and its value at a time through the proxy to an external appliance; the name match through the proxy was empty with `ConfigServiceForTests`, because the external appliance had no name to answer. Read from the code, not separated by a run: `ConfigServiceForTests.registerPVToAppliance` adds the name to `pvsForThisAppliance`; `ArchivePVState` then calls `updateTypeInfoForPV`, and `DefaultConfigService.updatePVSForThisAppliance` fills the name index `parts2PVNamesForThisAppliance` and calls `applianceAggregateInfo.addInfoForPV` only for a name that is not yet in `pvsForThisAppliance`. A search of `src/test` for `getMatchingPVs`, `getPVsForApplianceMatchingRegex` and `SearchForPVsRegex` on 2026-12-18 found only the test of M8. Evidence: `work/tmp/m8/t1c/` and `work/tmp/m8/t1d/` (not tracked).
+
+##### Scope
+
+- The registration of a PV in `ConfigServiceForTests`, for an appliance in Tomcat and for a unit test without a cluster: the name index and the aggregate information of the appliance.
+- What was not examined when the row was recorded: a PV loaded from the persistence at startup, `SampleRetrievalState`, and which existing tests read the name match or the aggregate information.
+
+Out of scope: the intended differences of `ConfigServiceForTests`, which are the type information of the `--ArchUnitTest` names and the shorter delays; a change of `SampleRetrievalState`, unless its examination shows a difference in what an appliance answers.
+
+##### Completion Criteria
+
+- On an appliance started with `ConfigServiceForTests`, `getMatchingPVsForThisAppliance` and `getMatchingPVs` answer a PV archived while the appliance runs; a test fails on the code before the change.
+- The totals of the aggregate information of the appliance (`mgmt/bpl/getAggregatedApplianceInfo`: `totalPVCount`, `totalEventRate`, `totalStorageRate`) count such a PV, shown by a run that reads them before and after the PV is archived.
+- Each item that was not examined is examined and its result is recorded in the issue.
+- The unit tests and the integration tests that use `ConfigServiceForTests` pass as before.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-18. The owner classified the empty name match that M8 / T1 found as a defect of the test config service with a row of its own.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Separate by a run which statement leaves the name index empty, examine the three items that were not examined, and bring the change of `ConfigServiceForTests` to the owner. Closed by T1.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Integration | On an appliance started by `TomcatSetup` with `ConfigServiceForTests` and the shipped IOC fixture: `archivePV`, then `getAllPVs`, the name match and the aggregate information (`mgmt/bpl/getAggregatedApplianceInfo`), with the log of mgmt kept | JDK 21, Tomcat 9.0.124, `softIocPVX` | The statement that leaves the name index empty is recorded with its evidence |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | JDK 21, Tomcat 9.0.124, `softIocPVX` | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: ConfigServiceForTests leaves the name match empty for a PV archived at run time
+Labels: bug
+GitHub Milestone: none
+Observed State: OPEN (2026-12-18)
+Observed Labels: bug
+Observed Milestone: none
+Last Compared: 2026-12-18 09:23 UTC; `gh issue view 107` read #107 OPEN after its creation under Issue authority: title ConfigServiceForTests leaves the name match empty for a PV archived at run time, label bug, assignee jeonghanlee, milestone none, body equal to the prepared text
 
 ## History
 
