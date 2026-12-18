@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. M36 is Complete: every JSON answer that carries a sample value writes NaN and infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, and issue #100 is closed. M31 is Complete: `ui-appliance.sh` and `check-type-change.sh` choose their WARs with `scripts/select-build.sh`, the build of the present commit when `target` holds several. M37 is Complete: every operator answers the last sample before a range as a point of its own, from one time-ordered merge of all sources, through every reading and format, and issue #101 is closed. M38 is Complete: `ui-routine-checks.bash` parses every served JavaScript file as the browser loads it and links the imports of every module, and issue #102 is closed. M39 is Complete: the operators keep their answer for an array PV, the book states it for each operator for an array of double values, `RetrievalWaveformOperatorTest` holds them to it, and issue #103 is closed. M40 is Complete: commit 9da7a44f had removed the defect, `RetrievalPvaOptimizedTest` holds the pvAccess action to the statistics that `getData.json` answers for the `optimized` family, and issue #104 is closed. M7 (several aliases of one record) is the next row in order; its plan is to be read first. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. M36 is Complete: every JSON answer that carries a sample value writes NaN and infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, and issue #100 is closed. M31 is Complete: `ui-appliance.sh` and `check-type-change.sh` choose their WARs with `scripts/select-build.sh`, the build of the present commit when `target` holds several. M37 is Complete: every operator answers the last sample before a range as a point of its own, from one time-ordered merge of all sources, through every reading and format, and issue #101 is closed. M38 is Complete: `ui-routine-checks.bash` parses every served JavaScript file as the browser loads it and links the imports of every module, and issue #102 is closed. M39 is Complete: the operators keep their answer for an array PV, the book states it for each operator for an array of double values, `RetrievalWaveformOperatorTest` holds them to it, and issue #103 is closed. M40 is Complete: commit 9da7a44f had removed the defect, `RetrievalPvaOptimizedTest` holds the pvAccess action to the statistics that `getData.json` answers for the `optimized` family, and issue #104 is closed. M7 (issue #93, several aliases of one record) is In progress: the plan is accepted, T1 and T2 pass: the appliance handles the aliases as the code and the book say, with two differences, which are the Backlog rows M41 (a second alias given to `archivePV` is not registered) and M42 (the book does not say that an answer carries the requested name). A resume and a change of the archive parameters through a registered alias were observed in an added run. The commit, the update and the close of issue #93 remain. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -37,7 +37,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Scripts and checks | M38 | Fail the checks when a shipped JavaScript module does not parse | Milestone | Complete | No |  | A check run by the Maven workflow parses every JavaScript file that the web applications serve, as the page loads it, and fails on one that does not parse or whose imports do not resolve, and a scratch change that breaks one file makes it fail; [detail](#m38---fail-the-checks-when-a-shipped-javascript-module-does-not-parse) |
 | Appliance defects | M39 | Summarize a waveform as a waveform or say that an operator uses its first element | Milestone | Complete | No |  | The book states for each operator what it answers for an array PV of double values, and a test in the default suite holds each operator to that statement through `getData.json` and the pvAccess action; [detail](#m39---summarize-a-waveform-as-a-waveform-or-say-that-an-operator-uses-its-first-element) |
 | Appliance defects | M40 | Answer optimized through the pvAccess action as getData.json does | Milestone | Complete | No |  | The pvAccess action answers `optimized` and its variants with the same statistics for each bin as `getData.json`, whatever the partitions of the store, and a test fails on the code before commit 9da7a44f, which removed the defect; [detail](#m40---answer-optimized-through-the-pvaccess-action-as-getdatajson-does) |
-| Verification | M7 | Verify the handling of several aliases of one record in storage, management and retrieval | Milestone | Not started | Yes |  | A table, measured on a local appliance and a soft IOC whose record has two aliases, states what the appliance does on each path of archiving, retrieval, management and restart for the real name and for each alias, with every difference from the expected behavior classified as a defect, a documentation gap or intended behavior; [detail](#m7---verify-the-handling-of-several-aliases-of-one-record-in-storage-management-and-retrieval) |
+| Verification | M7 | Verify the handling of several aliases of one record in storage, management and retrieval | Milestone | In progress | No |  | A table, measured on a local appliance and a soft IOC whose record has two aliases, states what the appliance does on each path of archiving, retrieval, management and restart for the real name and for each alias, with every difference from the expected behavior classified as a defect, a documentation gap or intended behavior; [detail](#m7---verify-the-handling-of-several-aliases-of-one-record-in-storage-management-and-retrieval) |
 | Scripts and checks | M8 | Verify the proxy to an external Archiver Appliance | Milestone | Not started | Yes |  | An integration test on two appliances registers the second as an external `ARCHAPPL_PBRAW` server of the first and observes, through the first, the data, the name match and the value at a time of a PV archived only on the second; [detail](#m8---verify-the-proxy-to-an-external-archiver-appliance) |
 | Scripts and checks | M9 | Mail delivery for the alert checks | Milestone | Not started | Yes |  | emailHandler.py's mail delivery is available to the on-demand alert checks of M37 (previous document, commit bfb0dc71) with a defined configuration, timeout and failure contract and is verified against a real SMTP endpoint; [detail](#m9---mail-delivery-for-the-alert-checks) |
 | Interface analyzer | M10 | Show each selected signal in its own small canvas in a grid | Milestone | Not started | Yes | D6 | The Trend of the Analyzer offers, beside the overlaid plot, a grid of small independent canvases, one for each selected signal (the owner's example is nine signals in three rows of three), that shows how each signal progresses over the shared time range, with its option in the address and in the book; [detail](#m10---show-each-selected-signal-in-its-own-small-canvas-in-a-grid) |
@@ -1988,7 +1988,7 @@ Last Compared: 2026-12-17 17:33 UTC; `gh issue view 104` read #104 CLOSED at 202
 Origin: 2aecc361 / M7
 Identity History: none
 GitHub Issue: #93 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/93)
-Status: Not started
+Status: In progress
 
 ##### Summary
 
@@ -2004,7 +2004,9 @@ An archived PV can have aliases. The appliance keeps one table from an alias nam
 - A restart of the appliance: which aliases and which data are there afterwards.
 - Each difference from the expected behavior is classified as a defect, a documentation gap or intended behavior, with its evidence; the Aliases section of the book (`docs/book/src/operating.md`) and the scripting notes are compared with the table.
 
-Out of scope: changes to the appliance code or to the book (each is a row of its own when a defect or a gap is found); the Analyzer; a cluster of several appliances and PVAccess PVs unless the owner puts them in the study at the plan review.
+- PVAccess (decided on 2026-12-17): a record with two aliases archived through `pva://`, with its listing, its retrieval by each name and its deletion.
+
+Out of scope: changes to the appliance code or to the book (each is a row of its own when a defect or a gap is found); the Analyzer; a cluster of several appliances.
 
 ##### Completion Criteria
 
@@ -2016,32 +2018,83 @@ Out of scope: changes to the appliance code or to the book (each is a row of its
 
 - none: the study needs no other row and no external gate.
 - D8 (Decision Date 2026-11-16): the row is part of release Ghost (M20).
-- To settle at the plan review (owner decisions): whether PVAccess PVs and a cluster of several appliances are in the study; whether a defect found is repaired in this row or in a row of its own (the Scope says a row of its own).
+- Decision Date: 2026-12-17. PVAccess PVs are in the study: the record with two aliases is also archived through `pva://`. A cluster of several appliances is not.
+- Decision Date: 2026-12-17. A defect found is not repaired in this row; it becomes a row of its own, as the Scope says.
+- Decision Date: 2026-12-17. The soft IOC of the study runs inside the private network namespace of `scripts/ui-appliance.sh`. The first form of this decision let the driver start a second soft IOC there; at the rehearsal of 2026-12-17 it became one IOC: a wrapper given to `--softioc` adds the database of the study to the soft IOC that the script starts and stops, because two Channel Access servers on one port answer a unicast search only some of the time. `ioc-runner --local` was not chosen: its IOC runs under the user systemd manager, outside that namespace, so the appliance would have to run on the loopback of the host without isolation. The soft IOC is `softIocPVX` of an installed EPICS 7.0.10 environment with pvxs.
+- Decision Date: 2026-12-17. Three rules of the expected behavior, which neither the code nor the book states, decided by the owner so that the study can judge a difference: (1) an answer carries the real name of the PV, whichever name the request used; (2) a request for a field of an alias, such as `.HIGH`, is answered as the same request for the real name, a refusal of a format included; (3) an alias of a PVAccess PV behaves as an alias of a Channel Access PV on every path of the Scope.
+- Decision Date: 2026-12-17. The two differences that T1 found are classified. The second alias that `archivePV` does not register is a defect and is row M41. The name that an answer carries is a documentation gap and is row M42: the appliance answers with the name of the request, consistently, and `getPVStatus` gives the real name beside it as `pvNameOnly`; a change of that would break a client that asks by an alias. Rule 1 of the expected behavior is withdrawn for that reason, after the behavior was seen; rules 2 and 3 stand and held.
+- Decision Date: 2026-12-17. The two paths that T1 did not observe, a resume and a change of the archive parameters through a registered alias, run in this row, in one more run of six observations (the rows M4 to M6 of the check design), not in M41.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
-Superseded Plan Artifacts: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-17, the four steps and the purpose of T1; the check design table with its expected responses and its size, 107 observations, one rehearsal and one run, was accepted on 2026-12-17
+Implementation Authorization: 2026-12-17, for step 1, and on 2026-12-17 for steps 2 to 4 after the table was accepted; each commit, push and issue change runs under its own delegation trigger
+Superseded Plan Artifacts: the draft of 2026-12-07, whose first step was to settle the owner decisions, settled on 2026-12-17
 
-1. Review the plan and settle the owner decisions above; record the acceptance and the implementation authorization separately. Check: the decisions are in this detail.
-2. Add the two records of the Scope to the soft IOC fixture of the checks and write the driver that runs each path of the Scope on the packaged appliance. Check: T1.
-3. Run the paths, write the table, classify the differences, open a row for each defect, and compare the book with the table. Check: T1, T2.
+1. Write the check design table of the study into this detail, before any driver code: one row for each observation, with the request, the state it needs and the step that sets it, and the expected response with its source in the code or in the book. The owner accepts the table and its size. Check: the table is in this detail.
+2. Write the fixture database and the driver under `work/tmp/m7/`, from the table. The database holds, for Channel Access, a record without an alias and three records with two aliases each (archived by the real name, by each alias in turn, and by the real name with the `alias` parameter), and for PVAccess one record with two aliases. The driver runs as the command of `scripts/ui-appliance.sh`: it waits for a record to answer, runs the observations in the order of the table and writes each request with its response. The soft IOC is the one that the script starts and stops, with the database of the study added by a wrapper given to `--softioc` (changed at the rehearsal; see the decision of 2026-12-17). No file of the repository changes; a driver that is to be kept becomes a row of its own. Check: T1.
+3. Rehearse once the parts that the run depends on and that no check of this repository has used: the soft IOC with the database of the study, an archive request for an alias, and a stop and a start of the appliance on the same run folder inside the namespace. If the script cannot restart the appliance, stop and bring the choice to the owner. Check: the rehearsal log.
+4. Run the series once, write the table of results, classify each difference, open a row for each defect, and compare the book with the table. Check: T1, T2.
 
 ##### Test Plan
 
+Purpose of T1, stated on 2026-12-17 before it runs: to record what the appliance does for a record with several aliases on each path of the Scope, so that each difference from what the code and the book say can be classified.
+
+Size: the 107 observations of the check design table below in one run (the soft IOC 1, archiving 8, listing and details 12, retrieval 58, management 6, stored files 1, restart 4, deletion 7, PVAccess 10), one rehearsal of the three parts named in step 3, and one run of the series; the rehearsal took the four launches that the result of T1 names. A second run of the six observations M4 to M6 was added on 2026-12-17 by the decision of that day. A run that fails from the environment is run again once, alone.
+
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Integration | On a local appliance in a private network namespace (`scripts/ui-appliance.sh`) with a soft IOC whose record has two aliases, run each path of the Scope through the management and retrieval calls and read back the responses, the stored files and the configuration | Local appliance, one soft IOC | Every path has run; its request, response and stored files are recorded; no path is replaced by a stub |
+| T1 | Integration | On a local appliance in a private network namespace (`scripts/ui-appliance.sh`) with a `softIocPVX` whose records have two aliases, run each path of the Scope through the management and retrieval calls and read back the responses, the stored files and the configuration | Local appliance of the build of the present commit, one soft IOC of an installed EPICS 7.0.10 environment with pvxs | Every observation of the check design table has run; its request, response and stored files are recorded; no path is replaced by a stub. A difference from the expected response is a finding of the study, not a failure of T1; an observation that could not be made leaves T1 Incomplete |
 | T2 | Documents | Compare the Aliases section of `docs/book/src/operating.md` and the alias notes of `docs/book/src/scripting.md` with the table | Local | The book states what the table shows, or each difference is a row of its own |
+
+###### Check design of T1
+
+Fixture: one `softIocPVX` with calc records that count once a second and hold `HIGH`. `M7:ca0` has no alias. `M7:ca1`, `M7:ca2`, `M7:ca3` and `M7:pva1` each have the aliases `<name>:a` and `<name>:b`. "The three names" of a record are its real name and its two aliases. An expected response comes from the code, from the book or from the rules that the owner decided on 2026-12-17, as its row names. Every request, HTTP status and body is kept under `work/tmp/m7/<run>/obs/`, in files named by the ID. A wait is a poll of `getPVStatus` for the requested name with a bound of 300 seconds; reaching the bound is recorded for that row and the series goes on.
+
+| ID | Count | Request | State it needs, and the step that sets it | Expected response | Source |
+| --- | --- | --- | --- | --- | --- |
+| S1 | 1 | `caget` and `pvxget` of the three names of `M7:ca2` and of `M7:pva1` | the soft IOC of the script, with the database of the study | each name answers; otherwise the series stops as Incomplete | the fixture |
+| A1 | 1 | `archivePV?pv=M7:ca0` | S1 | `Being archived` after the wait | control |
+| A2 | 1 | `archivePV?pv=M7:ca1` | S1 | archived as `M7:ca1` | `ArchivePVAction` |
+| A3 | 1 | `archivePV?pv=M7:ca2:a` | S1 | archived as `M7:ca2`, with the alias `M7:ca2:a` | `ArchivePVState`, the `NAME` field; `operating.md`, Aliases |
+| A4 | 1 | `archivePV?pv=M7:ca2:b` | A3 archived | no second PV; the alias `M7:ca2:b` is added to `M7:ca2` | `ArchivePVState.convertAliasToRealWorkflow` |
+| A5 | 1 | `archivePV` by POST with `pv` `M7:ca3` and `alias` `M7:ca3:a` | S1 | archived as `M7:ca3`, with the alias `M7:ca3:a` | `ArchivePVAction`, `registerAliasesIfAny` |
+| A6 | 3 | `addAlias`, `removeAlias`, then `addAlias` again, each with `pv=M7:ca3&aliasname=M7:ca3:b` | A5 archived | `status` `ok` each time; `getAllAliases` after each shows the alias present, absent, present | `AddAliasAction`, `RemoveAliasAction` |
+| L1 | 1 | `getAllAliases` | A1 to A6 | exactly the four aliases of `M7:ca2` and `M7:ca3` and the two of `M7:pva1`, which P registers before, each with its real name; none of `M7:ca1` | `GetAllAliasesAction`; the appliance learns an alias only from a request |
+| L2 | 1 | `getAllPVs?pv=M7:*` | A1 to A6 | the four real names and the four aliases | `scripting.md`, `getAllPVs` |
+| L3 | 3 | `getPVStatus` for the three names of `M7:ca2` | A4 | `Being archived` for each, and each answer carries `M7:ca2` | `PVNames`; rule 1 |
+| L4 | 3 | `getPVDetails` for the three names of `M7:ca2` | A4 | by the real name, the line of the aliases with both; by an alias, the line that names it as an alias, and the details of `M7:ca2` | `PVDetails` |
+| L5 | 3 | `getPVTypeInfo` for the three names of `M7:ca2` | A4 | the type information of `M7:ca2` each time | `GetPVTypeInfo` |
+| L6 | 1 | `getPVStatus?pv=M7:ca1:a` | A2 | not archived: the appliance does not know this alias | `scripting.md`, the aliases that the appliance has not discovered |
+| R1 | 54 | `getData.<format>` for the nine formats (`json`, `raw`, `csv`, `txt`, `jplot`, `qw`, `mat`, `svg`, `flx`), the three names of `M7:ca2`, without a field and with `.HIGH`, over the time since A3 | A4, and 30 seconds of samples, waited for by the driver | without a field: HTTP 200 and the samples of `M7:ca2`, and the whole answer is the same for the three names, with the name `M7:ca2` where a format carries a name. With `.HIGH`: the whole answer for an alias equals the answer for `M7:ca2.HIGH` in the same format, its HTTP status included | `PVNames`, `DataRetrievalServlet`; `operating.md` says that retrieval works under both names; rules 1 and 2 |
+| R2 | 3 | `getDataAtTime` by POST for each of the three names of `M7:ca2`, at the present time | as R1 | the value of `M7:ca2` under the key `M7:ca2` | `GetDataAtTime`; rule 1 |
+| R3 | 1 | `getData.json?pv=M7:ca1:a` | A2 | HTTP 404, no type information for the name | `DataRetrievalServlet` |
+| M1 | 2 | `pauseArchivingPV?pv=M7:ca2:b`, then `getPVStatus?pv=M7:ca2` | A4 | `ok`, then `Paused` | `PauseArchivingPV` |
+| M2 | 2 | `resumeArchivingPV?pv=M7:ca2:a`, then `getPVStatus?pv=M7:ca2` | M1 | `ok`, then `Being archived` | `ResumeArchivingPV` |
+| M3 | 2 | `changeArchivalParameters?pv=M7:ca2:b&samplingperiod=2`, then `getPVTypeInfo?pv=M7:ca2` and `getAllAliases` | M2 | `ok`; the sampling period of `M7:ca2` is 2; the four aliases are unchanged | `ChangeArchivalParamsAction` |
+| M4 | 2 | in the added run: `pauseArchivingPV?pv=M7:ca2:a`, then `getPVStatus?pv=M7:ca2` | A3 archived, in a new run of S1 and A3 | the pause is confirmed for `M7:ca2`, then `Paused` | `PauseArchivingPV` |
+| M5 | 2 | `resumeArchivingPV?pv=M7:ca2:a`, then `getPVStatus?pv=M7:ca2` after the wait | M4 | the resume is confirmed for `M7:ca2`, then `Being archived` | `ResumeArchivingPV` |
+| M6 | 2 | `changeArchivalParameters?pv=M7:ca2:a&samplingperiod=2&samplingmethod=MONITOR`, then `getPVTypeInfo?pv=M7:ca2` and `getAllAliases` | M5 | the change is confirmed; the sampling period of `M7:ca2` is 2; the alias `M7:ca2:a` is unchanged | `ChangeArchivalParamsAction` |
+| F1 | 1 | the list of the files under the stores of the run folder whose path holds `ca2` | R1 | files named from `M7:ca2` only, none from an alias | the data are kept under the real name (`operating.md`) |
+| T1 | 4 | stop and start the appliance on the same run folder; then `getAllAliases`, `getPVStatus?pv=M7:ca2:a`, and `getData.json` for `M7:ca2:a` and `M7:ca2:b` over the time since A3 | M3 | the four aliases; `Being archived`; the samples from before and after the restart | `DefaultConfigService`, the `PVAliases` table read at startup |
+| D1 | 3 | `pauseArchivingPV` and `deletePV?pv=M7:ca3`, then `getAllAliases` and the files of `ca3` | T1 | `ok`; the aliases of `M7:ca3` are gone, those of `M7:ca2` remain; the files of `M7:ca3` remain | `DeletePV` |
+| D2 | 3 | `pauseArchivingPV` and `deletePV?pv=M7:ca2:a&deleteData=true`, then `getAllAliases` and the files of `ca2` | D1 | `ok`; `M7:ca2` is deleted and no alias remains; its files are gone | `DeletePV`, an alias is changed to the real name |
+| D3 | 1 | `getData.json?pv=M7:ca2:b` | D2 | HTTP 404 | `DataRetrievalServlet` |
+| P1 | 1 | `archivePV?pv=pva://M7:pva1:a` | S1 | archived as `M7:pva1`, with the alias `M7:pva1:a`, as A3 for Channel Access | rule 3 |
+| P2 | 4 | `getAllAliases`, and `getPVStatus` for the three names of `M7:pva1` | P1 | the alias `M7:pva1:a` with the real name `M7:pva1`; `Being archived` for `M7:pva1` and `M7:pva1:a`, each answer carrying `M7:pva1`; not archived for `M7:pva1:b`, which the appliance does not know yet | rules 1 and 3; L6 |
+| P3 | 1 | `addAlias?pv=M7:pva1&aliasname=M7:pva1:b` | P2 | `status` `ok` | `AddAliasAction`; rule 3 |
+| P4 | 3 | `getData.json` for the three names of `M7:pva1` | P3, and 30 seconds of samples | HTTP 200 and the same whole answer for the three names, with the name `M7:pva1` | rules 1 and 3 |
+| P5 | 1 | `pauseArchivingPV` and `deletePV` for `M7:pva1:b` with `deleteData=true`, then `getAllAliases` | P4 | `ok`; `M7:pva1` is deleted and no alias of it remains | `DeletePV`; rule 3 |
+
+107 observations in 29 rows, and the six of M4 to M6, added on 2026-12-17 for a run of their own. The order is S, A, L, R, M, F, T, D. The rows of P are spread over it: P1 runs with A, P2 and P3 before L, P4 with R, so that the restart also passes over the PVAccess PV, and P5 last, after D.
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | Local appliance, one soft IOC | Pending | none |
-| T2 | Not run | Local | Pending | none |
+| T1 | 2026-12-17 19:19 to 19:26 UTC | Local appliance of build aa-20261217-d414f107 with Tomcat 9.0.124, `softIocPVX` of EPICS 7.0.10 | Pass | the driver (SHA-256 557942b914f73a5b) and the fixture (075875e54c0f8fec) on commit e0de21ea: the 107 observations ran, none could not be made, and the appliance restarted in the namespace (`work/tmp/m7/full/`, not tracked). As expected: A1 to A3, A5, A6, L1 without `M7:ca2:b`, L2, L4 and L5 for the real name and the first alias, L6, R3, F1, the restart with the aliases and the samples from before it, D1 to D3, P1, P3 and P5, P2 and P4 apart from the name of difference 2, and the answers for `.HIGH`, equal for the real name and the alias in every format but `qw`, whose answer carries the name of the request. Difference 1 (row M41): after A4 the alias `M7:ca2:b` is in no listing and its status stays `Initial sampling`; every request by it fails, also after the restart (HTTP 404 for the details, the type information and the data, `Unable to pause`, an empty `getDataAtTime`). Difference 2 (row M42): `getPVStatus`, `getData` as `json`, `txt`, `jplot`, `qw` and `mat`, and `getDataAtTime` carry the name of the request, for Channel Access and PVAccess; `raw`, `csv`, `svg` and `flx` carry no name and are equal. Not observed: a resume and a change of the archive parameters through a registered alias, because M1 and M3 used `M7:ca2:b`, so nothing was paused for M2 to resume. A pause through a registered alias was seen before D2. The added run of 2026-12-17 21:52 to 21:58 UTC observed them, with the driver at SHA-256 868d07d2b40e9791 and the same fixture and build: M4, the pause through `M7:ca2:a` was confirmed for `M7:ca2` and its status was `Paused`; M5, the resume was confirmed and the status was `Being archived`; M6, the change was confirmed, the sampling period of `M7:ca2` was 2.0 and the alias was unchanged. Each as expected (`work/tmp/m7/supplement/`, not tracked). Note: `.HIGH` answers no data for the real name either. Before the run, four launches: two that reached no observation (the launcher passed its arguments to the EPICS setup; a Tomcat path that was not usable), a rehearsal that showed the wrapper, the alias request and the restart and found the retrieval address unescaped in the driver, and a rehearsal of the corrected driver with every kind of call (`work/tmp/m7/rehearsal-3/`, `rehearsal-4/`) |
+| T2 | 2026-12-17 21:16 UTC | Local | Pass | the Aliases section of `operating.md` and the alias notes of `scripting.md` read against the results of T1: the book states the archiving under the real name, the `PVAliases` table, retrieval and management under both names, the alias names in `getAllPVs`, and that the appliance does not resolve an alias it has not discovered, each as observed. It does not state the two differences, which are rows M41 and M42 |
 
 ##### Closure Evidence
 
@@ -3148,6 +3201,8 @@ Backlog rows are unassigned, use the same schema, and are excluded from the rele
 | Scripts and checks | M22 | Read the informational JDK 25 job of the Maven workflow | Milestone | Complete | No | D13 | Retired on 2026-12-07 by D13: the JDK 25 job stays informational and its later results are not read under this row; the result of the job on the Maven run after its commit is recorded; [detail](#m22---read-the-informational-jdk-25-job-of-the-maven-workflow) |
 | Scripts and checks | M23 | Find why the push of 99ec67bc started no Maven run | Milestone | Not started | Yes | | The cause of the missing Maven run on the push of 99ec67bc is named, or the next push of a path outside `paths-ignore` is observed to start a Maven run and the missing run is recorded as not reproduced; [detail](#m23---find-why-the-push-of-99ec67bc-started-no-maven-run) |
 | Appliance defects | M35 | Check whether the monitor race of core-pva affects the appliance | Milestone | Not started | Yes | | Whether a PVA server of the appliance serves a monitor on a value that it updates is established from the code, and if one does, the loss of an update to a new monitor is confirmed or rejected on it by a run; [detail](#m35---check-whether-the-monitor-race-of-core-pva-affects-the-appliance) |
+| Appliance defects | M41 | Register a second alias given to archivePV for an archived PV | Milestone | Not started | Yes | | `archivePV` for a second alias of a PV that is archived adds the alias, or answers that it did not, and leaves no request in `Initial sampling`; a test fails on the code before the change; [detail](#m41---register-a-second-alias-given-to-archivepv-for-an-archived-pv) |
+| Documentation | M42 | State in the book which name an answer carries for a request by an alias | Milestone | Not started | Yes | | The Aliases section of the book states that an answer carries the name of the request and where the real name is found; [detail](#m42---state-in-the-book-which-name-an-answer-carries-for-a-request-by-an-alias) |
 
 ### Backlog Details
 
@@ -3315,6 +3370,127 @@ Superseded Plan Artifacts: none
 | --- | --- | --- | --- | --- |
 | T1 | Not run | the repository | Pending | none |
 | T2 | Not run | JDK 21, Linux | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: none
+Labels: none
+GitHub Milestone: none
+Observed State: none
+Observed Labels: none
+Observed Milestone: none
+Last Compared: never
+
+#### M41 - Register a second alias given to archivePV for an archived PV
+
+Origin: 2aecc361 / M41
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+Observed on 2026-12-17 in M7 / T1, on a local appliance of build aa-20261217-d414f107 with a soft IOC whose record `M7:ca2` has the aliases `M7:ca2:a` and `M7:ca2:b`: `archivePV?pv=M7:ca2:a` archived `M7:ca2` and registered the alias. A later `archivePV?pv=M7:ca2:b` answered `Archive request submitted`, and the alias was in no answer of `getAllAliases` or `getAllPVs` afterwards; `getPVStatus?pv=M7:ca2:b` answered `Initial sampling` 30 seconds later, and a request for its data two minutes later, after a restart, answered HTTP 404. Every request by that name failed, also after a restart of the appliance: HTTP 404 from `getPVDetails`, `getPVTypeInfo` and `getData`, `Unable to pause PV M7:ca2:b`, `Unable to change the archival parameters`, and an empty `getDataAtTime`. `addAlias` for a second alias worked (`M7:ca3:b`, `M7:pva1:b`). The code reads as if the alias were added: `ArchivePVState.convertAliasToRealWorkflow` calls `addAlias` when the real name is archived already. The cause is not read yet. Evidence: `work/tmp/m7/full/obs/` (not tracked), the observations A4, A4-aliases, L3, L4, L5, R1, M1, M3 and T1.
+
+##### Scope
+
+- What `archivePV` does for an alias of a PV that is archived already, for Channel Access and PVAccess, and what remains of the request.
+
+Out of scope: an alias that the appliance has not been given, which it does not discover; the name that an answer carries, which is M42.
+
+##### Completion Criteria
+
+- `archivePV` for a second alias of an archived PV registers the alias, or answers that it did not, and no request stays in `Initial sampling`; a test in the default suite or a recorded run on the real appliance fails on the code before the change.
+- A change of the archive parameters through the second alias is observed once that alias is registered; M7 observes a resume and a change through a registered first alias.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-17. The owner classified the difference that M7 / T1 found as a defect with a row of its own.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Find by reading `ArchivePVAction` and `ArchivePVState` and by a run why the alias is not added and where the request stays, and bring the change to the owner. Closed by T1.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Integration | On a local appliance with a soft IOC whose record has two aliases, as in M7 / T1: `archivePV` for the first alias, then for the second, with the log of mgmt and of the engine kept | Local appliance, one soft IOC | Where the second request stops is recorded with its evidence |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Local appliance, one soft IOC | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: none
+Labels: none
+GitHub Milestone: none
+Observed State: none
+Observed Labels: none
+Observed Milestone: none
+Last Compared: never
+
+#### M42 - State in the book which name an answer carries for a request by an alias
+
+Origin: 2aecc361 / M42
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+Observed on 2026-12-17 in M7 / T1: for a request by an alias, the answer carries the name of the request, not the real name. `getPVStatus?pv=M7:ca2:a` answers `pvName` `M7:ca2:a` and `pvNameOnly` `M7:ca2`; `getData` as `json`, `txt`, `jplot`, `qw` and `mat` carries `M7:ca2:a`; `getDataAtTime` answers under the key `M7:ca2:a`; a PVAccess PV behaves the same. The samples are equal to those of the real name, and `raw`, `csv`, `svg` and `flx` carry no name. With a field, as in `M7:ca2:a.HIGH`, the `json` answer carries the real name. The Aliases section of `docs/book/src/operating.md` says that retrieval and the management calls work under both names and does not say which name an answer carries.
+
+##### Scope
+
+- The Aliases section of the book: the name that an answer carries for a request by an alias, with and without a field, and where the real name is found.
+
+Out of scope: a change of the name that the appliance answers; the alias that `archivePV` does not register, which is M41.
+
+##### Completion Criteria
+
+- The book states which name an answer carries for a request by an alias and where the real name is found, as M7 / T1 observed it.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-17. The owner classified the difference that M7 / T1 found as a documentation gap: the appliance keeps answering with the name of the request, and the book states it.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. State the names in the Aliases section of `docs/book/src/operating.md`, from the observations of M7 / T1. Closed by T1.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Documents | `sh scripts/build-book.sh`, and the new text read against the observations of M7 / T1 | Local, Docker | The book builds with its links, and each statement matches an observation |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Local, Docker | Pending | none |
 
 ##### Closure Evidence
 
