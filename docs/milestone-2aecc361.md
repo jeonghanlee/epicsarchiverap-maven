@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. M36 is Complete: every JSON answer that carries a sample value writes NaN and infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, and issue #100 is closed. M31 is Complete: `ui-appliance.sh` and `check-type-change.sh` choose their WARs with `scripts/select-build.sh`, the build of the present commit when `target` holds several. M37 is Complete: every operator answers the last sample before a range as a point of its own, from one time-ordered merge of all sources, through every reading and format, and issue #101 is closed. M38 is Complete: `ui-routine-checks.bash` parses every served JavaScript file as the browser loads it and links the imports of every module, and issue #102 is closed. M39 is Complete: the operators keep their answer for an array PV, the book states it for each operator for an array of double values, `RetrievalWaveformOperatorTest` holds them to it, and issue #103 is closed. M40 is Complete: commit 9da7a44f had removed the defect, `RetrievalPvaOptimizedTest` holds the pvAccess action to the statistics that `getData.json` answers for the `optimized` family, and issue #104 is closed. M7 (issue #93, several aliases of one record) is In progress: the plan is accepted, T1 and T2 pass: the appliance handles the aliases as the code and the book say, with two differences, which are the Backlog rows M41 (a second alias given to `archivePV` is not registered) and M42 (the book does not say that an answer carries the requested name). A resume and a change of the archive parameters through a registered alias were observed in an added run. The commit, the update and the close of issue #93 remain. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. M36 is Complete: every JSON answer that carries a sample value writes NaN and infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, and issue #100 is closed. M31 is Complete: `ui-appliance.sh` and `check-type-change.sh` choose their WARs with `scripts/select-build.sh`, the build of the present commit when `target` holds several. M37 is Complete: every operator answers the last sample before a range as a point of its own, from one time-ordered merge of all sources, through every reading and format, and issue #101 is closed. M38 is Complete: `ui-routine-checks.bash` parses every served JavaScript file as the browser loads it and links the imports of every module, and issue #102 is closed. M39 is Complete: the operators keep their answer for an array PV, the book states it for each operator for an array of double values, `RetrievalWaveformOperatorTest` holds them to it, and issue #103 is closed. M40 is Complete: commit 9da7a44f had removed the defect, `RetrievalPvaOptimizedTest` holds the pvAccess action to the statistics that `getData.json` answers for the `optimized` family, and issue #104 is closed. M7 is Complete: the appliance handles a registered alias as the code and the book say on every path, and issue #93 is closed. Its two differences are Backlog rows: M41 (issue #105), a second alias given to `archivePV` is not registered, and M42 (issue #106), the book does not say that an answer carries the name of the request. The next row in order is M8 (the proxy to an external Archiver Appliance). The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -37,7 +37,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Scripts and checks | M38 | Fail the checks when a shipped JavaScript module does not parse | Milestone | Complete | No |  | A check run by the Maven workflow parses every JavaScript file that the web applications serve, as the page loads it, and fails on one that does not parse or whose imports do not resolve, and a scratch change that breaks one file makes it fail; [detail](#m38---fail-the-checks-when-a-shipped-javascript-module-does-not-parse) |
 | Appliance defects | M39 | Summarize a waveform as a waveform or say that an operator uses its first element | Milestone | Complete | No |  | The book states for each operator what it answers for an array PV of double values, and a test in the default suite holds each operator to that statement through `getData.json` and the pvAccess action; [detail](#m39---summarize-a-waveform-as-a-waveform-or-say-that-an-operator-uses-its-first-element) |
 | Appliance defects | M40 | Answer optimized through the pvAccess action as getData.json does | Milestone | Complete | No |  | The pvAccess action answers `optimized` and its variants with the same statistics for each bin as `getData.json`, whatever the partitions of the store, and a test fails on the code before commit 9da7a44f, which removed the defect; [detail](#m40---answer-optimized-through-the-pvaccess-action-as-getdatajson-does) |
-| Verification | M7 | Verify the handling of several aliases of one record in storage, management and retrieval | Milestone | In progress | No |  | A table, measured on a local appliance and a soft IOC whose record has two aliases, states what the appliance does on each path of archiving, retrieval, management and restart for the real name and for each alias, with every difference from the expected behavior classified as a defect, a documentation gap or intended behavior; [detail](#m7---verify-the-handling-of-several-aliases-of-one-record-in-storage-management-and-retrieval) |
+| Verification | M7 | Verify the handling of several aliases of one record in storage, management and retrieval | Milestone | Complete | No |  | A table, measured on a local appliance and a soft IOC whose record has two aliases, states what the appliance does on each path of archiving, retrieval, management and restart for the real name and for each alias, with every difference from the expected behavior classified as a defect, a documentation gap or intended behavior; [detail](#m7---verify-the-handling-of-several-aliases-of-one-record-in-storage-management-and-retrieval) |
 | Scripts and checks | M8 | Verify the proxy to an external Archiver Appliance | Milestone | Not started | Yes |  | An integration test on two appliances registers the second as an external `ARCHAPPL_PBRAW` server of the first and observes, through the first, the data, the name match and the value at a time of a PV archived only on the second; [detail](#m8---verify-the-proxy-to-an-external-archiver-appliance) |
 | Scripts and checks | M9 | Mail delivery for the alert checks | Milestone | Not started | Yes |  | emailHandler.py's mail delivery is available to the on-demand alert checks of M37 (previous document, commit bfb0dc71) with a defined configuration, timeout and failure contract and is verified against a real SMTP endpoint; [detail](#m9---mail-delivery-for-the-alert-checks) |
 | Interface analyzer | M10 | Show each selected signal in its own small canvas in a grid | Milestone | Not started | Yes | D6 | The Trend of the Analyzer offers, beside the overlaid plot, a grid of small independent canvases, one for each selected signal (the owner's example is nine signals in three rows of three), that shows how each signal progresses over the shared time range, with its option in the address and in the book; [detail](#m10---show-each-selected-signal-in-its-own-small-canvas-in-a-grid) |
@@ -1988,7 +1988,7 @@ Last Compared: 2026-12-17 17:33 UTC; `gh issue view 104` read #104 CLOSED at 202
 Origin: 2aecc361 / M7
 Identity History: none
 GitHub Issue: #93 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/93)
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -2098,17 +2098,17 @@ Fixture: one `softIocPVX` with calc records that count once a second and hold `H
 
 ##### Closure Evidence
 
-- none
+- Landed on origin/master, observed 2026-12-18 00:39 UTC, after the push, with `git fetch` and `git rev-parse HEAD @{upstream}`: de46127c (the study, its results and the rows M41 and M42). No file under `src/main` and no page of the book changed. T1 and T2 passed. The defect and the documentation gap are issues #105 and #106, created under Issue authority on 2026-12-18. Issue #93 observed CLOSED on 2026-12-18 01:23 UTC, after its body was synced to the study and a closing comment was posted under Issue authority.
 
 ##### GitHub Projection
 
 Title: Verify the handling of several aliases of one record in storage, management and retrieval
 Labels: enhancement
 GitHub Milestone: none
-Observed State: open
+Observed State: CLOSED (2026-12-18)
 Observed Labels: enhancement
 Observed Milestone: none
-Last Compared: 2026-12-07 08:27 UTC with `gh issue view 93`, updated 2026-12-07T08:27:33Z
+Last Compared: 2026-12-18 01:23 UTC; `gh issue view 93` read #93 CLOSED at 2026-12-18T01:23:38Z after its body was synced to the study (section Study with the table of the paths, section Differences naming #105 and #106, every acceptance criterion checked with its result, PVAccess named as added) and one closing comment was posted under Issue authority: title Verify the handling of several aliases of one record in storage, management and retrieval, label enhancement, assignee jeonghanlee, milestone none, one comment, body equal to the prepared text; remote updatedAt 2026-12-18T01:23:38Z
 
 #### M8 - Verify the proxy to an external Archiver Appliance
 
@@ -3389,7 +3389,7 @@ Last Compared: never
 
 Origin: 2aecc361 / M41
 Identity History: none
-GitHub Issue: none
+GitHub Issue: #105 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/105)
 Status: Not started
 
 ##### Summary
@@ -3438,19 +3438,19 @@ Superseded Plan Artifacts: none
 
 ##### GitHub Projection
 
-Title: none
-Labels: none
+Title: archivePV does not register a second alias of an archived PV
+Labels: bug
 GitHub Milestone: none
-Observed State: none
-Observed Labels: none
+Observed State: OPEN (2026-12-18)
+Observed Labels: bug
 Observed Milestone: none
-Last Compared: never
+Last Compared: 2026-12-18 01:21 UTC; `gh issue view 105` read #105 OPEN after its creation under Issue authority: title archivePV does not register a second alias of an archived PV, label bug, assignee jeonghanlee, milestone none, body equal to the prepared text
 
 #### M42 - State in the book which name an answer carries for a request by an alias
 
 Origin: 2aecc361 / M42
 Identity History: none
-GitHub Issue: none
+GitHub Issue: #106 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/106)
 Status: Not started
 
 ##### Summary
@@ -3498,13 +3498,13 @@ Superseded Plan Artifacts: none
 
 ##### GitHub Projection
 
-Title: none
-Labels: none
+Title: The book does not say which name an answer carries for a request by an alias
+Labels: documentation
 GitHub Milestone: none
-Observed State: none
-Observed Labels: none
+Observed State: OPEN (2026-12-18)
+Observed Labels: documentation
 Observed Milestone: none
-Last Compared: never
+Last Compared: 2026-12-18 01:21 UTC; `gh issue view 106` read #106 OPEN after its creation under Issue authority: title The book does not say which name an answer carries for a request by an alias, label documentation, assignee jeonghanlee, milestone none, body equal to the prepared text
 
 ## History
 
