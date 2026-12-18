@@ -3604,7 +3604,7 @@ GitHub Milestone: none
 Observed State: OPEN (2026-12-18)
 Observed Labels: bug
 Observed Milestone: none
-Last Compared: 2026-12-18 09:23 UTC; `gh issue view 107` read #107 OPEN after its creation under Issue authority: title ConfigServiceForTests leaves the name match empty for a PV archived at run time, label bug, assignee jeonghanlee, milestone none, body equal to the prepared text
+Last Compared: 2026-12-18 20:35 UTC; `gh issue view 107` read #107 OPEN after its body was edited under Issue authority, so that its acceptance criterion on the aggregate information names the totals as the completion criteria of this row do: title ConfigServiceForTests leaves the name match empty for a PV archived at run time, label bug, assignee jeonghanlee, milestone none, no comment, body equal to the prepared text; remote updatedAt 2026-12-18T20:35:35Z; earlier record: 2026-12-18 09:23 UTC; `gh issue view 107` read #107 OPEN after its creation under Issue authority: title ConfigServiceForTests leaves the name match empty for a PV archived at run time, label bug, assignee jeonghanlee, milestone none, body equal to the prepared text
 
 ## History
 
