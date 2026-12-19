@@ -105,7 +105,7 @@
       "selectedTo": { "name": "selectedTo", "in": "query", "schema": { "$ref": "#/components/schemas/time" }, "description": "The end of the selected range." },
       "sample": { "name": "sample", "in": "query", "schema": { "$ref": "#/components/schemas/resolution" }, "description": "The resolution of the selected dataset, resolved once when the selection is made; absent, resolved from interval over the selected range." },
       "minMax": { "name": "minMax", "in": "query", "schema": { "type": "boolean", "default": false }, "description": "The band between the min and the max of the display means; not available for raw records." },
-      "split": { "name": "split", "in": "query", "schema": { "type": "string", "enum": ["none", "unit"], "default": "none" }, "description": "One plot, or one panel per unit sharing the time axis." },
+      "split": { "name": "split", "in": "query", "schema": { "type": "string", "enum": ["none", "unit", "signal"], "default": "none" }, "description": "One plot, one panel per unit sharing the time axis, or one panel per signal in a grid, each with the value range of its signal." },
       "hide": { "name": "hide", "in": "query", "style": "form", "explode": true, "schema": { "type": "array", "items": { "$ref": "#/components/schemas/pvName" } }, "description": "The PVs whose line is hidden; they keep their data and their Summary rows." },
       "drag": { "name": "drag", "in": "query", "schema": { "type": "string", "enum": ["select", "pan", "box"], "default": "select" }, "description": "The active drag tool." },
       "wheel": { "name": "wheel", "in": "query", "schema": { "type": "boolean", "default": false }, "description": "Ctrl+wheel zoom around the pointer; off, the wheel scrolls the page." },

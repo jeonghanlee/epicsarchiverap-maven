@@ -20,7 +20,7 @@ const TOOL_TIME_FORMAT = "%Y-%m-%d %H:%M:%S";
 
 // The choices of the display settings, the settings of a signal and the settings of a unit, for validation.
 const DISPLAY_CHOICES = {
-    split: ["none", "unit"], legend: ["list", "table", "off"], tooltip: ["single", "all"], tipsort: ["series", "asc", "desc"], grid: ["off", "x", "y", "both"],
+    split: ["none", "unit", "signal"], legend: ["list", "table", "off"], tooltip: ["single", "all"], tipsort: ["series", "asc", "desc"], grid: ["off", "x", "y", "both"],
 };
 const DASH_CHOICES = ["auto", "solid", "dash", "dot", "dashdot"];
 const PREFIX_CHOICES = ["none", "si"];

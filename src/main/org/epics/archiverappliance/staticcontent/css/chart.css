@@ -966,6 +966,27 @@ dialog.chart-dialog {
     margin-top: 4px;
 }
 
+/* A chart split by signal: one panel per signal, side by side in the columns the drawing chose, in rows under one another. */
+.chart .chart-panel.chart-cell {
+    display: inline-block;
+    vertical-align: top;
+    width: 100%;
+    margin-top: 0;
+    overflow-x: auto;
+}
+
+.chart .chart-panel.chart-cell[data-columns="2"] {
+    width: 50%;
+}
+
+.chart .chart-panel.chart-cell[data-columns="3"] {
+    width: 33.333%;
+}
+
+.chart svg .caption {
+    fill: var(--ink-2);
+}
+
 /* The band between the min and the max of the display means, under the line of the mean. */
 .chart svg .minmax {
     fill: var(--ink-3);

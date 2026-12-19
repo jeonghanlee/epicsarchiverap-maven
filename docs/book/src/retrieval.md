@@ -440,7 +440,7 @@ and the rules of its refusals.
 | Plot tools | **Select** marks a candidate time range and **Apply selection** makes it the selected range; **Pan** moves the window; **Box zoom** zooms to the drawn box; **Ctrl+wheel zoom** and **Hover** are toggles of their own, independent of the drag tool; **Navigate** names the axes Pan, Box zoom and the wheel move (the time axis, one value axis or both); **Undo**, **Redo** and **Reset**; **Cursor 1** and **Cursor 2**, read in the Cursors table under the plot, each with **Pin at cursor**; Shift+click pins the nearest sample; pinned samples are listed with **Unpin** |
 | **Signals** | Show or hide a line, read its sample count, unit or retrieval error, and set its display name, width, dash, gap in seconds, the signal to fill to and the decimals |
 | **Axes** | Per unit: a fixed Minimum and Maximum, a Soft minimum and Soft maximum, the Scale, the Symmetric log constant, Zero centered, SI prefix and a Label; Auto drops the fixed range |
-| **Options** | The retrieval Interval (Automatic, Raw samples or Seconds) and the Min-max band; Line, Y scale, Marks, Window, running average and band; Legend, Tooltip, Tooltip order, Grid, Legend values, Split by unit and Names at the line ends; Y projection |
+| **Options** | The retrieval Interval (Automatic, Raw samples or Seconds) and the Min-max band; Line, Y scale, Marks, Window, running average and band; Legend, Tooltip, Tooltip order, Grid, Split (None, By unit or By signal), Legend values and Names at the line ends; Y projection |
 | **Data** | The Summary of the selected range, the Visible range statistics, and the samples in view (PV, Time, Value, Severity, Status, Source; the first 500 of each PV) |
 | **Export** | Data as CSV, Statistics as CSV, Fit result as CSV (the last fit of the Correlation tab, or else of the Distribution tab), Derived signal as CSV, Plot as PNG, Plot as SVG, Address of this view, Server CSV or Server MAT; the range shown or a typed one; the source Samples shown, Raw samples, Optimized bins or Linear interpolation; long or wide layout, severity and status, the value format and decimals, ISO 8601 in the zone or UNIX milliseconds, the unit in the header |
 
@@ -453,6 +453,21 @@ gesture keeps the window between one second and ten years. A double-click
 drops the value ranges and returns to the selected range. An **i** button
 beside Summary, Visible range, Interval, the chart options and the Export
 form opens a card that states the calculation behind it.
+
+**Split** chooses how the Trend lays the signals out. **None** draws
+every signal in one plot, with one value axis for each unit. **By unit**
+draws one plot for each unit under another on one time axis. **By
+signal** draws each signal in a small plot of its own, in a grid of at
+most three columns, as many as the width holds, with more rows below;
+each plot carries the name and the unit of its signal and its own time
+labels. In the grid every plot has the automatic value range of its own
+signal, so two signals of one unit can be read side by side whatever
+their magnitudes; a range fixed for a unit, typed in **Axes** or dragged
+on an axis, holds for every plot of that unit. A pan or a zoom on one
+plot moves the time range of all plots, the two cursors are drawn in
+every plot, a pinned sample is drawn in the plot of its signal, and the
+fill between two signals is not drawn. Changing Split retrieves nothing. Plot as PNG
+and Plot as SVG write the plots one under another.
 
 The selected range is the one chosen with Show, a shortcut or Apply
 selection. Its resolution is resolved once: means over whole seconds,
@@ -500,7 +515,7 @@ setting of one signal or one unit is a key such as `width[PV]` or
 | Selection | `pv`, `from`, `to`, `selectedFrom`, `selectedTo`, `sample`, `interval`, `minMax`, `view`, `tz`, `profile` |
 | Chart options | `shape`, `yscale`, `marks`, `avg`, `band`, `window`, `yproj`; `yrange` of earlier links is read and not written |
 | Tools and references | `drag`, `wheel`, `hover`, `nav`, `navUnit`, `cursor1`, `cursor2`, `pin` (`PV@time`) |
-| Display | `split`, `legend`, `legendStats`, `tooltip`, `tooltipSort`, `grid`, `endLabels`, `hide` |
+| Display | `split` (`none`, `unit` or `signal`), `legend`, `legendStats`, `tooltip`, `tooltipSort`, `grid` (the grid lines), `endLabels`, `hide` |
 | Per signal | `width[PV]`, `dash[PV]`, `gap[PV]`, `fill[PV]`, `decimals[PV]`, `name[PV]` |
 | Per unit | `axisScale[UNIT]`, `axisSymlog[UNIT]`, `axisMin[UNIT]`, `axisMax[UNIT]`, `axisSoftMin[UNIT]`, `axisSoftMax[UNIT]`, `axisZero[UNIT]`, `axisPrefix[UNIT]`, `axisLabel[UNIT]` |
 | Export | `export[product]`, `export[range]`, `export[from]`, `export[to]`, `export[source]`, `export[bins]`, `export[step]`, `export[gap]`, `export[layout]`, `export[alarms]`, `export[values]`, `export[decimals]`, `export[time]`, `export[units]`, `export[stats]` |

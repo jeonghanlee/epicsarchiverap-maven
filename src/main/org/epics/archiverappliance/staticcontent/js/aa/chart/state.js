@@ -13,7 +13,7 @@ const DASHES = ["solid", "dash", "dot", "dashdot"];
 const SCALES = ["linear", "symlog", "log", "sqrt"];
 const LEGEND_STATISTICS = ["min", "max", "mean", "median", "std", "last", "count"];
 // The display settings and the value each has until it is changed; the chart's DISPLAY_DEFAULTS say the same.
-const DISPLAY = { split: ["none", "unit"], legend: ["list", "table", "off"], tooltip: ["all", "single"], tipsort: ["series", "asc", "desc"], grid: ["off", "x", "y", "both"] };
+const DISPLAY = { split: ["none", "unit", "signal"], legend: ["list", "table", "off"], tooltip: ["all", "single"], tipsort: ["series", "asc", "desc"], grid: ["off", "x", "y", "both"] };
 const DISPLAY_DEFAULTS = { split: "none", legend: "list", legendstat: ["min", "max", "mean", "last"], tooltip: "all", tipsort: "series", grid: "y", endlabels: false };
 // The display parameters by the name the chart uses for each.
 const DISPLAY_NAMES = { split: "split", legend: "legend", tooltip: "tooltip", tipsort: "tooltipSort", grid: "grid" };

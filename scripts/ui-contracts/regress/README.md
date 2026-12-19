@@ -6,7 +6,7 @@ build, and compares the result lines of each run with the expected ones. It is t
     bash scripts/ui-contracts/regress/run-regress.sh LABEL [NAME...]
     bash scripts/ui-contracts/regress/run-regress.sh --list
 
-`LABEL` names the run: the run folder of a run is `WORK/LABEL-NAME` and its log `WORK/LABEL-NAME.log`. Without names it runs all 16 in the order of
+`LABEL` names the run: the run folder of a run is `WORK/LABEL-NAME` and its log `WORK/LABEL-NAME.log`. Without names it runs all 17 in the order of
 `--list`. Locations and tools come from `../common.sh` (`REPO`, `WORK`, `WAR_SOURCE`, `TOMCAT_HOME`, `JAVA_HOME`, `T1_SOFTIOC`, `PLAYWRIGHT_CORE`,
 `CHROME_PATH`); the contract of the Peaks view and the M42 run need ROOT (`ROOT_BIN`, or `root` in PATH). The exit status is 1 when a run differs.
 
@@ -20,6 +20,7 @@ build, and compares the result lines of each run with the expected ones. It is t
 | `m4step3`, `m4step4`, `m4step5` | legacy | the drivers of the Correlation tab, of the fit panel, the histogram fit box and the derived signal, and of the Dependency tab (`m4/`) | `checks 41 / 40 / 61`; `m4step4` fails 5, the others none |
 | `m4step6`, `m4step7` | legacy | the address options of the Correlation and Dependency tabs and the model of the histogram fit; the change of unit in the Correlation tab (`m4/`) | `checks 19 / 20, failed 0` |
 | `m2t3` | legacy | the plot tools by real mouse, wheel, keyboard and touch input, the Data and Export tabs, and the address of the page (`m2/`) | three lines: `checks 67`, `checks 19`, `checks 25`, none failed |
+| `grid` | legacy | the Trend split by signal: ten signals each in its own canvas of a grid, by real mouse and keyboard input, with the tooltip, a Trend tool, the Y projection and the plot saved as SVG, and the address of the grid (`grid/`) | `checks 32, failed 0` |
 | `m5step6` | working tree | the contract of the address names and the documents of the Waveform and Image tabs (`m5/step6/`, design table in `test-contract.md` there) | `declared 21, ran 22, failed 0`, `VERDICT Passed` |
 | `m42step5` | working tree | the fits of the Correlation tab, the histogram fit box of the Distribution tab and the derived signal against ROOT (`m42/`, design in `test-contract.md` there) | `checks 50, failed 0` |
 
@@ -31,10 +32,11 @@ A legacy run uses the static content inside the WARs; the other kinds use the st
 
 ## Layout
 
-- `m2/`, `m3/stepN/`, `m4/stepN/`, `m42/`, `m5/step6/`: per run, a driver (`*.cjs`, Node and playwright-core), a command script (`*-command.sh`, runs inside
+- `m2/`, `m3/stepN/`, `m4/stepN/`, `m42/`, `m5/step6/`, `grid/`: per run, a driver (`*.cjs`, Node and playwright-core), a command script (`*-command.sh`, runs inside
   the private network namespace of `scripts/ui-appliance.sh`: archives the fixture PVs, writes the history, runs the oracle, then the driver) and, where the
-  run has one, an oracle (`*-oracle.py`; `m42/` uses ROOT through `step5_oracle.C`, prepared by `step5_prepare.py`). `m3/tab-alert.cjs` is read by four M3 drivers.
-- `m3/softioc-m3.sh`, `m2/softioc-with-fixture.sh`, `m5/step6/softioc-m5.sh`: the soft IOC of a run with the shipped fixtures of `src/resources/test`.
+  run has one, an oracle (`*-oracle.py`; `m42/` uses ROOT through `step5_oracle.C`, prepared by `step5_prepare.py`). `m3/tab-alert.cjs` is read by four M3 drivers, and
+  `address-validator.cjs`, the check of a written address against `docs/analyzer-address.openapi.json`, by `m2/t4-driver.cjs` and `grid/grid-driver.cjs`.
+- `m3/softioc-m3.sh`, `m2/softioc-with-fixture.sh`, `m5/step6/softioc-m5.sh`: the soft IOC of a run with the shipped fixtures of `src/resources/test`; the run `grid` uses the one of `m2/`.
 - The scripts read their locations from the environment of the runner: `REPO`, `GEN_CP`, `DRIVER_DIR` (the folder of the run), `PLAYWRIGHT_CORE`,
   `CHROME_PATH`, `ROOT_BIN`.
 

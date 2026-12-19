@@ -1,6 +1,7 @@
 #!/bin/bash
 # Integration run of the browser contracts and drivers of the Analyzer, one appliance at a time, on the WARs of WAR_SOURCE:
-# the three contracts of the Waveform page, the drivers of M3, M4 and M2 of release Ahsoka, the contract of step 6 of M5 and the contract of M42.
+# the three contracts of the Waveform page, the drivers of M3, M4 and M2 of release Ahsoka, the driver of the Trend split by signal, the contract
+# of step 6 of M5 and the contract of M42.
 # Usage: bash run-regress.sh LABEL [NAME...]    run the named runs (default: all, in the order of the list), WORK/LABEL-NAME is the run folder
 #        bash run-regress.sh --list             print the names, the kinds and the expected result lines
 # For each run it prints the result lines of the log beside the expected ones and the word match or DIFFERS; the exit status is 1 when a run
@@ -26,6 +27,7 @@ readonly RUNS=(
     "m4step6|legacy|m4/step6|step6-command.sh|m3/softioc-m3.sh|checks 19, failed 0, page errors 0"
     "m4step7|legacy|m4/step7|step7-command.sh|m3/softioc-m3.sh|checks 20, failed 0, page errors 0"
     "m2t3|legacy|m2|t3-command.sh|m2/softioc-with-fixture.sh|checks 67, failed 0, page errors 0;checks 19, failed 0, page errors 0;checks 25, failed 0, page errors 0"
+    "grid|legacy|grid|grid-command.sh|m2/softioc-with-fixture.sh|checks 32, failed 0, page errors 0"
     "m5step6|step6|m5/step6|contract-command.sh|m5/step6/softioc-m5.sh|declared 21, ran 22, failed 0, not run none, incomplete 0;VERDICT Passed"
     "m42step5|working|m42|step5-command.sh|m3/softioc-m3.sh|checks 50, failed 0, page errors 0"
 )

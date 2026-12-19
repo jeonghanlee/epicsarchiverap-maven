@@ -481,6 +481,7 @@ const LEGEND_STATISTIC_CHOICES = [["min", "Min"], ["max", "Max"], ["mean", "Mean
 const TOOLTIP_CHOICES = [["all", "All lines"], ["single", "Nearest line"]];
 const TIPSORT_CHOICES = [["series", "Line order"], ["asc", "Value ascending"], ["desc", "Value descending"]];
 const GRID_CHOICES = [["y", "Horizontal"], ["x", "Vertical"], ["both", "Both"], ["off", "Off"]];
+const SPLIT_CHOICES = [["none", "None"], ["unit", "By unit"], ["signal", "By signal"]];
 
 /** A select of choices ([value, text]) with the current value, or the first when none matches. */
 function choiceSelect(label, choices, current, attributes = {}) {
@@ -613,9 +614,8 @@ function renderDisplayOptions() {
     const host = $("displayOptions");
     const display = chart.getState().display;
     const apply = (patch) => chart.setState({ display: { ...display, ...patch } });
-    const split = node("input", { type: "checkbox" });
-    split.checked = display.split === "unit";
-    split.addEventListener("change", () => apply({ split: split.checked ? "unit" : "none" }));
+    const split = choiceSelect("Split", SPLIT_CHOICES, display.split);
+    split.addEventListener("change", () => apply({ split: split.value }));
     const endlabels = node("input", { type: "checkbox" });
     endlabels.checked = display.endlabels === true;
     endlabels.addEventListener("change", () => apply({ endlabels: endlabels.checked }));
@@ -639,9 +639,8 @@ function renderDisplayOptions() {
     grid.addEventListener("change", () => apply({ grid: grid.value }));
     host.replaceChildren(
         node("div", { class: "opt-row" },
-            node("label", null, "Legend ", legend), node("label", null, "Tooltip ", tooltip), node("label", null, "Tooltip order ", tipsort), node("label", null, "Grid ", grid)),
+            node("label", null, "Legend ", legend), node("label", null, "Tooltip ", tooltip), node("label", null, "Tooltip order ", tipsort), node("label", null, "Grid ", grid), node("label", null, "Split ", split)),
         node("p", { class: "note" }, "Legend values"), statistics,
-        node("label", { class: "check" }, split, " Split by unit"),
         node("label", { class: "check" }, endlabels, " Names at the line ends"));
 }
 
@@ -1282,7 +1281,7 @@ function saveStatistics() {
 // stylesheet; the page's content security policy allows no inline style attribute, so attributes carry them.
 const PLOT_STYLES = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-dasharray", "stroke-linecap", "opacity", "font-family", "font-size", "font-weight", "visibility", "text-anchor"];
 
-/** The drawn plot as one standalone SVG document: the panels under one another, with the page styles written on the elements. */
+/** The drawn plot as one standalone SVG document: the panels under one another, those of a grid too, with the page styles written on the elements. */
 function plotDocument() {
     const sources = [...$("charts").querySelectorAll("svg[data-chart-canvas]")].filter((svg) => getComputedStyle(svg).display !== "none");
     if (!sources.length) throw new Error("There is no plot to export.");

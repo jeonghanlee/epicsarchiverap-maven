@@ -29,6 +29,14 @@ export const DISPLAY_DEFAULTS = {
     split: "none", legend: "list", legendstat: LEGEND_DEFAULT_STATISTICS, tooltip: "all", tipsort: "series", grid: "y", endlabels: false,
 };
 
+// The most columns of the grid of a chart split by signal, and the least width in pixels of one of its drawings.
+const GRID_COLUMNS = 3;
+const GRID_CELL_LEAST = 320;
+// A plot of the grid narrower than this many pixels carries three time labels in place of four, so that they stay apart.
+const GRID_PLOT_FOUR_LABELS = 320;
+// The width one character of a caption needs, at the font of the axes.
+const CAPTION_CHAR = 8.6;
+
 // The dash patterns a signal can be given by name; auto follows the display profile.
 const DASH_PATTERNS = { solid: "", dash: "8 4", dot: "2 3", dashdot: "9 3 2 3" };
 
@@ -62,7 +70,11 @@ const DASH_PATTERNS = { solid: "", dash: "8 4", dot: "2 3", dashdot: "9 3 2 3" }
  * legend true gives each line a color and a dash and puts a legend under the chart in place of the labels at the
  * end of the lines; a click on a legend item hides that line until it is clicked again.
  * Replaces the content of host and returns its canvas (the first panel's, when split), or undefined when no series is visible.
- * overlay(canvas) can append clipped data layers; it is called for each panel with the canvas of the panel. keyboardX and wheel enable optional X navigation.
+ * display.split unit draws one panel for each unit under another; signal draws one panel for each drawn signal in a
+ * grid of up to GRID_COLUMNS columns, each with the automatic value range of its own signal, its name and its own time
+ * labels. A range fixed for a unit holds for every panel of that unit, and the fill between two signals is not drawn.
+ * overlay(canvas) can append clipped data layers; it is called for each panel with the canvas of the panel, which carries
+ * the names of the signals of the panel as canvas.names. keyboardX and wheel enable optional X navigation.
  * tool, nav, navUnit and selection, with onSelect and onNavigate, are the navigation inputs of the canvas (see
  * gestures.js); hover false leaves the tooltip out. pins ([{name, t, v}]) are drawn on the lines they belong to and
  * onPin(observation) receives the sample nearest to a Shift+click; cursors ([time or null, time or null]) and
@@ -179,8 +191,12 @@ function drawSeries(host, input) {
         return;
     }
     const hostWidth = Math.max(320, host.clientWidth || 640);
-    // The drawing is as wide as its host unless its axes and projection leave the plot too little room (see below).
-    let width = hostWidth;
+    // Split by signal: one panel for each drawn signal, in as many columns as hold a drawing of the least width.
+    const bySignal = display.split === "signal" && drawn.length > 1;
+    const columns = bySignal ? Math.max(1, Math.min(GRID_COLUMNS, drawn.length, Math.floor(hostWidth / GRID_CELL_LEAST))) : 1;
+    const cellWidth = Math.floor(hostWidth / columns);
+    // The drawing is as wide as its host, or its cell of the grid, unless its axes and projection leave the plot too little room (see below).
+    let width = cellWidth;
     // input.height is the height of the drawing in pixels; a taller drawing gets more ticks on its value axes.
     const height = Math.max(200, Math.floor(input.height || 250));
     const tickCount = Math.max(4, Math.round((height - 42) / 48));
@@ -190,9 +206,12 @@ function drawSeries(host, input) {
     const endLabels = full ? display.endlabels === true : legendMode === "off";
     const right = !endLabels ? 12 : Math.max(layout.right, Math.min(input.labelRoom || 0, Math.floor(width * 0.45)));
     // One value axis per unit, each with its own range: the first half on the left of the plot, the rest on the right;
-    // or, split by unit, one panel per unit under another with the axis on its left.
+    // or, split by unit, one panel per unit under another with the axis on its left; or, split by signal, one panel
+    // per signal with the axis of its unit on its left.
     const units = [...new Set(drawn.map((s) => s.egu || ""))];
-    const panels = display.split === "unit" && units.length > 1 ? units.map((unit) => [unit]) : [units];
+    const seriesOf = (panelUnits) => drawn.filter((s) => panelUnits.includes(s.egu || ""));
+    const panels = bySignal ? drawn.map((s) => ({ units: [s.egu || ""], series: [s] }))
+        : (display.split === "unit" && units.length > 1 ? units.map((unit) => [unit]) : [units]).map((panelUnits) => ({ units: panelUnits, series: seriesOf(panelUnits) }));
     const multi = units.length > 1;
     let ranges = input.ranges || RANGES.get(host);
     if (!ranges) {
@@ -204,31 +223,43 @@ function drawSeries(host, input) {
             ranges.delete(unit);
         }
     }
-    const plotTop = multi ? 30 : 8;
+    // The room above the plot holds the unit of each axis, or the name of the signal of a panel of the grid.
+    const plotTop = multi || bySignal ? 30 : 8;
     const plotBottomMargin = 34;
     const options = { ...CHART_OPTIONS, ...(input.options || {}) };
     const scaleNotes = [];
-    const scales = new Map(
-        units.map((unit) => {
-            const axis = axisOf(unit);
-            const values = drawn.filter((s) => (s.egu || "") === unit).flatMap((s) => s.points.map((p) => p.v));
-            const made = makeValueScale(axis.scale || options.yscale, values, ranges.get(unit), [height - plotBottomMargin, plotTop], unit, tickCount,
-                { soft: [Number.isFinite(axis.softmin) ? axis.softmin : null, Number.isFinite(axis.softmax) ? axis.softmax : null], zero: axis.zero === true, symlog: axis.symlog });
-            if (made.reason) {
-                scaleNotes.push(made.reason);
-            }
-            return [unit, made.scale];
-        })
-    );
+    // The value scale of a unit over the signals given: all the drawn signals of the unit, or, split by signal, one of them.
+    const scaleOf = (unit, members) => {
+        const axis = axisOf(unit);
+        const values = members.flatMap((s) => s.points.map((p) => p.v));
+        const made = makeValueScale(axis.scale || options.yscale, values, ranges.get(unit), [height - plotBottomMargin, plotTop], unit, tickCount,
+            { soft: [Number.isFinite(axis.softmin) ? axis.softmin : null, Number.isFinite(axis.softmax) ? axis.softmax : null], zero: axis.zero === true, symlog: axis.symlog });
+        if (made.reason && !scaleNotes.includes(made.reason)) {
+            scaleNotes.push(made.reason);
+        }
+        return made.scale;
+    };
+    // The scale each signal is drawn on: the scale of its unit, or its own when the chart is split by signal.
+    const seriesScales = new Map();
+    for (const unit of bySignal ? [] : units) {
+        const members = seriesOf([unit]);
+        const scale = scaleOf(unit, members);
+        for (const s of members) seriesScales.set(s.name, scale);
+    }
+    for (const s of bySignal ? drawn : []) {
+        seriesScales.set(s.name, scaleOf(s.egu || "", [s]));
+    }
+    const yOf = (s) => seriesScales.get(s.name);
+    // The scales of a panel by unit, as the canvas and its gestures take them.
+    const scalesOf = (panel) => new Map(panel.units.map((unit) => [unit, yOf(panel.series.find((s) => (s.egu || "") === unit))]));
     const tickFormats = new Map(units.map((unit) => [unit, axisOf(unit).prefix === "si" ? d3.format(".4~s") : d3.format(".4~g")]));
     const axisLabels = new Map(units.map((unit) => [unit, typeof axisOf(unit).label === "string" && axisOf(unit).label ? axisOf(unit).label : unit || "no unit"]));
-    const yOf = (s) => scales.get(s.egu || "");
     // The width of a value axis follows its widest tick label, and is at least what the page asks for (stacked charts).
-    const axisWidth = Math.max(axisWidthOf(scales, tickCount, tickFormats), Math.floor(input.axisWidth || 0));
+    const axisWidth = Math.max(...panels.map((panel) => axisWidthOf(scalesOf(panel), tickCount, tickFormats)), Math.floor(input.axisWidth || 0));
     // The margins are those of the widest panel, so that every panel shares one time axis.
     const onLeftOf = (panelUnits) => Math.ceil(panelUnits.length / 2);
-    const mostLeft = Math.max(...panels.map((panelUnits) => onLeftOf(panelUnits)));
-    const mostRight = Math.max(...panels.map((panelUnits) => panelUnits.length - onLeftOf(panelUnits)));
+    const mostLeft = Math.max(...panels.map((panel) => onLeftOf(panel.units)));
+    const mostRight = Math.max(...panels.map((panel) => panel.units.length - onLeftOf(panel.units)));
     const margin = {
         top: plotTop,
         right: right + axisWidth * mostRight + (input.projection === true ? PROJECTION_WIDTH : 0),
@@ -240,7 +271,7 @@ function drawSeries(host, input) {
     if (width - margin.left - margin.right < PLOT_LEAST) {
         width = margin.left + margin.right + PLOT_LEAST;
     }
-    const widened = width > hostWidth;
+    const widened = width > cellWidth;
     const x = d3.scaleTime().domain([from, to]).range([margin.left, width - margin.right]);
 
     const spanHours = (to - from) / 3600000;
@@ -256,17 +287,18 @@ function drawSeries(host, input) {
     // While a navigation gesture runs, the samples at hand are drawn at the window the pointer asks for; nothing is retrieved.
     const onNavigate = typeof input.onNavigate === "function" ? input.onNavigate
         : (low, high) => drawTimeSeries(host, { ...input, from: low, to: high, windowChosen: true });
-    // A Shift+click picks the drawn sample nearest to the pointer, for the page to pin.
-    const onPoint = typeof input.onPin !== "function" ? undefined : ({ px, py }) => {
+    // A Shift+click picks the drawn sample nearest to the pointer, for the page to pin; in the grid, among the samples
+    // of the panel under the pointer.
+    const onPointOf = (panelSeries) => (typeof input.onPin !== "function" ? undefined : ({ px, py }) => {
         let best = null;
-        for (const s of drawn) {
+        for (const s of bySignal ? panelSeries : drawn) {
             const point = s.points[bisect(s.points, x.invert(px).getTime())];
             if (!point) continue;
             const distance = Math.hypot(x(point.t) - px, yOf(s)(point.v) - py);
             if (!best || distance < best.distance) best = { distance, series: s, point };
         }
         if (best) input.onPin({ name: best.series.name, egu: best.series.egu || "", t: best.point.t, v: best.point.v, s: best.point.s });
-    };
+    });
     // The tooltip: the sample of every drawn line nearest to the time under the pointer (all), or of the nearest line
     // only (single), in the order of the lines or by value.
     const pickAt = (panelSeries) => ({ px, py, x: when }) => {
@@ -301,22 +333,40 @@ function drawSeries(host, input) {
 
     const statistics = [];
     let firstCanvas = null;
-    panels.forEach((panelUnits, panelIndex) => {
+    panels.forEach((panel, panelIndex) => {
         const panelHost = keptPanels[panelIndex] || document.createElement("div");
-        panelHost.className = "chart-panel";
+        panelHost.className = bySignal ? "chart-panel chart-cell" : "chart-panel";
+        if (bySignal) {
+            panelHost.dataset.columns = String(columns);
+        } else {
+            delete panelHost.dataset.columns;
+        }
         panelHost.textContent = "";
-        const panelSeries = drawn.filter((s) => panelUnits.includes(s.egu || ""));
+        const panelUnits = panel.units;
+        const panelSeries = panel.series;
         const onLeft = onLeftOf(panelUnits);
-        const panelScales = new Map(panelUnits.map((unit) => [unit, scales.get(unit)]));
+        const panelScales = scalesOf(panel);
         const last = panelIndex === panels.length - 1;
         const canvas = createPlotCanvas({ width, height, margin, x, scales: panelScales, units: panelUnits, axisWidth, onLeft, tickCount,
-            displayWidth: widened && !input.fitWidth ? width : "100%", unitLabels: multi, axisLabels, grid: display.grid, tickFormats,
-            xTickLabels: last,
-            label: `Time series of ${panelSeries.length} PV${panelSeries.length > 1 ? "s" : ""}${panels.length > 1 ? ` in ${panelUnits[0] || "no unit"}` : ""}`,
-            xTicks: [0, 1 / 3, 2 / 3, 1].map(fraction => new Date(from.getTime() + fraction * (to - from))),
+            displayWidth: widened && !input.fitWidth ? width : "100%", unitLabels: multi && !bySignal, axisLabels, grid: display.grid, tickFormats,
+            xTickLabels: bySignal || last,
+            label: bySignal ? `Time series of ${labels.get(panelSeries[0].name)}`
+                : `Time series of ${panelSeries.length} PV${panelSeries.length > 1 ? "s" : ""}${panels.length > 1 ? ` in ${panelUnits[0] || "no unit"}` : ""}`,
+            xTicks: (bySignal && width - margin.left - margin.right < GRID_PLOT_FOUR_LABELS ? [0, 1 / 2, 1] : [0, 1 / 3, 2 / 3, 1])
+                .map(fraction => new Date(from.getTime() + fraction * (to - from))),
             xFormat: timeFormat });
         const { svg, marks: plotArea } = canvas;
+        // The names of the signals of the panel, for an overlay that draws for one signal (see overlay above).
+        canvas.names = panelSeries.map((s) => s.name);
         firstCanvas ||= canvas;
+        // The caption of a panel of the grid: the name of its signal and its unit, shortened to the width of the drawing.
+        if (bySignal) {
+            const caption = `${labels.get(panelSeries[0].name)} (${axisLabels.get(panelUnits[0])})`;
+            const most = Math.max(8, Math.floor((width - margin.left - 4) / CAPTION_CHAR));
+            const text = svg.append("text").attr("class", "axis caption").attr("x", margin.left).attr("y", plotTop - 14)
+                .text(caption.length > most ? `${caption.slice(0, most - 1)}…` : caption);
+            if (caption.length > most) text.append("title").text(caption);
+        }
 
         // Alarm lane: the only mark besides a line that uses the alert color.
         const laneY = height - margin.bottom + 8;
@@ -331,8 +381,9 @@ function drawSeries(host, input) {
         const lineOf = (s) => d3.line().x((p) => x(p.t)).y((p) => yOf(s)(p.v)).curve(curve);
         const ordered = panelSeries.slice().sort((a, b) => Number(a.focus) - Number(b.focus));
         const endLabelList = [];
-        // The fill between two signals of one unit, under both lines, on the times where both hold a value.
-        for (const s of ordered) {
+        // The fill between two signals of one unit, under both lines, on the times where both hold a value; the grid
+        // draws none, because the two signals are in different panels.
+        for (const s of bySignal ? [] : ordered) {
             const partner = drawn.find((other) => other.name === settingOf(s).fill);
             if (!partner || partner === s || (partner.egu || "") !== (s.egu || "") || !panelUnits.includes(s.egu || "")) continue;
             if (drawn.find((other) => settingOf(other).fill === s.name && drawn.indexOf(other) < drawn.indexOf(s))) continue;
@@ -463,7 +514,7 @@ function drawSeries(host, input) {
             const s = panelSeries.find((series) => series.name === pin.name);
             return s && Number.isFinite(pin.v) ? [{ x: new Date(pin.t), y: pin.v, unit: s.egu || "", text: valueText(s, pin.v, false) }] : [];
         });
-        canvas.bindInteractions(panelHost, { ...input, ranges, pins, onPoint, onNavigate }, rangeChanged, preview);
+        canvas.bindInteractions(panelHost, { ...input, ranges, pins, onPoint: onPointOf(panelSeries), onNavigate }, rangeChanged, preview);
         if (input.hover !== false) {
             canvas.bindHover(panelHost, pickAt(panelSeries));
         }

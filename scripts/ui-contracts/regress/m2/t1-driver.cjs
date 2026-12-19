@@ -263,7 +263,7 @@ const check = (name, condition, detail) => {
         // Step 3b to 3d: the display options, the signal settings and the axis settings through the panels.
         before = count();
         await page.locator('#settingsTabs').getByRole('tab', { name: 'Options' }).click();
-        await page.locator('#displayOptions').getByLabel('Split by unit').check();
+        await page.locator('#displayOptions').getByLabel('Split', { exact: true }).selectOption('unit');
         await page.waitForTimeout(200);
         check('display: Split by unit draws one panel per unit and retrieves nothing', await page.locator('#trend-chart .chart-panel').count() === 2 && count() === before);
         await page.locator('#displayOptions select').first().selectOption('table');
@@ -414,7 +414,7 @@ const check = (name, condition, detail) => {
             /^Summary:/.test(summaryCard.title) && /^Interval and band:/.test(intervalCard.title) && /^Export sources:/.test(exportCard.title)
             && cards.every((card) => card.first === 'In short' && card.rows >= 4 && /help\.html$/.test(card.help || '')) && (await page.locator('#infoCard').count()) === 0 && errors.length === 0, { cards });
         await page.locator('#settingsTabs').getByRole('tab', { name: 'Options' }).click();
-        await page.locator('#displayOptions').getByLabel('Split by unit').uncheck();
+        await page.locator('#displayOptions').getByLabel('Split', { exact: true }).selectOption('none');
         await page.locator('#displayOptions select').first().selectOption('list');
         await page.waitForTimeout(200);
         check('display: back to one panel and the list legend', await page.locator('#trend-chart .chart-panel').count() === 1 && await page.locator('#trend-chart .legend').count() === 1);

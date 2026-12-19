@@ -250,11 +250,16 @@ export function createTrendTools(host, options) {
         ratePlot.append(node("p", { class: "note" }, `Rate of change of ${entry.name}: the change of the value per second between successive samples, ${rates.length} rates from ${points.length} samples.`));
     }
 
-    /** Draws the fit, the limits and the threshold over the trend chart, on the canvas whose axes have the unit of the signal. */
+    /**
+     * Draws the fit, the limits and the threshold over the trend chart, on the canvas that draws the signal: the one whose
+     * axes have its unit and, when the canvas names its signals (a chart split by signal has several canvases of one unit),
+     * whose signals include it.
+     */
     function overlay(canvas) {
         const { marks, x, scales } = canvas;
         const y = scales.get(drawing.unit);
         if (drawing.unit === null || !y || options.isHidden(drawing.name)) return;
+        if (Array.isArray(canvas.names) && !canvas.names.includes(drawing.name)) return;
         const [left, right] = x.range();
         for (const line of drawing.lines) {
             const py = y(line.value);
