@@ -722,6 +722,12 @@ for f in docs/book/src/samples/*.bash; do bash -n "$f" && shellcheck -x -P docs/
 python3 -m unittest discover -s src/test/pythontests -p 'test_*_bash.py'
 ```
 
+The mail cases of the three alert checks run each check with `--mail FILE`
+against a loopback SMTP receiver, the `MailSink` of `verify_bash_samples.py`,
+which records the envelope and can demand a login, stay silent or offer
+STARTTLS. The two STARTTLS cases make their certificate with `openssl` and
+are skipped without it.
+
 For the real-appliance comparison, build the four WARs with
 `./mvnw -B -ntp package`, export `JAVA_HOME` and `TOMCAT_HOME`, and activate
 the EPICS environment so that `softIocPVX` is on `PATH`. Free the ports

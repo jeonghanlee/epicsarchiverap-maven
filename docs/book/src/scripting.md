@@ -458,8 +458,8 @@ Results go to stdout and diagnostics to stderr. `-h` prints the usage.
 | --- | --- | --- |
 | 0 | Complete output | Nothing to report |
 | 1 | Request or response failure; for `checkForEngineActivity.bash`, no change seen | Alert reported on stdout |
-| 2 | Invalid arguments or input, before any request | Invalid arguments |
-| 3 | Not used | Check incomplete, reported on stderr; it takes precedence over 1 |
+| 2 | Invalid arguments or input, before any request | Invalid arguments or mail file |
+| 3 | Not used | Check incomplete or mail not sent, reported on stderr; it takes precedence over 1 |
 
 The management reports behind `listTypeChanges.bash`,
 `checkTypeChangedPVs.bash`, and `storageSizeCheck.bash` skip an engine that
@@ -518,8 +518,9 @@ Set `STS_FOLDER` to the short-term store folder of the appliance; for the
 ### Run the alert checks
 
 The alert checks run once and exit; a scheduler or an operator runs them.
-They send no mail. Each prints its alert on stdout and exits 1, so a
-scheduler can act on the exit status alone. With `samples` and `bpl` set
+Each prints its alert on stdout and exits 1, so a scheduler can act on the
+exit status alone. A check mails its alert only when you give it
+`--mail FILE` ([Mail an alert](#mail-an-alert)). With `samples` and `bpl` set
 as above, run the three checks:
 
 ```bash
@@ -550,6 +551,51 @@ PVs with estimated storage greater than 50 GB/year in http://127.0.0.1:17665/mgm
 PV: <pv_name> Size: 72.4 GB/year
 PV: <pv_name> Size: 51.0 GB/year
 ```
+
+#### Mail an alert
+
+Each of the three checks takes `--mail FILE` and then also mails its alert
+through `curl`. The subject is the first line of the alert and the body is
+the alert as printed on stdout. A check that has nothing to report sends no
+mail and opens no SMTP connection.
+
+```bash
+"$samples/storageSizeCheck.bash" --mail "$MAIL_FILE" --limit 100 "$bpl" 50
+```
+
+Set `MAIL_FILE` to the path of `FILE`. `FILE` holds one JSON object:
+
+```json
+{
+  "from": "archiver@example.org",
+  "to": ["operator@example.org", "oncall@example.org"],
+  "url": "smtp://mail.example.org:587",
+  "starttls": true,
+  "netrc_file": "/etc/archiver/mail.netrc"
+}
+```
+
+- `from` is one address, and `to` is an array of at least one address.
+  The `To` header of the mail names every recipient.
+- `url` is `smtp://host[:port]`, or `smtps://host[:port]` for TLS from the
+  start of the connection.
+- `starttls` is optional. With `true` the connection must be upgraded to
+  TLS, and no mail is sent to a server that does not offer it.
+- `netrc_file` is optional. It names a netrc file that holds the login of
+  the SMTP server in a line such as
+  `machine mail.example.org login <user> password <password>`. Only its
+  owner may have access to it (`chmod 600`). The login never appears on a
+  command line. With an `smtp://` URL and without `starttls` set to `true`,
+  the login can cross the network unencrypted.
+
+`curl` checks the certificate of the server against the CA store of the
+system; set `CURL_CA_BUNDLE` to use another CA file. The `--timeout` of the
+check also limits the mail.
+
+A `FILE` that cannot be read or is not valid, or a netrc file that is
+missing, cannot be read or is accessible by others, ends the check with
+exit 2 before any request. A mail that cannot be sent is reported on
+stderr and the check exits 3; the alert is still printed on stdout.
 
 ## Extract samples to CSV files and compute statistics
 
@@ -650,10 +696,10 @@ histogram of 20 bins:
 
 The repository folder
 [`docs/book/src/samples`](https://github.com/jeonghanlee/epicsarchiverap-maven/tree/master/docs/book/src/samples)
-also holds Python 3 scripts for recovery and storage configuration, and
-`emailHandler.py` for mail. The tests of this project do not run them. Each script
-has its own arguments and dependencies; check its help and calls against
-the API reference before you rely on it.
+also holds Python 3 scripts for recovery and storage configuration. The
+tests of this project do not run them. Each script has its own arguments
+and dependencies; check its help and calls against the API reference
+before you rely on it.
 
 Do not use `stopArchivingCurrentlyDisconnectedPVs.py`. It deletes the
 stored data of every disconnected PV whose last known event is `Never`,

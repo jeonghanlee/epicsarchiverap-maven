@@ -1,14 +1,18 @@
 """Exercise the shipped storageSizeCheck.bash with only the outer HTTP boundary controlled."""
 
+from email import message_from_string
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 import threading
 import time
 import unittest
 from urllib.parse import parse_qs, urlsplit
+
+from verify_bash_samples import MailSink, mail_body
 
 REPO = Path(__file__).resolve().parents[3]
 SCRIPT = REPO / "docs/book/src/samples/storageSizeCheck.bash"
@@ -55,6 +59,29 @@ class StorageSizeCheckBashTest(unittest.TestCase):
 
     def cli(self, *args):
         return subprocess.run([str(SCRIPT), *args], text=True, capture_output=True, timeout=10, env=self.env)
+
+    def sink(self, **options):
+        sink = MailSink(**options)
+        self.addCleanup(sink.close)
+        return sink
+
+    def mail_file(self, port, **settings):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "mail.json"
+        path.write_text(json.dumps({"from": "archiver@example.org", "to": ["first@example.org", "second@example.org"],
+                                    "url": f"smtp://127.0.0.1:{port}", **settings}))
+        return str(path)
+
+    def assert_mailed(self, sink, result, subject):
+        """One mail whose envelope and To header name both recipients and whose body is the stdout of the check."""
+        self.assertEqual(len(sink.messages), 1, result.stderr)
+        mail = message_from_string(sink.messages[0])
+        self.assertEqual((mail["From"], mail["To"], mail["Subject"]),
+                         ("archiver@example.org", "first@example.org, second@example.org", subject))
+        self.assertEqual(mail_body(sink.messages[0]), result.stdout.rstrip("\n"))
+        self.assertIn("<archiver@example.org>", sink.envelopes[0]["from"])
+        self.assertEqual(sink.envelopes[0]["to"], ["TO:<first@example.org>", "TO:<second@example.org>"])
 
     def test_below_limit_exits_0_silently_with_default_report_limit(self):
         result = self.cli(self.url, "1")
@@ -108,12 +135,27 @@ class StorageSizeCheckBashTest(unittest.TestCase):
         self.assertEqual(result.returncode, 3)
         self.assertIn("timed out", result.stderr)
 
+    def test_mail_carries_the_alert_to_every_recipient(self):
+        sink = self.sink()
+        result = self.cli("--mail", self.mail_file(sink.port), self.url, "-1")
+        self.assertEqual((result.returncode, result.stderr), (1, ""))
+        self.assertEqual(result.stdout, f"PVs with estimated storage greater than -1 GB/year in {self.url}\n"
+                                        "PV: TEST:a Size: 512 MB/year\n")
+        self.assert_mailed(sink, result, f"PVs with estimated storage greater than -1 GB/year in {self.url}")
+
+    def test_mail_without_an_alert_opens_no_smtp_connection(self):
+        sink = self.sink()
+        result = self.cli("--mail", self.mail_file(sink.port), self.url, "1")
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        self.assertEqual(sink.connections, 0)
+
     def test_usage_help_and_invalid_arguments_exit_2(self):
         result = self.cli("--help")
         self.assertEqual(result.returncode, 0)
-        self.assertIn("usage: storageSizeCheck.bash [--limit N] [--timeout SEC] BPL_URL MAXSIZE", result.stdout)
+        self.assertIn("usage: storageSizeCheck.bash [--limit N] [--timeout SEC] [--mail FILE] BPL_URL MAXSIZE", result.stdout)
         for args in ((self.url,), ("http://host/mgmt", "1"), (self.url, "big"), ("--limit", "0", self.url, "1"),
-                     ("--limit", "x", self.url, "1"), ("--timeout", "0", self.url, "1"), ("--bogus", self.url, "1")):
+                     ("--limit", "x", self.url, "1"), ("--timeout", "0", self.url, "1"), ("--bogus", self.url, "1"),
+                     ("--mail", "/nonexistent/mail.json", self.url, "1")):
             result = self.cli(*args)
             self.assertEqual(result.returncode, 2, args)
             self.assertEqual(result.stdout, "")

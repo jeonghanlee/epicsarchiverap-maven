@@ -1,13 +1,17 @@
 """Exercise the shipped checkConnectedPVs.bash with only the outer HTTP boundary controlled."""
 
+from email import message_from_string
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 import threading
 import time
 import unittest
+
+from verify_bash_samples import MailSink, mail_body
 
 REPO = Path(__file__).resolve().parents[3]
 SCRIPT = REPO / "docs/book/src/samples/checkConnectedPVs.bash"
@@ -59,6 +63,29 @@ class CheckConnectedPVsBashTest(unittest.TestCase):
 
     def cli(self, *args):
         return subprocess.run([str(SCRIPT), *args], text=True, capture_output=True, timeout=10, env=self.env)
+
+    def sink(self, **options):
+        sink = MailSink(**options)
+        self.addCleanup(sink.close)
+        return sink
+
+    def mail_file(self, port, **settings):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "mail.json"
+        path.write_text(json.dumps({"from": "archiver@example.org", "to": ["first@example.org", "second@example.org"],
+                                    "url": f"smtp://127.0.0.1:{port}", **settings}))
+        return str(path)
+
+    def assert_mailed(self, sink, result, subject):
+        """One mail whose envelope and To header name both recipients and whose body is the stdout of the check."""
+        self.assertEqual(len(sink.messages), 1, result.stderr)
+        mail = message_from_string(sink.messages[0])
+        self.assertEqual((mail["From"], mail["To"], mail["Subject"]),
+                         ("archiver@example.org", "first@example.org, second@example.org", subject))
+        self.assertEqual(mail_body(sink.messages[0]), result.stdout.rstrip("\n"))
+        self.assertIn("<archiver@example.org>", sink.envelopes[0]["from"])
+        self.assertEqual(sink.envelopes[0]["to"], ["TO:<first@example.org>", "TO:<second@example.org>"])
 
     def metrics(self, *rows):
         self.body = json.dumps(list(rows)).encode()
@@ -113,11 +140,34 @@ class CheckConnectedPVsBashTest(unittest.TestCase):
         self.assertEqual(result.returncode, 3)
         self.assertIn("timed out", result.stderr)
 
+    def test_mail_carries_the_alert_to_every_recipient(self):
+        self.metrics(appliance("appliance0", 90, 10))
+        sink = self.sink()
+        result = self.cli("--mail", self.mail_file(sink.port), self.url)
+        self.assertEqual((result.returncode, result.stderr), (1, ""))
+        self.assertEqual(result.stdout, f"Disconnected PVs in {self.url}\n"
+                                        "10 of 100 PVs in appliance appliance0 are in a disconnected state\n")
+        self.assert_mailed(sink, result, f"Disconnected PVs in {self.url}")
+
+    def test_mail_is_sent_with_the_alert_of_an_incomplete_check(self):
+        self.metrics(appliance("down"), appliance("appliance1", 50, 50))
+        sink = self.sink()
+        result = self.cli("--mail", self.mail_file(sink.port), self.url)
+        self.assertEqual(result.returncode, 3)
+        self.assert_mailed(sink, result, f"Disconnected PVs in {self.url}")
+
+    def test_mail_without_an_alert_opens_no_smtp_connection(self):
+        sink = self.sink()
+        result = self.cli("--mail", self.mail_file(sink.port), self.url)
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        self.assertEqual(sink.connections, 0)
+
     def test_usage_help_and_invalid_arguments_exit_2(self):
         result = self.cli("--help")
         self.assertEqual(result.returncode, 0)
-        self.assertIn("Exit status: 0 nothing to report, 1 alert, 2 invalid arguments, 3 check incomplete.", result.stdout)
-        for args in ((), ("http://host/mgmt",), ("-d", "five", self.url), ("--timeout", "0", self.url), ("-x", self.url)):
+        self.assertIn("Exit status: 0 nothing to report, 1 alert, 2 invalid arguments or mail file, 3 check incomplete or mail not sent.", result.stdout)
+        for args in ((), ("http://host/mgmt",), ("-d", "five", self.url), ("--timeout", "0", self.url), ("-x", self.url),
+                     ("--mail", "/nonexistent/mail.json", self.url)):
             result = self.cli(*args)
             self.assertEqual(result.returncode, 2, args)
             self.assertEqual(result.stdout, "")

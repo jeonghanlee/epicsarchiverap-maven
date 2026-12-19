@@ -9,6 +9,7 @@ against independent requests and computations of the same samples. Evidence is r
 """
 
 import argparse
+import base64
 import csv
 import datetime
 import io
@@ -19,6 +20,7 @@ import shutil
 import signal
 import socket
 import socketserver
+import ssl
 import statistics
 import subprocess
 import threading
@@ -41,22 +43,67 @@ HTTP_TIMEOUT = 30
 
 
 class MailSink:
-    """A loopback SMTP receiver without TLS or authentication that keeps each message's raw text."""
+    """A loopback SMTP receiver that keeps each message's raw text and its envelope.
 
-    def __init__(self):
+    By default it has no TLS and asks for no login. With login=(user, password) it refuses MAIL until
+    AUTH PLAIN has given that login. With tls, an ssl.SSLContext, it offers STARTTLS, and then offers and
+    takes a login only on the upgraded connection. With silent it accepts a connection and never
+    answers. hold delays the answer to MAIL by that many seconds.
+    """
+
+    def __init__(self, login=None, tls=None, silent=False, hold=0):
         self.messages = []
+        self.envelopes = []
+        self.logins = []
+        self.connections = 0
         sink = self
 
         class Handler(socketserver.StreamRequestHandler):
             def handle(self):
+                sink.connections += 1
+                if silent:
+                    self.rfile.read()
+                    return
                 self.wfile.write(b"220 sink\r\n")
+                secure, authenticated, sender, recipients = False, login is None, None, []
                 while True:
                     line = self.rfile.readline()
                     if not line:
                         return
-                    verb = line.strip().split(b" ", 1)[0].upper()
+                    verb, _, argument = line.strip().partition(b" ")
+                    verb = verb.upper()
                     if verb in (b"EHLO", b"HELO"):
-                        self.wfile.write(b"250 sink\r\n")
+                        offers = [b"sink"]
+                        if verb == b"EHLO":
+                            offers += ([b"STARTTLS"] if tls and not secure else []) + ([b"AUTH PLAIN"] if login and (secure or not tls) else [])
+                        for offer in offers[:-1]:
+                            self.wfile.write(b"250-" + offer + b"\r\n")
+                        self.wfile.write(b"250 " + offers[-1] + b"\r\n")
+                    elif verb == b"STARTTLS" and tls and not secure:
+                        self.wfile.write(b"220 ready\r\n")
+                        self.connection = tls.wrap_socket(self.connection, server_side=True)
+                        self.rfile = self.connection.makefile("rb")
+                        self.wfile = self.connection.makefile("wb", 0)
+                        secure = True
+                    elif verb == b"AUTH" and login and (secure or not tls):
+                        response = argument.partition(b" ")[2]
+                        if not response:
+                            self.wfile.write(b"334 \r\n")
+                            response = self.rfile.readline().strip()
+                        given = tuple(base64.b64decode(response).decode("utf-8", "replace").split("\0")[1:])
+                        sink.logins.append(given)
+                        authenticated = given == tuple(login)
+                        self.wfile.write(b"235 accepted\r\n" if authenticated else b"535 refused\r\n")
+                    elif verb == b"MAIL":
+                        time.sleep(hold)
+                        if authenticated:
+                            sender, recipients = argument.decode("utf-8", "replace"), []
+                            self.wfile.write(b"250 ok\r\n")
+                        else:
+                            self.wfile.write(b"530 login required\r\n")
+                    elif verb == b"RCPT":
+                        recipients.append(argument.decode("utf-8", "replace"))
+                        self.wfile.write(b"250 ok\r\n")
                     elif verb == b"DATA":
                         self.wfile.write(b"354 end with .\r\n")
                         data = []
@@ -65,12 +112,18 @@ class MailSink:
                                 break
                             data.append(body_line[1:] if body_line.startswith(b"..") else body_line)
                         sink.messages.append(b"".join(data).decode("utf-8", "replace").replace("\r\n", "\n"))
+                        sink.envelopes.append({"from": sender, "to": recipients, "tls": secure})
                         self.wfile.write(b"250 queued\r\n")
                     elif verb == b"QUIT":
                         self.wfile.write(b"221 bye\r\n")
                         return
                     else:
                         self.wfile.write(b"250 ok\r\n")
+
+            def finish(self):
+                super().finish()
+                if isinstance(self.connection, ssl.SSLSocket):
+                    self.connection.close()
 
         self.server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True

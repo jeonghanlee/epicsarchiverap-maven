@@ -5,10 +5,12 @@
 # When the report is not empty, "<count> PVs have changed type" and one PV name per line go to
 # stdout; otherwise "No PVs have changed type". The management report drops an engine that does
 # not answer, so an unavailable engine reads as an empty report.
+# With --mail FILE a report that is not empty is also mailed, with its first line as the subject.
 #
-# Usage: checkTypeChangedPVs.bash [--timeout SEC] BPL_URL
-# Exit status: 0 nothing to report, 1 alert reported on stdout, 2 invalid arguments,
-#              3 the check could not complete (stderr).
+# Usage: checkTypeChangedPVs.bash [--timeout SEC] [--mail FILE] BPL_URL
+# Exit status: 0 nothing to report, 1 alert reported on stdout, 2 invalid arguments or mail file,
+#              3 the check could not complete or the mail could not be sent (stderr); an alert
+#              whose mail could not be sent is still printed.
 
 set -o nounset -o pipefail
 
@@ -23,11 +25,12 @@ fi
 usage() {
     local text
     text="$(printf '%s\n' \
-        "usage: $(basename -- "$0") [--timeout SEC] BPL_URL" \
+        "usage: $(basename -- "$0") [--timeout SEC] [--mail FILE] BPL_URL" \
         "Report PVs that drop events because their type changed." \
         "  BPL_URL        management BPL base URL, for example http://localhost:17665/mgmt/bpl" \
-        "  --timeout SEC  limit for the request, greater than 0 and at most $ARC_MAX_TIMEOUT (default $ARC_DEFAULT_TIMEOUT)" \
-        "Exit status: 0 nothing to report, 1 alert, 2 invalid arguments, 3 check incomplete.")"
+        "  --timeout SEC  limit for the request and for the mail, greater than 0 and at most $ARC_MAX_TIMEOUT (default $ARC_DEFAULT_TIMEOUT)" \
+        "  --mail FILE    mail the alert as the JSON settings in FILE say: from, to, url, starttls, netrc_file" \
+        "Exit status: 0 nothing to report, 1 alert, 2 invalid arguments or mail file, 3 check incomplete or mail not sent.")"
     if [[ "${1:-}" == help ]]; then
         printf '%s\n' "$text"
         exit "$ARC_EXIT_OK"
@@ -37,13 +40,19 @@ usage() {
 }
 
 main() {
-    local timeout="$ARC_DEFAULT_TIMEOUT" bpl count
+    local timeout="$ARC_DEFAULT_TIMEOUT" bpl count mail="" mail_given=0
     local -a positional=()
     while (( $# > 0 )); do
         case "$1" in
             --timeout)
                 (( $# >= 2 )) || usage
                 timeout="$2"
+                shift 2
+                ;;
+            --mail)
+                (( $# >= 2 )) || usage
+                mail="$2"
+                mail_given=1
                 shift 2
                 ;;
             -h|--help)
@@ -74,6 +83,9 @@ main() {
         arc_error "timeout must be greater than 0 and at most $ARC_MAX_TIMEOUT seconds"
         exit "$ARC_EXIT_USAGE"
     fi
+    if (( mail_given )) && ! arc_mail_config "$mail"; then
+        exit "$ARC_EXIT_USAGE"
+    fi
 
     arc_make_tmp || exit "$ARC_EXIT_INCOMPLETE"
     arc_get "$timeout" "$ARC_TMP/report.json" "$bpl" getPVsByDroppedEventsTypeChange || exit "$ARC_EXIT_INCOMPLETE"
@@ -85,8 +97,11 @@ main() {
         printf 'No PVs have changed type\n'
         exit "$ARC_EXIT_OK"
     fi
-    printf '%d PVs have changed type\n' "$count"
-    jq -r '.[].pvName' "$ARC_TMP/report.json"
+    {
+        printf '%d PVs have changed type\n' "$count"
+        jq -r '.[].pvName' "$ARC_TMP/report.json"
+    } > "$ARC_TMP/alert.txt"
+    arc_alert "$timeout" "$ARC_TMP/alert.txt" || exit "$ARC_EXIT_INCOMPLETE"
     exit "$ARC_EXIT_FAILED"
 }
 

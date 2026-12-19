@@ -4,11 +4,12 @@
 # connectedPVCount and disconnectedPVCount from that appliance's engine and omits them when the
 # engine does not answer. An appliance whose disconnected share exceeds the threshold is reported
 # on stdout under a "Disconnected PVs in <BPL_URL>" line; an appliance with no PVs is not an alert.
+# With --mail FILE the alert is also mailed, with its first line as the subject; no alert, no mail.
 #
-# Usage: checkConnectedPVs.bash [-d PERCENT] [--timeout SEC] BPL_URL
-# Exit status: 0 nothing to report, 1 alert reported on stdout, 2 invalid arguments,
-#              3 the check could not complete for some or all appliances (stderr); 3 takes
-#              precedence over 1, and alert lines found are still printed.
+# Usage: checkConnectedPVs.bash [-d PERCENT] [--timeout SEC] [--mail FILE] BPL_URL
+# Exit status: 0 nothing to report, 1 alert reported on stdout, 2 invalid arguments or mail file,
+#              3 the check could not complete for some or all appliances, or the mail could not
+#              be sent (stderr); 3 takes precedence over 1, and alert lines found are still printed.
 
 set -o nounset -o pipefail
 
@@ -25,12 +26,13 @@ readonly DEFAULT_PERCENTAGE=5.0
 usage() {
     local text
     text="$(printf '%s\n' \
-        "usage: $(basename -- "$0") [-d PERCENT] [--timeout SEC] BPL_URL" \
+        "usage: $(basename -- "$0") [-d PERCENT] [--timeout SEC] [--mail FILE] BPL_URL" \
         "Report appliances whose share of disconnected PVs exceeds PERCENT." \
         "  BPL_URL        management BPL base URL, for example http://localhost:17665/mgmt/bpl" \
         "  -d PERCENT     tolerated percentage of disconnected PVs (default $DEFAULT_PERCENTAGE)" \
-        "  --timeout SEC  limit for the request, greater than 0 and at most $ARC_MAX_TIMEOUT (default $ARC_DEFAULT_TIMEOUT)" \
-        "Exit status: 0 nothing to report, 1 alert, 2 invalid arguments, 3 check incomplete.")"
+        "  --timeout SEC  limit for the request and for the mail, greater than 0 and at most $ARC_MAX_TIMEOUT (default $ARC_DEFAULT_TIMEOUT)" \
+        "  --mail FILE    mail the alert as the JSON settings in FILE say: from, to, url, starttls, netrc_file" \
+        "Exit status: 0 nothing to report, 1 alert, 2 invalid arguments or mail file, 3 check incomplete or mail not sent.")"
     if [[ "${1:-}" == help ]]; then
         printf '%s\n' "$text"
         exit "$ARC_EXIT_OK"
@@ -41,7 +43,7 @@ usage() {
 
 main() {
     local timeout="$ARC_DEFAULT_TIMEOUT" percentage="$DEFAULT_PERCENTAGE" bpl count index
-    local instance connected disconnected total alert=0 incomplete=0
+    local instance connected disconnected total alert=0 incomplete=0 mail="" mail_given=0
     local -a positional=() lines=()
     while (( $# > 0 )); do
         case "$1" in
@@ -53,6 +55,12 @@ main() {
             --timeout)
                 (( $# >= 2 )) || usage
                 timeout="$2"
+                shift 2
+                ;;
+            --mail)
+                (( $# >= 2 )) || usage
+                mail="$2"
+                mail_given=1
                 shift 2
                 ;;
             -h|--help)
@@ -87,6 +95,9 @@ main() {
         arc_error "timeout must be greater than 0 and at most $ARC_MAX_TIMEOUT seconds"
         exit "$ARC_EXIT_USAGE"
     fi
+    if (( mail_given )) && ! arc_mail_config "$mail"; then
+        exit "$ARC_EXIT_USAGE"
+    fi
 
     arc_make_tmp || exit "$ARC_EXIT_INCOMPLETE"
     arc_get "$timeout" "$ARC_TMP/metrics.json" "$bpl" getApplianceMetrics || exit "$ARC_EXIT_INCOMPLETE"
@@ -117,8 +128,11 @@ main() {
     done
 
     if (( alert )); then
-        printf 'Disconnected PVs in %s\n' "$bpl"
-        printf '%s\n' "${lines[@]}"
+        {
+            printf 'Disconnected PVs in %s\n' "$bpl"
+            printf '%s\n' "${lines[@]}"
+        } > "$ARC_TMP/alert.txt"
+        arc_alert "$timeout" "$ARC_TMP/alert.txt" || incomplete=1
     fi
     if (( incomplete )); then
         exit "$ARC_EXIT_INCOMPLETE"

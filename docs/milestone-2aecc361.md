@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. M36 is Complete: every JSON answer that carries a sample value writes NaN and infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, and issue #100 is closed. M31 is Complete: `ui-appliance.sh` and `check-type-change.sh` choose their WARs with `scripts/select-build.sh`, the build of the present commit when `target` holds several. M37 is Complete: every operator answers the last sample before a range as a point of its own, from one time-ordered merge of all sources, through every reading and format, and issue #101 is closed. M38 is Complete: `ui-routine-checks.bash` parses every served JavaScript file as the browser loads it and links the imports of every module, and issue #102 is closed. M39 is Complete: the operators keep their answer for an array PV, the book states it for each operator for an array of double values, `RetrievalWaveformOperatorTest` holds them to it, and issue #103 is closed. M40 is Complete: commit 9da7a44f had removed the defect, `RetrievalPvaOptimizedTest` holds the pvAccess action to the statistics that `getData.json` answers for the `optimized` family, and issue #104 is closed. M7 is Complete: the appliance handles a registered alias as the code and the book say on every path, and issue #93 is closed. Its two differences are Backlog rows: M41 (issue #105), a second alias given to `archivePV` is not registered, and M42 (issue #106), the book does not say that an answer carries the name of the request. M8 is Complete: `ExternalArchiverProxyTest` shows on two appliances that the proxy to an external Archiver Appliance answers the data, the name match and the value at a time of a PV that only the external appliance archives, and issue #65 is closed. The test config service of the integration tests leaves the name match empty; that is the Backlog row M43 (issue #107). M9 (mail delivery for the alert checks) is the next row in order; its plan is to be read first. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. M36 is Complete: every JSON answer that carries a sample value writes NaN and infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, and issue #100 is closed. M31 is Complete: `ui-appliance.sh` and `check-type-change.sh` choose their WARs with `scripts/select-build.sh`, the build of the present commit when `target` holds several. M37 is Complete: every operator answers the last sample before a range as a point of its own, from one time-ordered merge of all sources, through every reading and format, and issue #101 is closed. M38 is Complete: `ui-routine-checks.bash` parses every served JavaScript file as the browser loads it and links the imports of every module, and issue #102 is closed. M39 is Complete: the operators keep their answer for an array PV, the book states it for each operator for an array of double values, `RetrievalWaveformOperatorTest` holds them to it, and issue #103 is closed. M40 is Complete: commit 9da7a44f had removed the defect, `RetrievalPvaOptimizedTest` holds the pvAccess action to the statistics that `getData.json` answers for the `optimized` family, and issue #104 is closed. M7 is Complete: the appliance handles a registered alias as the code and the book say on every path, and issue #93 is closed. Its two differences are Backlog rows: M41 (issue #105), a second alias given to `archivePV` is not registered, and M42 (issue #106), the book does not say that an answer carries the name of the request. M8 is Complete: `ExternalArchiverProxyTest` shows on two appliances that the proxy to an external Archiver Appliance answers the data, the name match and the value at a time of a PV that only the external appliance archives, and issue #65 is closed. The test config service of the integration tests leaves the name match empty; that is the Backlog row M43 (issue #107). M9 (issue #64, mail delivery for the alert checks) is In progress: each of the three checks mails its alert with `--mail FILE` through `curl`, `emailHandler.py` is removed, and T1 to T4 passed; T5 passed for five of its six cases, and the sixth, `storageSizeCheck-alert` of the real-appliance runner, fails the same way on the code before the change and is the Backlog row M44. The commit, T6 and the close of the issue remain. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -39,7 +39,7 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Appliance defects | M40 | Answer optimized through the pvAccess action as getData.json does | Milestone | Complete | No |  | The pvAccess action answers `optimized` and its variants with the same statistics for each bin as `getData.json`, whatever the partitions of the store, and a test fails on the code before commit 9da7a44f, which removed the defect; [detail](#m40---answer-optimized-through-the-pvaccess-action-as-getdatajson-does) |
 | Verification | M7 | Verify the handling of several aliases of one record in storage, management and retrieval | Milestone | Complete | No |  | A table, measured on a local appliance and a soft IOC whose record has two aliases, states what the appliance does on each path of archiving, retrieval, management and restart for the real name and for each alias, with every difference from the expected behavior classified as a defect, a documentation gap or intended behavior; [detail](#m7---verify-the-handling-of-several-aliases-of-one-record-in-storage-management-and-retrieval) |
 | Scripts and checks | M8 | Verify the proxy to an external Archiver Appliance | Milestone | Complete | No |  | An integration test on two appliances registers the second as an external `ARCHAPPL_PBRAW` server of the first and observes, through the first, the data, the name match and the value at a time of a PV archived only on the second; [detail](#m8---verify-the-proxy-to-an-external-archiver-appliance) |
-| Scripts and checks | M9 | Mail delivery for the alert checks | Milestone | Not started | Yes |  | emailHandler.py's mail delivery is available to the on-demand alert checks of M37 (previous document, commit bfb0dc71) with a defined configuration, timeout and failure contract and is verified against a real SMTP endpoint; [detail](#m9---mail-delivery-for-the-alert-checks) |
+| Scripts and checks | M9 | Mail delivery for the alert checks | Milestone | In progress | No |  | Mail delivery is available to the on-demand alert checks of M37 (previous document, commit bfb0dc71) as an option, sent by `curl` from the Bash checks, with a defined configuration, timeout and failure contract, and is verified against a real SMTP endpoint; `emailHandler.py` is removed and the scripting page documents the option; [detail](#m9---mail-delivery-for-the-alert-checks) |
 | Interface analyzer | M10 | Show each selected signal in its own small canvas in a grid | Milestone | Not started | Yes | D6 | The Trend of the Analyzer offers, beside the overlaid plot, a grid of small independent canvases, one for each selected signal (the owner's example is nine signals in three rows of three), that shows how each signal progresses over the shared time range, with its option in the address and in the book; [detail](#m10---show-each-selected-signal-in-its-own-small-canvas-in-a-grid) |
 | Appliance defects | M11 | Archive an array PV of millions of elements within the engine heap | Milestone | Not started | Yes |  | The engine builds the archived event of every numeric array type (byte, short, int, enum, float, double; Channel Access and PV Access) with no object for each element and no protobuf list, one write of the message and one counting escape, the event keeping the escaped bytes, wire-identical to the one built before, and the element count it records for each event read without parsing; a test in the default suite on an integer waveform of 5,529,600 elements whose every byte is escaped shows at most 12 allocated bytes an element, which the code before the change exceeds; the default suite passes |
 | Scripts and checks | M12 | Modernize the retained state-changing sample scripts | Milestone | Not started | Yes |  | Each of the seven retained scripts that change appliance state has a defined input, response, timeout and failure contract, keeps its recorded procedure, and passes real-entry-point verification against the appliance; the scripting page documents each; [detail](#m12---modernize-the-retained-state-changing-sample-scripts) |
@@ -2216,7 +2216,7 @@ Last Compared: 2026-12-18 20:03 UTC; `gh issue view 65` read #65 CLOSED at 2026-
 Origin: 2aecc361 / M9
 Identity History: none
 GitHub Issue: #64 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/64)
-Status: Not started
+Status: In progress
 
 ##### Summary
 
@@ -2224,13 +2224,17 @@ The three alert scripts (checkConnectedPVs.py, checkTypeChangedPVs.py, storageSi
 
 ##### Scope
 
-Provide mail delivery for the alert checks as an option on top of their stdout and exit-status contract: configuration read after argument parsing, a per-connection timeout, credentials kept off the command line, and a defined failure status.
+Provide mail delivery for the alert checks as an option on top of their stdout and exit-status contract: configuration read after argument parsing, a per-connection timeout, credentials kept off the command line, and a defined failure status. The three checks gain the option; without it each check answers as before.
 
-Out of scope: the alert checks themselves (M37 (previous document, commit bfb0dc71)).
+Out of scope: what the alert checks report and their exit status without the option (M37 (previous document, commit bfb0dc71)); a mail for a check that prints no alert.
 
 ##### Completion Criteria
 
 - Mail delivery has a defined configuration, timeout and failure contract and is verified by sending through a real SMTP endpoint; a configuration or SMTP failure is reported and reflected in the exit status.
+- Every recipient is named in the `To` header and receives the mail.
+- The SMTP login is read from a netrc file and appears on no command line.
+- Without the mail option each of the three checks answers as before.
+- The scripting page documents the mail option, and `emailHandler.py` is removed.
 
 ##### Dependencies And Decisions
 
@@ -2238,28 +2242,58 @@ Out of scope: the alert checks themselves (M37 (previous document, commit bfb0dc
 - M37 (previous document, commit bfb0dc71): the alert checks and their stdout and exit-status contract come from M37 (previous document, commit bfb0dc71).
 - Decision carried from M37 (previous document, commit bfb0dc71) (Decision Date 2026-10-04): emailHandler.py reads its configuration after the calling script has parsed its arguments.
 - Decision Date: 2026-11-02 (D5). This row is part of release Ghost.
+- Decision Date: 2026-12-18. Mail is sent by `curl` through its SMTP support from the Bash checks, and `docs/book/src/samples/emailHandler.py` is removed. The decision of 2026-10-04 above then holds for the configuration of the mail in the Bash checks.
+- Decision Date: 2026-12-18. A command option of each check enables mail; without the option no mail is sent.
+- Decision Date: 2026-12-18. The SMTP login is kept in a netrc file that only its owner can read.
+- Decision Date: 2026-12-18. The scripting page documents the mail option, as the issue asks; the completion criteria name it.
+- Decision Date: 2026-12-18. The case `storageSizeCheck-alert` of the real-appliance runner, which failed in T5 and fails the same way on the code before the change, is the Backlog row M44 and is not repaired in this row; T5 closes on the other five cases.
+- Decision Date: 2026-12-18. A case with the login given after STARTTLS is added to T3; a run against a mail server other than the receiver of the tests is not required: the loopback receiver of the tests, which a check reaches by SMTP over TCP, is the real SMTP endpoint that the completion criteria name.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
-Superseded Plan Artifacts: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-18, the five points below, the four steps and the size of the test plan, in the owner's answer to the draft
+Implementation Authorization: 2026-12-18, for the four steps and the checks T1 to T5 in the same answer; each commit, push and issue change runs under its own delegation trigger
+Superseded Plan Artifacts: the two steps recorded with the row, which this plan makes concrete after the decisions of 2026-12-18
 
-1. Settle with the owner whether mail stays in Bash through curl's SMTP support or another sender, and how the alert checks enable it.
-2. Implement and verify against a real SMTP endpoint.
+Accepted with the plan on 2026-12-18:
+
+- The option is `--mail FILE`. FILE is a JSON object: `from` (one address), `to` (an array of at least one address), `url` (`smtp://host[:port]` or `smtps://host[:port]`), `starttls` (optional boolean; true requires TLS on an `smtp://` connection), `netrc_file` (optional path of the login). `ARCHAPPL_NAGIOS_EMAIL_CONFIG` is no longer read.
+- A mail is sent when the check prints an alert, also when it then exits 3. Its body is the alert text of stdout and its subject is the first line of that text. A check without an alert opens no SMTP connection.
+- No new exit status. A FILE that cannot be read, is not such an object, or names a `netrc_file` that others can read is refused with exit 2 before any request. A mail that cannot be sent is reported on stderr and the check exits 3; the alert is still printed on stdout.
+- The SMTP transfer is limited by the `--timeout` of the check.
+- The tests are new cases in the three existing files `src/test/pythontests/test_check_connected_pvs_bash.py`, `test_check_type_changed_pvs_bash.py` and `test_storage_size_check_bash.py`, and the SMTP receiver is the `MailSink` of `src/test/pythontests/verify_bash_samples.py`, extended to record the envelope, to demand a login, to stay silent and to offer STARTTLS with a certificate made for the test. No new Python file is added.
+
+1. `docs/book/src/samples/archiverClient.bash`: one function that reads and validates FILE, and one that builds the message (`From`, `To` with every recipient, `Subject`, `Date`, plain text in UTF-8) and sends it with one `curl` call (`--mail-from`, one `--mail-rcpt` for each recipient, `--netrc-file`, `--max-time`, `--ssl-reqd` when asked, no curl configuration file). Closed by T1 to T3.
+2. `checkConnectedPVs.bash`, `checkTypeChangedPVs.bash` and `storageSizeCheck.bash` of the same folder: the option `--mail FILE`, read after the arguments are parsed and before the request, in the usage text and the header comment, and the mail of the alert. Closed by T1, T2 and T4.
+3. Remove `docs/book/src/samples/emailHandler.py` with `git rm`. `verify_bash_samples.py` reads the helper of the original scripts from git at `d1cd363c`, not from the tree. Closed by T5.
+4. `docs/book/src/scripting.md`: the section Run the alert checks states the option, the keys of FILE, the netrc file and the exit status, in place of "They send no mail"; the section Other sample scripts no longer names `emailHandler.py`; the exit status table keeps its rows. `TESTING.md` names the mail cases beside the client boundary tests. Closed by T6.
 
 ##### Test Plan
 
+Size: about twelve new test cases in the three existing test files, and one more for the login after STARTTLS by the decision of 2026-12-18, run once with the whole set of `test_*_bash.py` (T1 to T4); one run of T1 on a scratch change (T4); one run of the real-appliance runner for the three alert checks (T5); the book build and the workflows of the pushed commit (T6). A run that fails from the environment is run again once, alone. The Maven workflow does not run the Python tests, so T1 to T5 are the evidence for the mail.
+
+Each check runs the shipped script as a subprocess; only the HTTP server of the appliance and the SMTP receiver are stand-ins, both on loopback TCP.
+
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Client boundary | Run the alert checks with mail enabled against a local SMTP endpoint, including a refused and a silent server | Selected shell tools; loopback SMTP | Mail is delivered with the expected headers and body; failures are reported with a nonzero exit within the timeout |
+| T1 | Client boundary | Each of the three checks with `--mail FILE` and an alert, against the loopback SMTP receiver with two recipients; each check with `--mail FILE` and no alert; each check without the option | Bash, `curl`, `jq`; loopback HTTP and SMTP | One mail for an alert: both recipients in the envelope and in `To`, `From` and `Subject` as configured, the body equal to stdout, exit 1; no SMTP connection without an alert; without the option the output and exit status of the existing cases |
+| T2 | Client boundary | A check with an alert against a refused port and against a receiver that accepts and never answers; a check with a FILE that is missing, is not JSON, has an empty `to`, or names a `netrc_file` that others can read | as T1 | Exit 3 within the timeout with the reason on stderr and the alert on stdout; exit 2 with the reason on stderr and no HTTP request for each bad FILE |
+| T3 | Client boundary | A check with an alert against a receiver that demands a login, with the login in a netrc file, while the command lines of the child processes are read during the transfer; the same through STARTTLS with `starttls` true, and against a receiver without STARTTLS | as T1; a certificate made for the test | The receiver gets the login of the netrc file and the mail; no command line holds the password; with `starttls` true the mail arrives over TLS, and without STARTTLS on the receiver the check exits 3 and sends nothing |
+| T4 | Static and regression | `bash -n` and `shellcheck -x` on every file of `docs/book/src/samples`; `python3 -m unittest discover -s src/test/pythontests -p 'test_*_bash.py'`; T1 once more on a scratch change that names only the first recipient in `To` | Bash, ShellCheck, Python 3 | No finding; every test passes; on the scratch change the `To` assertion of T1 fails |
+| T5 | System | `verify_bash_samples.py` with `--script` for the three alert checks on the local appliance, after `emailHandler.py` is removed from the tree | JDK 21, Tomcat 9.0.124, `softIocPVX` | Every case passes as before the change |
+| T6 | System | The book build with its link check, and the workflows of the pushed commit | mdBook; GitHub Actions | The book builds, its links resolve, and every job passes |
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | Selected shell tools; loopback SMTP | Pending | none |
+| T1 | 2026-12-19 01:50 to 01:52 UTC | Bash 5.2.37, `curl` 8.14.1, `jq` 1.7, Python 3.13.5, OpenSSL 3.5.10; loopback HTTP and SMTP | Passed. For an alert each of the three checks sent one mail whose envelope and `To` header name both recipients, with `From` as configured, the first line of the alert as `Subject` and the body equal to stdout, and exited 1; `checkConnectedPVs.bash` also mailed the alert of a check that then exits 3. Without an alert each check exited 0 and the receiver saw no connection. The cases without the option passed as before; the usage line asserted by two of them now names `[--mail FILE]`, and the exit status line asserted by the third names the mail file and the mail not sent | The cases `test_mail_carries_the_alert_to_every_recipient`, `test_mail_without_an_alert_opens_no_smtp_connection` and `test_mail_is_sent_with_the_alert_of_an_incomplete_check` of `src/test/pythontests/test_check_connected_pvs_bash.py`, `test_check_type_changed_pvs_bash.py` and `test_storage_size_check_bash.py`. Recheck: `python3 -m unittest discover -s src/test/pythontests -p 'test_*_bash.py'` |
+| T2 | 2026-12-19 01:50 to 01:52 UTC | as T1 | Passed. Against a refused port the check exited 3 with `error: mail failed` on stderr and the alert on stdout; against a receiver that accepts and never answers, with `--timeout 1`, it exited 3 in less than 5 seconds with `error: mail timed out after 1 seconds` and the alert on stdout. Twelve bad FILE cases each exited 2 with a reason on stderr, no stdout and no HTTP request: a missing file, a folder, a text that is not JSON, an empty `to`, a `to` with an entry that is no address, a `to` that is no array, a `from` with a line break, an `http://` URL, a `starttls` that is no boolean, a `netrc_file` of mode 644, one of mode 660 and one that is missing | `test_mail_that_cannot_be_sent_exits_3_within_the_timeout_and_prints_the_alert` and `test_invalid_mail_file_exits_2_before_any_request` of `test_check_type_changed_pvs_bash.py`. Recheck: as T1 |
+| T3 | 2026-12-19 01:50 to 01:52 UTC | as T1; a certificate for 127.0.0.1 made by `openssl req -x509` and given to `curl` through `CURL_CA_BUNDLE` | Passed. A receiver that refuses `MAIL` before `AUTH PLAIN` got the login of the netrc file and one mail; the command lines of the processes that named the SMTP URL were read from `/proc` every 20 ms during a transfer held for one second, the `curl` call was among them, and none held the password. Without the netrc file the same receiver got no login and no mail, and the check exited 3. With `starttls` true the mail arrived on a connection that the receiver had upgraded to TLS; against a receiver without STARTTLS the check exited 3 after one connection and no mail. A receiver that offers and takes a login only after STARTTLS got the login of the netrc file on the upgraded connection and one mail; without `starttls` in FILE it got no login and no mail, and the check exited 3. Not verified: `smtps://`, and a mail server other than the receiver of the tests | `test_login_comes_from_the_netrc_file_and_appears_on_no_command_line`, `test_login_refused_without_the_netrc_file_exits_3`, `test_starttls_is_required_when_the_mail_file_asks_for_it` and `test_login_is_given_on_the_connection_upgraded_by_starttls` of `test_check_type_changed_pvs_bash.py`. Recheck: as T1 |
+| T4 | 2026-12-18 21:24 and 2026-12-19 01:50 to 01:52 UTC | Bash 5.2.37, ShellCheck 0.10.0, Python 3.13.5 | Passed. `bash -n` and `shellcheck -x` reported nothing for the eleven Bash files of `docs/book/src/samples`. `Ran 125 tests`, `OK`, and the run printed no warning. On a copy of the samples and the tests whose `To` header named only the first recipient, the three test files ran 30 tests with 5 failures, each the `From`, `To` and `Subject` assertion of a case that checks a delivered mail; the other 25 passed | Recheck: the two commands of the section Bash sample scripts of `TESTING.md`; for the scratch change, `"To: ${ARC_MAIL_TO[0]}"` in place of `"To: $recipients"` in `arc_mail_send` |
+| T5 | 2026-12-18 21:25 to 21:33 UTC | JDK 21, Tomcat 9.0.124, `softIocPVX` of EPICS 7.0.10, the WARs of 6d7c1234, ports moved with `--port-base` and `--ca-port` | Passed for five of the six cases; the sixth is M44 by the decision of 2026-12-18. With `emailHandler.py` removed from the tree, the runner read the helper of the originals from git and five cases passed: `checkTypeChangedPVs-empty`, `checkConnectedPVs-quiet`, `checkConnectedPVs-alert`, `checkTypeChangedPVs-changed` and `storageSizeCheck-quiet`. `storageSizeCheck-alert` failed with `matches neither the mail nor the readback within rounding`, and again in the one run alone that the plan allows. The same case failed the same way on a clone of a6d3567b, the code before the change. In each of the three runs the estimate of the server for one PV moved by more than the 0.5 % that the runner allows between the mail of the original, the stdout of the replacement and the report read after it: 7.99, 7.82 and 7.78 GB/year; 8.80, 9.13 and 9.02; 9.60, 9.11 and 8.96. Each run ended with the launcher at exit 143, the IOC at exit 0 and no owned JVM left | Recheck: `python3 src/test/pythontests/verify_bash_samples.py <new folder> --script checkConnectedPVs --script checkTypeChangedPVs --script storageSizeCheck`, as the section Bash sample scripts of `TESTING.md` describes |
+| T6 | Not run | mdBook; GitHub Actions | Pending | none |
 
 ##### Closure Evidence
 
@@ -3239,6 +3273,7 @@ Backlog rows are unassigned, use the same schema, and are excluded from the rele
 | Appliance defects | M41 | Register a second alias given to archivePV for an archived PV | Milestone | Not started | Yes | | `archivePV` for a second alias of a PV that is archived adds the alias, or answers that it did not, and leaves no request in `Initial sampling`; a test fails on the code before the change; [detail](#m41---register-a-second-alias-given-to-archivepv-for-an-archived-pv) |
 | Documentation | M42 | State in the book which name an answer carries for a request by an alias | Milestone | Not started | Yes | | The Aliases section of the book states that an answer carries the name of the request and where the real name is found; [detail](#m42---state-in-the-book-which-name-an-answer-carries-for-a-request-by-an-alias) |
 | Scripts and checks | M43 | Make an appliance of the test config service hold the state of the shipped one for a registered PV | Milestone | Not started | Yes | | On an appliance started with `ConfigServiceForTests`, the name match answers a PV archived while the appliance runs, and a test fails on the code before the change; [detail](#m43---make-an-appliance-of-the-test-config-service-hold-the-state-of-the-shipped-one-for-a-registered-pv) |
+| Scripts and checks | M44 | Compare the storage rates in the runner of the Bash samples against an estimate that moves | Milestone | Not started | Yes | | The case `storageSizeCheck-alert` of `verify_bash_samples.py` passes in three runs in a row on a local appliance, and fails when the replacement prints a rate that the appliance did not report; [detail](#m44---compare-the-storage-rates-in-the-runner-of-the-bash-samples-against-an-estimate-that-moves) |
 
 ### Backlog Details
 
@@ -3605,6 +3640,59 @@ Observed State: OPEN (2026-12-18)
 Observed Labels: bug
 Observed Milestone: none
 Last Compared: 2026-12-18 20:35 UTC; `gh issue view 107` read #107 OPEN after its body was edited under Issue authority, so that its acceptance criterion on the aggregate information names the totals as the completion criteria of this row do: title ConfigServiceForTests leaves the name match empty for a PV archived at run time, label bug, assignee jeonghanlee, milestone none, no comment, body equal to the prepared text; remote updatedAt 2026-12-18T20:35:35Z; earlier record: 2026-12-18 09:23 UTC; `gh issue view 107` read #107 OPEN after its creation under Issue authority: title ConfigServiceForTests leaves the name match empty for a PV archived at run time, label bug, assignee jeonghanlee, milestone none, body equal to the prepared text
+
+#### M44 - Compare the storage rates in the runner of the Bash samples against an estimate that moves
+
+Origin: 2aecc361 / M44
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+Observed on 2026-12-18 in M9 / T5, on a local appliance with the WARs of 6d7c1234: the case `storageSizeCheck-alert` of `src/test/pythontests/verify_bash_samples.py` failed with `matches neither the mail nor the readback within rounding` in three runs out of three, two on the tree of M9 and one on a clone of a6d3567b, the code before M9. The case accepts a rate that `storageSizeCheck.bash` prints when it lies within 0.5 % of the rate in the mail of the Python original or of the rate in a `getStorageRateReport` read after the script ran. In each run the rate of one PV in these three readings, taken within seconds of each other, was 7.99, 7.82 and 7.78 GB/year; 8.80, 9.13 and 9.02; 9.60, 9.11 and 8.96. The script prints what the appliance reports at the time of its own request, so the case judges the movement of the estimate and not the script. The other five cases of the three alert checks passed in the same runs.
+
+##### Scope
+
+- The comparison of the rates in `storage_size_check_cases` of `verify_bash_samples.py`.
+- What was not examined when the row was recorded: how the engine computes `storageRate_GBperYear` and why it moves by several percent within seconds about two minutes after the archiving starts; whether the case passed in earlier runs because the PVs had been archived longer.
+
+Out of scope: `storageSizeCheck.bash` and the estimate of the appliance, unless the examination shows a defect in one of them, which then takes a row of its own.
+
+##### Completion Criteria
+
+- The case `storageSizeCheck-alert` passes in three runs in a row of `verify_bash_samples.py --script storageSizeCheck` on a local appliance.
+- The case still fails when the replacement prints a rate that the appliance did not report, shown by a run on a scratch change of `storageSizeCheck.bash`.
+- Each item that was not examined is examined and its result is recorded in this detail.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-18. The owner directed that the failure of this case, which M9 / T5 found and which the code before M9 shows as well, is a row of its own and is not repaired in M9.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Examine how the estimate is computed and how fast it settles, and bring a rule of comparison to the owner. Closed by T1.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | System | `verify_bash_samples.py --script storageSizeCheck` three times in a row, and once on a scratch change of `storageSizeCheck.bash` that prints another rate | JDK 21, Tomcat 9.0.124, `softIocPVX` | The three runs pass, and the run on the scratch change fails in `storageSizeCheck-alert` |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | JDK 21, Tomcat 9.0.124, `softIocPVX` | Pending | none |
+
+##### Closure Evidence
+
+- none
 
 ## History
 

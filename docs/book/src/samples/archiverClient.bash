@@ -20,6 +20,23 @@ readonly ARC_JSON_TYPE="application/json"
 
 ARC_TMP=""
 ARC_HTTP_STATUS=""
+ARC_MAIL_FROM=""
+ARC_MAIL_URL=""
+ARC_MAIL_STARTTLS=""
+ARC_MAIL_NETRC=""
+ARC_MAIL_TO=()
+
+# jq program that yields true for a stream of exactly one valid mail settings object.
+readonly ARC_MAIL_CHECK='
+def address: type == "string" and test("\\A[^\\s<>,;\"@]+@[^\\s<>,;\"@]+\\z");
+length == 1 and (.[0]
+    | type == "object"
+    and (.from | address)
+    and (.to | type == "array" and length > 0 and all(.[]; address))
+    and (.url | type == "string"
+        and test("\\Asmtps?://([A-Za-z0-9._-]+|\\[[0-9A-Fa-f:.]+\\])(:[0-9]{1,5})?/?\\z"))
+    and (.starttls | . == null or type == "boolean")
+    and (.netrc_file | . == null or (type == "string" and length > 0)))'
 
 # Prints one diagnostic line on stderr with bytes outside printable ASCII shown as "?".
 arc_error() {
@@ -206,4 +223,95 @@ arc_json_names() {
 # Sorts lines from stdin in byte order, as Python's sorted() orders str values.
 arc_sort() {
     LC_ALL=C sort
+}
+
+# Reads the mail settings of a --mail FILE into ARC_MAIL_FROM, ARC_MAIL_TO, ARC_MAIL_URL,
+# ARC_MAIL_STARTTLS and ARC_MAIL_NETRC. FILE holds one JSON object: "from", one address; "to",
+# an array of at least one address; "url", smtp://host[:port] or smtps://host[:port];
+# "starttls", an optional boolean that requires TLS on the connection; "netrc_file", the
+# optional path of a netrc file with the SMTP login, which only its owner may read.
+# An unreadable or invalid FILE or netrc file is reported on stderr and returns 1.
+arc_mail_config() {
+    local file="$1" listing
+    if [[ -d "$file" || ! -r "$file" ]]; then
+        arc_error "cannot read mail file: $file"
+        return 1
+    fi
+    if ! jq -e -s "$ARC_MAIL_CHECK" "$file" >/dev/null 2>&1; then
+        arc_error "mail file must hold one JSON object with from, to and url, and optionally starttls and netrc_file: $file"
+        return 1
+    fi
+    ARC_MAIL_FROM="$(jq -r '.from' "$file")"
+    ARC_MAIL_URL="$(jq -r '.url' "$file")"
+    ARC_MAIL_STARTTLS="$(jq -r '.starttls // false' "$file")"
+    ARC_MAIL_NETRC="$(jq -r '.netrc_file // ""' "$file")"
+    mapfile -t ARC_MAIL_TO < <(jq -r '.to[]' "$file")
+    if [[ -z "$ARC_MAIL_NETRC" ]]; then
+        return 0
+    fi
+    if [[ ! -f "$ARC_MAIL_NETRC" || ! -r "$ARC_MAIL_NETRC" ]]; then
+        arc_error "cannot read netrc file: $ARC_MAIL_NETRC"
+        return 1
+    fi
+    # Characters 4 to 9 of the long listing are the permissions of the group and of others.
+    if ! listing="$(ls -ldL -- "$ARC_MAIL_NETRC")" || [[ "${listing:4:6}" != "------" ]]; then
+        arc_error "netrc file must be accessible by its owner only: $ARC_MAIL_NETRC"
+        return 1
+    fi
+}
+
+# Mails a text file to every address of ARC_MAIL_TO with one curl call to ARC_MAIL_URL.
+# The first line of the text is the subject, with bytes outside printable ASCII shown as "?",
+# and the whole text is the body, as plain UTF-8 text. The To header names every recipient.
+# The login comes from ARC_MAIL_NETRC when it is set, so it appears on no command line.
+# The transfer is limited to <timeout> seconds. A transport error, a refusal by the server or a
+# timeout is reported on stderr and returns 1. curl configuration files are ignored.
+# The work files are written under ARC_TMP.
+# Usage: arc_mail_send <timeout> <textfile>
+arc_mail_send() {
+    local LC_ALL=C
+    local timeout="$1" textfile="$2" subject="" recipients address rc
+    local -a args=()
+    IFS= read -r subject < "$textfile"
+    subject="${subject//[^[:print:]]/?}"
+    printf -v recipients '%s, ' "${ARC_MAIL_TO[@]}"
+    recipients="${recipients%, }"
+    for address in "${ARC_MAIL_TO[@]}"; do
+        args+=(--mail-rcpt "$address")
+    done
+    if [[ "$ARC_MAIL_STARTTLS" == true ]]; then
+        args+=(--ssl-reqd)
+    fi
+    if [[ -n "$ARC_MAIL_NETRC" ]]; then
+        args+=(--netrc-file "$ARC_MAIL_NETRC")
+    fi
+    {
+        printf '%s\n' "From: $ARC_MAIL_FROM" "To: $recipients" "Subject: $subject" "Date: $(date -R)" \
+            "MIME-Version: 1.0" "Content-Type: text/plain; charset=UTF-8" "Content-Transfer-Encoding: 8bit" ""
+        cat -- "$textfile"
+    } | awk '{ sub(/\r$/, ""); printf "%s\r\n", $0 }' > "$ARC_TMP/mail.eml"
+    curl -q --silent --show-error --proto '=smtp,smtps' --max-time "$timeout" \
+        --mail-from "$ARC_MAIL_FROM" "${args[@]}" --upload-file "$ARC_TMP/mail.eml" \
+        -- "$ARC_MAIL_URL" >/dev/null 2>"$ARC_TMP/mail.err"
+    rc=$?
+    if (( rc == 28 )); then
+        arc_error "mail timed out after $timeout seconds"
+        return 1
+    fi
+    if (( rc != 0 )); then
+        arc_error "mail failed: $(head -n 1 "$ARC_TMP/mail.err")"
+        return 1
+    fi
+}
+
+# Prints an alert text file on stdout and mails it when arc_mail_config has read a mail file.
+# Returns 1 when the mail could not be sent; the text is printed in either case.
+# Usage: arc_alert <timeout> <textfile>
+arc_alert() {
+    local timeout="$1" textfile="$2"
+    cat -- "$textfile"
+    if [[ -z "$ARC_MAIL_URL" ]]; then
+        return 0
+    fi
+    arc_mail_send "$timeout" "$textfile"
 }

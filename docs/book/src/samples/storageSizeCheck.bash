@@ -6,10 +6,12 @@
 # in descending rate under a "PVs with estimated storage greater than ..." line, each rate in the
 # largest of B, KB, MB, GB and TB per year that keeps it at least 1, in steps of 1024, with three
 # significant digits. The report drops an engine that does not answer.
+# With --mail FILE the alert is also mailed, with its first line as the subject; no alert, no mail.
 #
-# Usage: storageSizeCheck.bash [--limit N] [--timeout SEC] BPL_URL MAXSIZE
-# Exit status: 0 nothing to report, 1 alert reported on stdout, 2 invalid arguments,
-#              3 the check could not complete (stderr).
+# Usage: storageSizeCheck.bash [--limit N] [--timeout SEC] [--mail FILE] BPL_URL MAXSIZE
+# Exit status: 0 nothing to report, 1 alert reported on stdout, 2 invalid arguments or mail file,
+#              3 the check could not complete or the mail could not be sent (stderr); an alert
+#              whose mail could not be sent is still printed.
 
 set -o nounset -o pipefail
 
@@ -52,13 +54,14 @@ BEGIN { FS = "\t"; split("B KB MB GB TB", unit, " ") }
 usage() {
     local text
     text="$(printf '%s\n' \
-        "usage: $(basename -- "$0") [--limit N] [--timeout SEC] BPL_URL MAXSIZE" \
+        "usage: $(basename -- "$0") [--limit N] [--timeout SEC] [--mail FILE] BPL_URL MAXSIZE" \
         "Report PVs whose estimated storage rate exceeds MAXSIZE GB per year." \
         "  BPL_URL        management BPL base URL, for example http://localhost:17665/mgmt/bpl" \
         "  MAXSIZE        rate limit in GB per year, a decimal number" \
         "  --limit N      report entries requested from each appliance, a positive integer (default $DEFAULT_LIMIT)" \
-        "  --timeout SEC  limit for the request, greater than 0 and at most $ARC_MAX_TIMEOUT (default $ARC_DEFAULT_TIMEOUT)" \
-        "Exit status: 0 nothing to report, 1 alert, 2 invalid arguments, 3 check incomplete.")"
+        "  --timeout SEC  limit for the request and for the mail, greater than 0 and at most $ARC_MAX_TIMEOUT (default $ARC_DEFAULT_TIMEOUT)" \
+        "  --mail FILE    mail the alert as the JSON settings in FILE say: from, to, url, starttls, netrc_file" \
+        "Exit status: 0 nothing to report, 1 alert, 2 invalid arguments or mail file, 3 check incomplete or mail not sent.")"
     if [[ "${1:-}" == help ]]; then
         printf '%s\n' "$text"
         exit "$ARC_EXIT_OK"
@@ -68,7 +71,7 @@ usage() {
 }
 
 main() {
-    local timeout="$ARC_DEFAULT_TIMEOUT" limit="$DEFAULT_LIMIT" bpl maxsize
+    local timeout="$ARC_DEFAULT_TIMEOUT" limit="$DEFAULT_LIMIT" bpl maxsize mail="" mail_given=0
     local -a positional=() lines=()
     while (( $# > 0 )); do
         case "$1" in
@@ -80,6 +83,12 @@ main() {
             --timeout)
                 (( $# >= 2 )) || usage
                 timeout="$2"
+                shift 2
+                ;;
+            --mail)
+                (( $# >= 2 )) || usage
+                mail="$2"
+                mail_given=1
                 shift 2
                 ;;
             -h|--help)
@@ -119,6 +128,9 @@ main() {
         arc_error "timeout must be greater than 0 and at most $ARC_MAX_TIMEOUT seconds"
         exit "$ARC_EXIT_USAGE"
     fi
+    if (( mail_given )) && ! arc_mail_config "$mail"; then
+        exit "$ARC_EXIT_USAGE"
+    fi
 
     arc_make_tmp || exit "$ARC_EXIT_INCOMPLETE"
     arc_get "$timeout" "$ARC_TMP/report.json" "$bpl" getStorageRateReport "limit=$((10#$limit))" \
@@ -136,8 +148,11 @@ main() {
     if (( ${#lines[@]} == 0 )); then
         exit "$ARC_EXIT_OK"
     fi
-    printf 'PVs with estimated storage greater than %s GB/year in %s\n' "$maxsize" "$bpl"
-    printf '%s\n' "${lines[@]}"
+    {
+        printf 'PVs with estimated storage greater than %s GB/year in %s\n' "$maxsize" "$bpl"
+        printf '%s\n' "${lines[@]}"
+    } > "$ARC_TMP/alert.txt"
+    arc_alert "$timeout" "$ARC_TMP/alert.txt" || exit "$ARC_EXIT_INCOMPLETE"
     exit "$ARC_EXIT_FAILED"
 }
 
