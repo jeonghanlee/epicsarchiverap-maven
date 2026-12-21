@@ -444,6 +444,8 @@ not the complete duration across multiple configured engines.
 
 Seven Bash scripts in `docs/book/src/samples` compare PV lists with the
 appliance, report type changes and engine activity, and run alert checks.
+They change nothing in the appliance; the scripts that do are in
+[Bash scripts that change the appliance](#bash-scripts-that-change-the-appliance).
 Each script sources [archiverClient.bash](samples/archiverClient.bash) from
 its own folder, so keep them together; a symbolic link to a script works.
 They need Bash 4 or later, `curl`, `jq`, `iconv`, GNU `find`, and GNU
@@ -597,6 +599,191 @@ missing, cannot be read or is accessible by others, ends the check with
 exit 2 before any request. A mail that cannot be sent is reported on
 stderr and the check exits 3; the alert is still printed on stdout.
 
+## Bash scripts that change the appliance
+
+Six more Bash scripts in `docs/book/src/samples` abort pending archive
+requests, resume paused PVs, consolidate stored data, and change the
+`PVTypeInfo` of a PV. They follow the conventions of the
+[Bash sample scripts](#bash-sample-scripts): keep them beside
+[archiverClient.bash](samples/archiverClient.bash), give the management URL
+ending in `/bpl`, and limit each request with `--timeout SEC`. They need
+Bash 4 or later, `curl`, `jq`, and `iconv`.
+
+A script counts a change as made only when the appliance answers `status`
+`ok`, or the stored `PVTypeInfo` for `putPVTypeInfo`, and a second read
+shows the change. `consolidatePausedPVs.bash` and the consolidation step of
+`consolidateArchivedData.bash` have no second read: they rely on the answer.
+
+| Exit status | Meaning |
+| --- | --- |
+| 0 | Every change was made and confirmed, or there was nothing to change |
+| 1 | A request failed or the appliance refused a change; the state of every PV is known |
+| 2 | Invalid arguments or input, before any request |
+| 3 | The outcome of a change is not known; it takes precedence over 1 |
+
+After a refusal a script reports the PV on stderr and goes on to the next
+one. A change request that could not be sent, because no connection was
+made, changed nothing: the script reports it on stderr, stops, and exits 1.
+
+The outcome of a change is not known when the request was sent and not
+answered within `--timeout`, when the answer is HTTP 200 without `status`,
+when the HTTP status is not 200, 400, 404, or 500, or when the second read
+fails or does not show the change. The script then stops at that PV and
+exits 3. The appliance might have made the change, or might still be making
+it. Before you run the script again, read the state of that PV with
+`getPVStatus`, `getPVTypeInfo`, or `getNeverConnectedPVs`.
+
+A second run with the same arguments, on the state the first run left,
+ends in that state and exits 0. The two consolidation scripts send their
+requests again, and `consolidateArchivedData.bash` pauses and resumes a PV
+that is being archived again.
+
+In a cluster, `getNeverConnectedPVs` and `getPausedPVsReport` leave out an
+appliance that does not answer. `abortNeverConnectedPVs.bash` and
+`consolidatePausedPVs.bash` then handle only the PVs of the appliances that
+answered, and exit 0.
+
+### Abort pending archive requests
+
+[abortNeverConnectedPVs.bash](samples/abortNeverConnectedPVs.bash) reads the
+pending archive requests with `getNeverConnectedPVs` and aborts each one
+that started at least `--older` days ago (default 7). `--older 0` aborts
+every pending request. After each abort it reads the list again and
+confirms that the PV left it. From the repository root, abort the old
+requests:
+
+```bash
+samples=docs/book/src/samples
+bpl=${BPL_URL:-http://127.0.0.1:17665/mgmt/bpl}
+"$samples/abortNeverConnectedPVs.bash" --older "$OLDER_DAYS" "$bpl"
+```
+
+Set `OLDER_DAYS` to a whole number of days. The script prints one line for
+each request it aborted:
+
+```text
+Aborted <pv_name>
+```
+
+The script reads the age of a request from `startOfWorkflowEpochSeconds`. It
+counts the requests without that value on stderr, does not abort them, and
+exits 1.
+
+`abortArchivingPV` answers `status` `ok` only when an appliance reports
+that it aborted a request, and `no` otherwise. In a cluster it also answers
+`no` when the appliance that holds the request did not answer. The script
+treats `no` as a refusal and reads the list again: when the PV has left
+the list it prints `No pending request for <pv_name>`, and otherwise it
+reports the PV on stderr and exits 1.
+
+### Resume paused PVs that match a pattern
+
+[resumePausedPVsMatchingPattern.bash](samples/resumePausedPVsMatchingPattern.bash)
+reads the status of every PV whose name matches a pattern and resumes
+those that read `Paused`. It does not touch a matching PV in any other
+state. The pattern knows `*` and `?`. After each resume the script reads
+the status of the PV again. With `samples` and `bpl` set as in the first
+block, resume the paused PVs of one pattern:
+
+```bash
+"$samples/resumePausedPVsMatchingPattern.bash" "$bpl" "$PV_PATTERN"
+```
+
+Set `PV_PATTERN` to the pattern, for example `ROOM:*`. The script prints
+one line for each PV it resumed:
+
+```text
+Resumed <pv_name>
+```
+
+### Consolidate stored data into one store
+
+`consolidateDataForPV` moves the data of a paused PV from the stores before
+the named store into that store. The appliance runs the consolidation
+inside the request, so give `--timeout` the time one PV can need. A
+consolidation whose request timed out goes on in the appliance: the script
+exits 3 and the data moves later, without another request.
+
+[consolidatePausedPVs.bash](samples/consolidatePausedPVs.bash) consolidates
+every PV of `getPausedPVsReport` and leaves the PVs paused.
+[consolidateArchivedData.bash](samples/consolidateArchivedData.bash) takes
+one PV with `--pv` or a file of PV names with `--file`. It pauses a PV
+that reads `Being archived`, consolidates it, and resumes it. A PV that was
+paused before stays paused. A PV in any other state is refused. With
+`samples` and `bpl` set as in the first block, consolidate into one store:
+
+```bash
+"$samples/consolidatePausedPVs.bash" --timeout 600 "$bpl" "$STORE"
+"$samples/consolidateArchivedData.bash" --timeout 600 "$bpl" "$STORE" --pv "$PV"
+"$samples/consolidateArchivedData.bash" --timeout 600 "$bpl" "$STORE" --file "$PV_FILE"
+```
+
+Set `STORE` to the name of a store of the PV, such as `MTS`, `PV` to one PV
+name, and `PV_FILE` to a UTF-8 file with one PV name per line. A line that
+starts with `#` is a comment. A name with `*`, `?`, or a comma is rejected
+before any request. The first script prints the first line below for each
+PV, and the second script prints one of the other two:
+
+```text
+Consolidated <pv_name> into <store>
+<pv_name>: consolidated into <store>
+<pv_name>: consolidated into <store>; left paused
+```
+
+When the outcome of a consolidation is not known,
+`consolidateArchivedData.bash` does not resume the PV, because the
+consolidation might still run. It reports `<pv_name> is left paused` on
+stderr and exits 3. The data has moved when no file of the PV is left in
+the folders of the stores before the named store
+([File names in a pb store](configuration.md#file-names-in-a-pb-store)).
+Then resume the PV with `resumeArchivingPV`.
+
+### Change the stores and archived fields of a PV
+
+[changeArchiveStore.bash](samples/changeArchiveStore.bash) replaces a text
+in every entry of `dataStores` of a PV, and
+[removeMetaFields.bash](samples/removeMetaFields.bash) empties its
+`archiveFields`. Both read the `PVTypeInfo` with `getPVTypeInfo`, post the
+complete document to `putPVTypeInfo` with `override=true`, and confirm that
+the answer and a second read equal the document sent.
+
+The post replaces the whole `PVTypeInfo`. A change that someone else makes
+between the read and the post is overwritten.
+
+With `samples` and `bpl` set as in the first block, print the stores of a
+PV, preview a replacement, make it, and remove the archived fields:
+
+```bash
+"$samples/changeArchiveStore.bash" "$bpl" --pv "$PV"
+"$samples/changeArchiveStore.bash" --dry-run --old "$OLD_TEXT" --new "$NEW_TEXT" "$bpl" --pv "$PV"
+"$samples/changeArchiveStore.bash" --old "$OLD_TEXT" --new "$NEW_TEXT" "$bpl" --pv "$PV"
+"$samples/removeMetaFields.bash" "$bpl" "$PV"
+```
+
+Set `OLD_TEXT` to the text to replace and `NEW_TEXT` to its replacement,
+for example `hold=2` and `hold=3`. `changeArchiveStore.bash` also takes
+`--file` in place of `--pv`. Each `changeArchiveStore.bash` command prints
+the entries of `dataStores`, as read, as proposed, and as stored:
+
+```text
+<pv_name>: <store_url>
+```
+
+- Without `--old` and `--new`, `changeArchiveStore.bash` posts nothing.
+  With `--dry-run` it posts nothing either.
+- A PV whose entries do not hold `OLD_TEXT` is not posted;
+  the script prints `<pv_name>: unchanged`.
+- `changeArchiveStore.bash` does not move stored data. The changed URL must
+  name the place where the data is.
+- The `pp` setting of a store URL is not used
+  ([Stores](configuration.md#stores)); do not add it with this script.
+- `removeMetaFields.bash` prints `<pv_name>: removed` followed by the field
+  names, or `<pv_name>: no fields archived` when it posts nothing.
+- The engine applies a change of `archiveFields` when the PV is next
+  resumed. `removeMetaFields.bash` does not pause or resume: pause the PV
+  before it and resume the PV after it
+  ([Pause and resume archiving](#pause-and-resume-archiving)).
+
 ## Extract samples to CSV files and compute statistics
 
 Two Bash scripts in `docs/book/src/samples` extract the samples of several
@@ -696,8 +883,9 @@ histogram of 20 bins:
 
 The repository folder
 [`docs/book/src/samples`](https://github.com/jeonghanlee/epicsarchiverap-maven/tree/master/docs/book/src/samples)
-also holds Python 3 scripts for recovery and storage configuration. The
-tests of this project do not run them. Each script has its own arguments
+also holds Python 3 scripts that the sections above do not describe, such
+as `archiveFromDB.py` and `pingCurrentlyDisconnectedPVs.py`. The tests of
+this project do not run them. Each script has its own arguments
 and dependencies; check its help and calls against the API reference
 before you rely on it.
 

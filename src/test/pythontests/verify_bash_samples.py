@@ -11,7 +11,10 @@ against independent requests and computations of the same samples. Evidence is r
 import argparse
 import base64
 import csv
+import copy
 import datetime
+import glob
+import http.server
 import io
 import json
 import os
@@ -27,12 +30,14 @@ import threading
 import sys
 import time
 import uuid
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import ProxyHandler, Request, build_opener
 
-from verify_list_archived_pvs import FIXTURE, REPO, digest, save, stop_owned_jvms, wait_for
+from verify_list_archived_pvs import FIXTURE, REPO, digest, owned_jvms_alive, save, stop_owned_jvms, wait_for
 
-SAMPLES = REPO / "docs/book/src/samples"
+# ARC_SAMPLES_DIR names another folder of the scripts, as the unit tests of the Bash samples read it.
+SAMPLES = Path(os.environ.get("ARC_SAMPLES_DIR") or REPO / "docs/book/src/samples").resolve()
 ORIGINAL_COMMIT = "d1cd363c"
 PV_COUNT = 20
 START_TIMEOUT = 180
@@ -40,6 +45,14 @@ ARCHIVE_TIMEOUT = 360
 STOP_TIMEOUT = 300
 STOP_ALLOWANCE = 7
 HTTP_TIMEOUT = 30
+# Bounds of the checks of the scripts that change state, in seconds.
+STATE_TIMEOUT = 30
+STS_TIMEOUT = 120
+ETL_TIMEOUT = 120
+PROXY_UPSTREAM_TIMEOUT = 300
+HOUR_MARGIN = 240
+SETTLE = 15
+FAULT_TIMEOUT = "5"
 
 
 class MailSink:
@@ -731,11 +744,902 @@ def csv_stats_cases(run):
            f"{bins}-bin histogram equal the independent computations" if not problems else "; ".join(problems)})
 
 
+class Incomplete(Exception):
+    """A check could not be judged: the state it needs or the exposure of its fault is not confirmed."""
+
+
+class ForwardingProxy:
+    """Passes each request on to the management URL unchanged and keeps the requests in their order.
+
+    Just before it passes stop_action on for the first time it sends SIGSTOP to stop_pid and records
+    the time and the process state it then reads. The request to the appliance stays open after the
+    client has given up, and its answer is kept.
+    """
+
+    def __init__(self, upstream_port, stop_action, stop_pid):
+        self.requests = []
+        self.answers = []
+        self.signal = None
+        proxy, lock, opener = self, threading.Lock(), build_opener(ProxyHandler({}))
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                self.forward(None)
+
+            def do_POST(self):
+                self.forward(self.rfile.read(int(self.headers.get("Content-Length", "0"))))
+
+            def forward(self, body):
+                action = self.path.split("?", 1)[0].rsplit("/", 1)[-1]
+                with lock:
+                    proxy.requests.append({"time": time.time(), "method": self.command, "action": action, "path": self.path})
+                    if action == stop_action and proxy.signal is None:
+                        os.kill(stop_pid, signal.SIGSTOP)
+                        deadline = time.monotonic() + 5
+                        while process_state(stop_pid) != "T" and time.monotonic() < deadline:
+                            time.sleep(0.02)
+                        proxy.signal = {"time": time.time(), "pid": stop_pid, "state": process_state(stop_pid)}
+                headers = {"Content-Type": self.headers["Content-Type"]} if self.headers.get("Content-Type") else {}
+                request = Request(f"http://127.0.0.1:{upstream_port}{self.path}", data=body, headers=headers, method=self.command)
+                try:
+                    with opener.open(request, timeout=PROXY_UPSTREAM_TIMEOUT) as response:
+                        status, data, kind = response.status, response.read(), response.headers.get("Content-Type")
+                except HTTPError as error:
+                    status, data, kind = error.code, error.read(), error.headers.get("Content-Type")
+                except OSError as error:
+                    proxy.answers.append({"time": time.time(), "action": action, "error": repr(error)})
+                    return
+                proxy.answers.append({"time": time.time(), "action": action, "status": status,
+                                      "body": data.decode("utf-8", "replace")})
+                try:
+                    self.send_response(status)
+                    if kind:
+                        self.send_header("Content-Type", kind)
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+                except OSError:
+                    pass
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server.daemon_threads = True
+        self.port = self.server.server_address[1]
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+def process_state(pid):
+    """Returns the state letter of a process from /proc, or None when the process is gone."""
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+    except FileNotFoundError:
+        return None
+
+
+def etl_pid(run):
+    """Returns the PID of the ETL JVM that the launcher of this run started."""
+    return next(int(child["pid"]) for child in owned_jvms_alive(run.root) if child["component"] == "etl")
+
+
+def stop_etl(pid):
+    """Stops the ETL JVM and returns the time and the process state read afterwards."""
+    os.kill(pid, signal.SIGSTOP)
+    deadline = time.monotonic() + 5
+    while process_state(pid) != "T" and time.monotonic() < deadline:
+        time.sleep(0.02)
+    return {"time": time.time(), "pid": pid, "state": process_state(pid)}
+
+
+def continue_etl(pid):
+    """Lets the ETL JVM run again; safe when it is not stopped."""
+    try:
+        os.kill(pid, signal.SIGCONT)
+    except ProcessLookupError:
+        return
+    deadline = time.monotonic() + 5
+    while process_state(pid) == "T" and time.monotonic() < deadline:
+        time.sleep(0.02)
+
+
+def check(run, case, script, body):
+    """Runs one check and records Passed, Failed or Incomplete; the checks after it still run.
+
+    body returns the list of differences from the expected result and may fill run.detail.
+    """
+    run.detail = {}
+    try:
+        problems = body()
+        result = "Failed" if problems else "Passed"
+    except Incomplete as reason:
+        problems, result = [str(reason)], "Incomplete"
+    except Exception as error:
+        problems, result = [f"the check stopped: {error!r}"], "Incomplete"
+    run.results.append({"case": case, "script": script, "passed": result == "Passed", "result": result,
+                        "problems": problems, **run.detail})
+    save(run.root, "results.json", run.results)
+    print(f"[ {result.upper()} ] {case}" + (": " + "; ".join(problems) if problems else ""), flush=True)
+
+
+def restore(run, label, action):
+    """Runs the action that returns the PVs of a group of checks to their starting state; a failure is recorded."""
+    try:
+        action()
+    except Exception as error:
+        run.results.append({"case": label, "passed": False, "result": "Incomplete", "problems": [f"not restored: {error!r}"]})
+        save(run.root, "results.json", run.results)
+        print(f"[ INCOMPLETE ] {label}: not restored: {error!r}", flush=True)
+
+
+def confirm(condition, text):
+    """Ends a check as Incomplete when the state it needs is not there."""
+    if not condition:
+        raise Incomplete(f"state not confirmed: {text}")
+
+
+def run_original(run, case, name, args):
+    return run.execute(f"{case}.original", [sys.executable, str(run.original(name)), *[str(arg) for arg in args]])
+
+
+def run_bash(run, case, name, args):
+    return run.execute(f"{case}.bash", [str(SAMPLES / f"{name}.bash"), *[str(arg) for arg in args]])
+
+
+def pv_status(run, pv):
+    return run.request("getPVStatus", {"pv": pv})[0]["status"]
+
+
+def pv_statuses(run, pvs):
+    return {pv: pv_status(run, pv) for pv in pvs}
+
+
+def wait_status(run, pvs, wanted, timeout=STATE_TIMEOUT):
+    """Waits at most timeout seconds for every PV to read the wanted status and returns what they read."""
+    deadline = time.monotonic() + timeout
+    while True:
+        states = pv_statuses(run, pvs)
+        if all(state == wanted for state in states.values()) or time.monotonic() >= deadline:
+            return states
+        time.sleep(1)
+
+
+def pending_names(run):
+    return {row["pvName"] for row in run.request("getNeverConnectedPVs")}
+
+
+def paused_names(run):
+    return {row["pvName"] for row in run.request("getPausedPVsReport")}
+
+
+def set_paused(run, pvs):
+    for pv in pvs:
+        run.request("pauseArchivingPV", {"pv": pv})
+    states = pv_statuses(run, pvs)
+    confirm(all(state == "Paused" for state in states.values()), f"paused by a direct request: {states}")
+
+
+def set_archived(run, pvs):
+    """Resumes the PVs that read Paused and confirms that all are being archived."""
+    for pv in pvs:
+        if pv_status(run, pv) == "Paused":
+            run.request("resumeArchivingPV", {"pv": pv})
+    states = wait_status(run, pvs, "Being archived")
+    confirm(all(state == "Being archived" for state in states.values()), f"being archived again: {states}")
+
+
+def type_info(run, pv):
+    return run.request("getPVTypeInfo", {"pv": pv})
+
+
+def put_type_info(run, pv, info):
+    """Stores a PVTypeInfo by a direct request and confirms that it reads back equal."""
+    run.request("putPVTypeInfo", {"pv": pv, "override": "true"}, data=info)
+    confirm(type_info(run, pv) == info, f"the PVTypeInfo of {pv} restored")
+
+
+def type_info_absent(run, pv):
+    try:
+        type_info(run, pv)
+    except HTTPError as error:
+        return error.code == 404
+    return False
+
+
+def store_files(run, store, pv):
+    """Returns the files of one PV under one store of the run's appliance."""
+    parts = pv.split(":")
+    folder = (run.root / "appliance/stores" / store).joinpath(*parts[:-1])
+    return sorted(folder.glob(glob.escape(parts[-1]) + ":*.pb"))
+
+
+def store_listing(run, pvs):
+    """Returns the name and size of every file of the PVs under sts and mts."""
+    return {f"{store}/{path.name}": path.stat().st_size
+            for store in ("sts", "mts") for pv in pvs for path in store_files(run, store, pv)}
+
+
+def store_size(run, store, pv):
+    return sum(path.stat().st_size for path in store_files(run, store, pv))
+
+
+def wait_sts(run, pvs):
+    """Waits until each PV has a file under sts that holds a sample and returns the bytes read, by PV and file name."""
+    def held():
+        content = {pv: {path.name: path.read_bytes() for path in store_files(run, "sts", pv)} for pv in pvs}
+        return content if all(any(data.count(b"\n") >= 2 for data in files.values()) for files in content.values()) else None
+
+    return wait_for(held, STS_TIMEOUT, f"a file with a sample under sts for {pvs}")
+
+
+def left_sts(run, pv, before):
+    """True when no file of the PV under sts begins with the bytes read from it before."""
+    for path in store_files(run, "sts", pv):
+        try:
+            data = path.read_bytes()
+        except FileNotFoundError:
+            continue
+        if path.name in before and data.startswith(before[path.name]):
+            return False
+    return True
+
+
+def away_from_hour_end(run):
+    """The files under sts are partitioned by the hour; a check that reads them does not start close to its end."""
+    left = 3600 - time.time() % 3600
+    if left < HOUR_MARGIN:
+        print(f"waiting {left + 60:.0f}s for the next hour partition", flush=True)
+        time.sleep(left + 60)
+        run.detail["waited_for_hour"] = round(left + 60)
+
+
+def lines(result):
+    return sorted(result.stdout.splitlines())
+
+
+def outcome(run, label, result):
+    run.detail[label] = {"exit": result.returncode, "stdout": result.stdout, "stderr": result.stderr}
+    return result
+
+
+def abort_never_connected_pvs_cases(run):
+    name = "abortNeverConnectedPVs"
+    names = [f"{run.prefix}never_{i}" for i in (1, 2)]
+
+    def submit():
+        run.request("archivePV", data=[{"pv": pv, "samplingmethod": "MONITOR", "samplingperiod": "1"} for pv in names])
+        listed = None
+        deadline = time.monotonic() + STATE_TIMEOUT * 2
+        while time.monotonic() < deadline:
+            listed = pending_names(run)
+            if listed == set(names):
+                return
+            time.sleep(1)
+        raise Incomplete(f"state not confirmed: the pending list holds exactly {names}: {sorted(listed)}")
+
+    def gone():
+        deadline = time.monotonic() + STATE_TIMEOUT
+        while pending_names(run) & set(names) and time.monotonic() < deadline:
+            time.sleep(1)
+        return pending_names(run)
+
+    def a2():
+        submit()
+        problems = []
+        original = outcome(run, "original", run_original(run, "abort-A2", name, [run.bpl]))
+        if original.returncode != 0 or original.stdout:
+            problems.append(f"original: exit {original.returncode}, stdout {original.stdout!r}")
+        if pending_names(run) != set(names):
+            problems.append("the original changed the pending list")
+        replacement = outcome(run, "bash", run_bash(run, "abort-A2", name, [run.bpl]))
+        if replacement.returncode != 0 or replacement.stdout or replacement.stderr:
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        if pending_names(run) != set(names):
+            problems.append("the replacement changed the pending list")
+        return problems
+
+    def a1():
+        confirm(pending_names(run) == set(names), f"the pending list holds exactly {names}")
+        problems = []
+        original = outcome(run, "original", run_original(run, "abort-A1", name, [run.bpl, "-o", "0"]))
+        left = gone()
+        if original.returncode != 0 or left & set(names):
+            problems.append(f"original: exit {original.returncode}, still pending {sorted(left & set(names))}")
+        submit()
+        replacement = outcome(run, "bash", run_bash(run, "abort-A1", name, ["--older", "0", run.bpl]))
+        left = pending_names(run)
+        if replacement.returncode != 0 or replacement.stderr or lines(replacement) != sorted(f"Aborted {pv}" for pv in names):
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        if left & set(names):
+            problems.append(f"still pending after the replacement: {sorted(left & set(names))}")
+        return problems
+
+    def a3():
+        before = pending_names(run)
+        confirm(not before, f"the pending list is empty: {sorted(before)}")
+        replacement = outcome(run, "bash", run_bash(run, "abort-A3", name, ["--older", "0", run.bpl]))
+        problems = []
+        if replacement.returncode != 0 or replacement.stdout or replacement.stderr:
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        if pending_names(run) != before:
+            problems.append("the pending list changed")
+        return problems
+
+    check(run, "abortNeverConnectedPVs-A2-age-rule", name, a2)
+    check(run, "abortNeverConnectedPVs-A1-abort", name, a1)
+    check(run, "abortNeverConnectedPVs-A3-second-run", name, a3)
+    restore(run, "abortNeverConnectedPVs-restore",
+            lambda: [run.request("abortArchivingPV", {"pv": pv}) for pv in sorted(pending_names(run) & set(names))])
+
+
+def resume_paused_pvs_matching_pattern_cases(run):
+    name = "resumePausedPVsMatchingPattern"
+    # The pattern knows only * and ?, so five further fixture PVs give two groups that a ? selects.
+    group = [f"{run.prefix}test_10{i}" for i in range(3)]
+    others = [f"{run.prefix}test_11{i}" for i in range(2)]
+    pattern, other_pattern = f"{run.prefix}test_10?", f"{run.prefix}test_11?"
+
+    def prepare():
+        if getattr(run, "resume_group_ready", False):
+            return
+        run.request("archivePV", data=[{"pv": pv, "samplingmethod": "MONITOR", "samplingperiod": "1"} for pv in group + others])
+        states = wait_status(run, group + others, "Being archived", ARCHIVE_TIMEOUT)
+        confirm(all(state == "Being archived" for state in states.values()), f"the five further PVs archived: {states}")
+        deadline = time.monotonic() + STATE_TIMEOUT * 2
+        while pending_names(run) and time.monotonic() < deadline:
+            time.sleep(1)
+        confirm(not pending_names(run), "the five further PVs have left the pending list")
+        run.resume_group_ready = True
+
+    def matched(text):
+        return {row["pvName"] for row in run.request("getPVStatus", {"pv": text})}
+
+    def quiet_state(text, pvs):
+        problems = []
+        before = pv_statuses(run, pvs)
+        confirm(matched(text) == set(pvs), f"{text} matches exactly {pvs}")
+        confirm(all(state == "Being archived" for state in before.values()), f"all being archived: {before}")
+        return problems, before
+
+    def r2():
+        prepare()
+        problems, before = quiet_state(other_pattern, others)
+        original = outcome(run, "original", run_original(run, "resume-R2", name, [run.bpl, other_pattern]))
+        if original.returncode != 0 or original.stdout:
+            problems.append(f"original: exit {original.returncode}, stdout {original.stdout!r}")
+        replacement = outcome(run, "bash", run_bash(run, "resume-R2", name, [run.bpl, other_pattern]))
+        if replacement.returncode != 0 or replacement.stdout or replacement.stderr:
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        if pv_statuses(run, others) != before:
+            problems.append("a status changed")
+        return problems
+
+    def r1():
+        prepare()
+        confirm(matched(pattern) == set(group), f"{pattern} matches exactly {group}")
+        problems = []
+        confirm(pv_status(run, group[2]) == "Being archived", f"{group[2]} is being archived")
+        set_paused(run, group[:2])
+        original = outcome(run, "original", run_original(run, "resume-R1", name, [run.bpl, pattern]))
+        states = wait_status(run, group, "Being archived")
+        if original.returncode != 0 or set(states.values()) != {"Being archived"}:
+            problems.append(f"original: exit {original.returncode}, {states}")
+        confirm(pv_status(run, group[2]) == "Being archived", f"{group[2]} is being archived")
+        set_paused(run, group[:2])
+        replacement = outcome(run, "bash", run_bash(run, "resume-R1", name, [run.bpl, pattern]))
+        states = wait_status(run, group, "Being archived")
+        if replacement.returncode != 0 or replacement.stderr or lines(replacement) != sorted(f"Resumed {pv}" for pv in group[:2]):
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        if set(states.values()) != {"Being archived"}:
+            problems.append(f"after the replacement: {states}")
+        return problems
+
+    def r3():
+        problems, before = quiet_state(pattern, group)
+        replacement = outcome(run, "bash", run_bash(run, "resume-R3", name, [run.bpl, pattern]))
+        if replacement.returncode != 0 or replacement.stdout or replacement.stderr:
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        if pv_statuses(run, group) != before:
+            problems.append("a status changed")
+        return problems
+
+    check(run, "resumePausedPVsMatchingPattern-R2-not-paused", name, r2)
+    check(run, "resumePausedPVsMatchingPattern-R1-resume", name, r1)
+    check(run, "resumePausedPVsMatchingPattern-R3-second-run", name, r3)
+
+
+def consolidate_paused_pvs_cases(run):
+    name = "consolidatePausedPVs"
+    pvs = run.pvs[12:14]
+
+    def paused_pair():
+        """Leaves exactly the two PVs paused, each with a file under sts."""
+        away_from_hour_end(run)
+        set_archived(run, pvs)
+        wait_sts(run, pvs)
+        set_paused(run, pvs)
+        listed = paused_names(run)
+        confirm(listed == set(pvs), f"the paused report holds exactly {pvs}: {sorted(listed)}")
+        confirm(all(store_files(run, "sts", pv) for pv in pvs), "each PV has a file under sts")
+
+    def moved(label, before):
+        problems = []
+        for pv in pvs:
+            if store_files(run, "sts", pv):
+                problems.append(f"{label}: {pv} still has a file under sts")
+            if store_size(run, "mts", pv) <= before[pv]:
+                problems.append(f"{label}: the file of {pv} under mts did not grow")
+        states = pv_statuses(run, pvs)
+        if set(states.values()) != {"Paused"}:
+            problems.append(f"{label}: {states}")
+        return problems
+
+    def p1():
+        confirm(not paused_names(run), f"no PV is paused: {sorted(paused_names(run))}")
+        paused_pair()
+        before = {pv: store_size(run, "mts", pv) for pv in pvs}
+        original = outcome(run, "original", run_original(run, "consolidatePaused-P1", name, [run.bpl, "MTS"]))
+        problems = moved("original", before)
+        if original.returncode != 0:
+            problems.append(f"original: exit {original.returncode}")
+        paused_pair()
+        before = {pv: store_size(run, "mts", pv) for pv in pvs}
+        replacement = outcome(run, "bash", run_bash(run, "consolidatePaused-P1", name, [run.bpl, "MTS"]))
+        problems += moved("replacement", before)
+        if replacement.returncode != 0 or replacement.stderr \
+                or lines(replacement) != sorted(f"Consolidated {pv} into MTS" for pv in pvs):
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        return problems
+
+    def left_as_is():
+        listed = paused_names(run)
+        confirm(listed == set(pvs), f"the paused report holds exactly {pvs}: {sorted(listed)}")
+        return store_listing(run, pvs)
+
+    def p2():
+        files = left_as_is()
+        problems = []
+        original = outcome(run, "original", run_original(run, "consolidatePaused-P2", name, [run.bpl, "NOPE"]))
+        # Intentional change: the original takes HTTP 200 as success and exits 0.
+        if original.returncode != 0:
+            problems.append(f"original: exit {original.returncode}; expected 0")
+        if store_listing(run, pvs) != files or paused_names(run) != set(pvs):
+            problems.append("the original changed a file or a status")
+        replacement = outcome(run, "bash", run_bash(run, "consolidatePaused-P2", name, [run.bpl, "NOPE"]))
+        if replacement.returncode != 1 or replacement.stdout \
+                or any(f"not consolidated: {pv}" not in replacement.stderr for pv in pvs):
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        if store_listing(run, pvs) != files or paused_names(run) != set(pvs):
+            problems.append("the replacement changed a file or a status")
+        return problems
+
+    def p3():
+        files = left_as_is()
+        confirm(not any(key.startswith("sts/") for key in files), f"no file under sts: {sorted(files)}")
+        replacement = outcome(run, "bash", run_bash(run, "consolidatePaused-P3", name, [run.bpl, "MTS"]))
+        problems = []
+        if replacement.returncode != 0:
+            problems.append(f"replacement: exit {replacement.returncode}, stderr {replacement.stderr!r}")
+        if store_listing(run, pvs) != files or paused_names(run) != set(pvs):
+            problems.append("a file or a status changed")
+        return problems
+
+    check(run, "consolidatePausedPVs-P1-consolidate", name, p1)
+    check(run, "consolidatePausedPVs-P2-refused", name, p2)
+    check(run, "consolidatePausedPVs-P3-second-run", name, p3)
+    restore(run, "consolidatePausedPVs-restore", lambda: set_archived(run, pvs))
+
+
+def consolidate_archived_data_cases(run):
+    name = "consolidateArchivedData"
+    archived, was_paused, pair, alone = run.pvs[14], run.pvs[15], run.pvs[16:18], run.pvs[18]
+    nosuch = f"{run.prefix}nosuch"
+
+    def d3():
+        confirm(pv_status(run, nosuch) == "Not being archived", f"{nosuch} is not archived")
+        before = pv_statuses(run, run.pvs)
+        problems = []
+        original = outcome(run, "original", run_original(run, "consolidateArchived-D3", name, ["-u", run.bpl, "-s", "MTS", "-p", nosuch]))
+        if original.returncode != 1:
+            problems.append(f"original: exit {original.returncode}; expected 1")
+        replacement = outcome(run, "bash", run_bash(run, "consolidateArchived-D3", name, [run.bpl, "MTS", "--pv", nosuch]))
+        if replacement.returncode != 1 or replacement.stdout:
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}")
+        if pv_statuses(run, run.pvs) != before or pv_status(run, nosuch) != "Not being archived":
+            problems.append("a status changed")
+        return problems
+
+    def consolidated(label, pv, content, mts_before, wanted):
+        problems = []
+        states = wait_status(run, [pv], wanted)
+        if states[pv] != wanted:
+            problems.append(f"{label}: {pv} reads {states[pv]}; expected {wanted}")
+        if not left_sts(run, pv, content[pv]):
+            problems.append(f"{label}: the bytes read before are still under sts")
+        if store_size(run, "mts", pv) <= mts_before:
+            problems.append(f"{label}: the file under mts did not grow")
+        return problems
+
+    def d1():
+        away_from_hour_end(run)
+        confirm(pv_status(run, archived) == "Being archived", f"{archived} is being archived")
+        content, size = wait_sts(run, [archived]), store_size(run, "mts", archived)
+        original = outcome(run, "original", run_original(run, "consolidateArchived-D1", name, ["-u", run.bpl, "-s", "MTS", "-p", archived]))
+        problems = consolidated("original", archived, content, size, "Being archived")
+        if original.returncode != 0:
+            problems.append(f"original: exit {original.returncode}")
+        confirm(pv_status(run, archived) == "Being archived", f"{archived} is being archived")
+        content, size = wait_sts(run, [archived]), store_size(run, "mts", archived)
+        replacement = outcome(run, "bash", run_bash(run, "consolidateArchived-D1", name, [run.bpl, "MTS", "--pv", archived]))
+        problems += consolidated("replacement", archived, content, size, "Being archived")
+        if replacement.returncode != 0 or replacement.stderr or replacement.stdout != f"{archived}: consolidated into MTS\n":
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        return problems
+
+    def d4():
+        confirm(pv_status(run, archived) == "Being archived", f"{archived} is being archived")
+        replacement = outcome(run, "bash", run_bash(run, "consolidateArchived-D4", name, [run.bpl, "MTS", "--pv", archived]))
+        problems = []
+        if replacement.returncode != 0 or replacement.stderr or replacement.stdout != f"{archived}: consolidated into MTS\n":
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        states = wait_status(run, [archived], "Being archived")
+        if states[archived] != "Being archived":
+            problems.append(f"{archived} reads {states[archived]}")
+        return problems
+
+    def d2():
+        away_from_hour_end(run)
+        set_archived(run, [was_paused])
+        content = wait_sts(run, [was_paused])
+        set_paused(run, [was_paused])
+        size = store_size(run, "mts", was_paused)
+        original = outcome(run, "original", run_original(run, "consolidateArchived-D2", name, ["-u", run.bpl, "-s", "MTS", "-p", was_paused]))
+        # Intentional change: the original resumes a PV that was paused before it ran.
+        problems = consolidated("original", was_paused, content, size, "Being archived")
+        if original.returncode != 0:
+            problems.append(f"original: exit {original.returncode}")
+        set_archived(run, [was_paused])
+        content = wait_sts(run, [was_paused])
+        set_paused(run, [was_paused])
+        size = store_size(run, "mts", was_paused)
+        replacement = outcome(run, "bash", run_bash(run, "consolidateArchived-D2", name, [run.bpl, "MTS", "--pv", was_paused]))
+        problems += consolidated("replacement", was_paused, content, size, "Paused")
+        if store_files(run, "sts", was_paused):
+            problems.append("replacement: a file is still under sts")
+        if replacement.returncode != 0 or replacement.stderr \
+                or replacement.stdout != f"{was_paused}: consolidated into MTS; left paused\n":
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        return problems
+
+    def d5():
+        away_from_hour_end(run)
+        set_archived(run, pair)
+        wait_sts(run, pair)
+        set_paused(run, pair)
+        kept = store_files(run, "sts", pair[1])[-1]
+        names = run.root / "consolidateArchived-D5.names"
+        names.write_text("\n".join(pair) + "\n")
+        pid = etl_pid(run)
+        try:
+            stopped = stop_etl(pid)
+            started = time.time()
+            replacement = outcome(run, "bash", run_bash(run, "consolidateArchived-D5", name,
+                                                         ["--timeout", FAULT_TIMEOUT, run.bpl, "MTS", "--file", names]))
+            run.detail["exposure"] = {"signal": stopped, "state_after_run": process_state(pid),
+                                      "run_seconds": round(time.time() - started, 3)}
+        finally:
+            continue_etl(pid)
+        exposure = run.detail["exposure"]
+        if stopped["state"] != "T" or exposure["state_after_run"] != "T" or exposure["run_seconds"] < float(FAULT_TIMEOUT):
+            raise Incomplete(f"the ETL JVM was not stopped for the whole request: {exposure}")
+        problems = []
+        if replacement.returncode != 3 or replacement.stdout or f"{pair[0]} is left paused" not in replacement.stderr:
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        # The abandoned request of the first PV goes on; when its file has left sts the ETL has worked off what it held.
+        deadline = time.monotonic() + ETL_TIMEOUT
+        while store_files(run, "sts", pair[0]) and time.monotonic() < deadline:
+            time.sleep(1)
+        run.detail["first_pv_left_sts"] = not store_files(run, "sts", pair[0])
+        time.sleep(SETTLE)
+        if not kept.exists():
+            problems.append(f"the file of the second PV left sts: {kept.name}")
+        states = pv_statuses(run, pair)
+        if set(states.values()) != {"Paused"}:
+            problems.append(f"{states}")
+        return problems
+
+    def d6():
+        away_from_hour_end(run)
+        confirm(pv_status(run, alone) == "Being archived", f"{alone} is being archived")
+        wait_sts(run, [alone])
+        pid = etl_pid(run)
+        proxy = ForwardingProxy(int(run.bpl.split(":")[2].split("/")[0]), "consolidateDataForPV", pid)
+        try:
+            url = f"http://127.0.0.1:{proxy.port}/mgmt/bpl"
+            replacement = outcome(run, "bash", run_bash(run, "consolidateArchived-D6", name,
+                                                         ["--timeout", FAULT_TIMEOUT, url, "MTS", "--pv", alone]))
+            state_after_run = process_state(pid)
+        finally:
+            continue_etl(pid)
+        try:
+            requests = [row["action"] for row in proxy.requests]
+            run.detail["exposure"] = {"signal": proxy.signal, "state_after_run": state_after_run, "requests": requests}
+            if proxy.signal is None or proxy.signal["state"] != "T" or state_after_run != "T":
+                raise Incomplete(f"the ETL JVM was not stopped before the request was passed on: {run.detail['exposure']}")
+            problems = []
+            if replacement.returncode != 3:
+                problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+            if "pauseArchivingPV" not in requests or "consolidateDataForPV" not in requests or "resumeArchivingPV" in requests:
+                problems.append(f"requests: {requests}")
+            deadline = time.monotonic() + ETL_TIMEOUT
+            while store_files(run, "sts", alone) and time.monotonic() < deadline:
+                time.sleep(1)
+            if store_files(run, "sts", alone):
+                problems.append("the file did not leave sts after SIGCONT")
+            time.sleep(SETTLE)
+            run.detail["answers"] = [{key: row.get(key) for key in ("action", "status", "error")} for row in proxy.answers]
+            requests = [row["action"] for row in proxy.requests]
+            if "resumeArchivingPV" in requests:
+                problems.append(f"a resume was sent: {requests}")
+            state = pv_status(run, alone)
+            if state != "Paused":
+                problems.append(f"{alone} reads {state}; expected Paused")
+        finally:
+            proxy.close()
+            save(run.root, "consolidateArchived-D6.proxy.json", {"requests": proxy.requests, "answers": proxy.answers,
+                                                                 "signal": proxy.signal})
+        run.request("resumeArchivingPV", {"pv": alone})
+        states = wait_status(run, [alone], "Being archived")
+        if states[alone] != "Being archived":
+            problems.append(f"after the check {alone} reads {states[alone]}")
+        return problems
+
+    check(run, "consolidateArchivedData-D3-not-archived", name, d3)
+    check(run, "consolidateArchivedData-D1-archived", name, d1)
+    check(run, "consolidateArchivedData-D4-second-run", name, d4)
+    check(run, "consolidateArchivedData-D2-was-paused", name, d2)
+    check(run, "consolidateArchivedData-D5-unknown-stops", name, d5)
+    check(run, "consolidateArchivedData-D6-unknown-no-resume", name, d6)
+    restore(run, "consolidateArchivedData-restore", lambda: set_archived(run, [archived, was_paused, *pair, alone]))
+
+
+def change_archive_store_cases(run):
+    name = "changeArchiveStore"
+    pv, nosuch = run.pvs[19], f"{run.prefix}nosuch"
+    old, new = "hold=2", "hold=3"
+    start = type_info(run, pv)
+    changed = copy.deepcopy(start)
+    changed["dataStores"] = [entry.replace(old, new) for entry in start["dataStores"]]
+
+    def s1():
+        confirm(type_info(run, pv) == start, "the PVTypeInfo read at the start")
+        problems = []
+        original = outcome(run, "original", run_original(run, "changeStore-S1", name, ["-u", run.bpl, "-p", pv]))
+        if original.returncode != 0 or type_info(run, pv) != start:
+            problems.append(f"original: exit {original.returncode}, PVTypeInfo equal {type_info(run, pv) == start}")
+        replacement = outcome(run, "bash", run_bash(run, "changeStore-S1", name, [run.bpl, "--pv", pv]))
+        if replacement.returncode != 0 or replacement.stderr \
+                or replacement.stdout.splitlines() != [f"{pv}: {entry}" for entry in start["dataStores"]]:
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        if type_info(run, pv) != start:
+            problems.append("the replacement changed the PVTypeInfo")
+        return problems
+
+    def s2():
+        confirm(type_info(run, pv) == start, "the PVTypeInfo read at the start")
+        confirm(sum(old in entry for entry in start["dataStores"]) == 1 and changed != start, f"one entry holds {old}")
+        problems = []
+        original = outcome(run, "original", run_original(run, "changeStore-S2", name, ["-u", run.bpl, "-p", pv, "-o", old, "-n", new]))
+        after = type_info(run, pv)
+        if original.returncode != 0 or after != changed:
+            problems.append(f"original: exit {original.returncode}, differing fields {differing(after, changed)}")
+        put_type_info(run, pv, start)
+        replacement = outcome(run, "bash", run_bash(run, "changeStore-S2", name, ["--old", old, "--new", new, run.bpl, "--pv", pv]))
+        after = type_info(run, pv)
+        if replacement.returncode != 0 or replacement.stderr \
+                or replacement.stdout.splitlines() != [f"{pv}: {entry}" for entry in changed["dataStores"]]:
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        if after != changed:
+            problems.append(f"replacement: differing fields {differing(after, changed)}")
+        return problems
+
+    def s5():
+        confirm(type_info(run, pv) == changed, "the PVTypeInfo that S2 left")
+        replacement = outcome(run, "bash", run_bash(run, "changeStore-S5", name, ["--old", old, "--new", new, run.bpl, "--pv", pv]))
+        problems = []
+        if replacement.returncode != 0 or replacement.stderr or replacement.stdout != f"{pv}: unchanged\n":
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        if type_info(run, pv) != changed:
+            problems.append("the PVTypeInfo changed")
+        return problems
+
+    def s3():
+        put_type_info(run, pv, start)
+        problems = []
+        original = outcome(run, "original", run_original(run, "changeStore-S3", name, ["-u", run.bpl, "-p", pv, "-o", old, "-n", new, "-t"]))
+        if original.returncode != 0 or type_info(run, pv) != start:
+            problems.append(f"original: exit {original.returncode}, PVTypeInfo equal {type_info(run, pv) == start}")
+        replacement = outcome(run, "bash", run_bash(run, "changeStore-S3", name,
+                                                     ["--dry-run", "--old", old, "--new", new, run.bpl, "--pv", pv]))
+        if replacement.returncode != 0 or replacement.stderr \
+                or replacement.stdout.splitlines() != [f"{pv}: {entry}" for entry in changed["dataStores"]]:
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        if type_info(run, pv) != start:
+            problems.append("the replacement changed the PVTypeInfo")
+        return problems
+
+    def s4():
+        confirm(type_info_absent(run, nosuch), f"getPVTypeInfo answers HTTP 404 for {nosuch}")
+        problems = []
+        original = outcome(run, "original", run_original(run, "changeStore-S4", name, ["-u", run.bpl, "-p", nosuch]))
+        if original.returncode != 1:
+            problems.append(f"original: exit {original.returncode}; expected 1")
+        replacement = outcome(run, "bash", run_bash(run, "changeStore-S4", name, [run.bpl, "--pv", nosuch]))
+        if replacement.returncode != 1 or replacement.stdout:
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}")
+        return problems
+
+    check(run, "changeArchiveStore-S1-print", name, s1)
+    check(run, "changeArchiveStore-S2-replace", name, s2)
+    check(run, "changeArchiveStore-S5-second-run", name, s5)
+    check(run, "changeArchiveStore-S3-dry-run", name, s3)
+    check(run, "changeArchiveStore-S4-unknown-pv", name, s4)
+    restore(run, "changeArchiveStore-restore", lambda: put_type_info(run, pv, start))
+
+
+def differing(actual, wanted):
+    """Names the fields of two PVTypeInfo documents that differ."""
+    return sorted(key for key in set(actual) | set(wanted) if actual.get(key) != wanted.get(key))
+
+
+def remove_meta_fields_cases(run):
+    name = "removeMetaFields"
+    pv, nosuch = run.pvs[11], f"{run.prefix}nosuch"
+    start = type_info(run, pv)
+    emptied = copy.deepcopy(start)
+    emptied["archiveFields"] = []
+
+    def m1():
+        confirm(type_info(run, pv) == start, "the PVTypeInfo read at the start")
+        confirm(len(start["archiveFields"]) == 6, f"six archived fields: {start['archiveFields']}")
+        problems = []
+        original = outcome(run, "original", run_original(run, "removeMeta-M1", name, [run.bpl, pv]))
+        after = type_info(run, pv)
+        if original.returncode != 0 or after != emptied:
+            problems.append(f"original: exit {original.returncode}, differing fields {differing(after, emptied)}")
+        put_type_info(run, pv, start)
+        replacement = outcome(run, "bash", run_bash(run, "removeMeta-M1", name, [run.bpl, pv]))
+        after = type_info(run, pv)
+        if replacement.returncode != 0 or replacement.stderr \
+                or replacement.stdout != f"{pv}: removed {' '.join(start['archiveFields'])}\n":
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        if after != emptied:
+            problems.append(f"replacement: differing fields {differing(after, emptied)}")
+        return problems
+
+    def m3():
+        confirm(type_info(run, pv) == emptied, "the PVTypeInfo that M1 left")
+        replacement = outcome(run, "bash", run_bash(run, "removeMeta-M3", name, [run.bpl, pv]))
+        problems = []
+        if replacement.returncode != 0 or replacement.stderr or replacement.stdout != f"{pv}: no fields archived\n":
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}, stderr {replacement.stderr!r}")
+        if type_info(run, pv) != emptied:
+            problems.append("the PVTypeInfo changed")
+        return problems
+
+    def m2():
+        confirm(type_info_absent(run, nosuch), f"getPVTypeInfo answers HTTP 404 for {nosuch}")
+        problems = []
+        original = outcome(run, "original", run_original(run, "removeMeta-M2", name, [run.bpl, nosuch]))
+        if original.returncode != 1:
+            problems.append(f"original: exit {original.returncode}; expected 1")
+        replacement = outcome(run, "bash", run_bash(run, "removeMeta-M2", name, [run.bpl, nosuch]))
+        if replacement.returncode != 1 or replacement.stdout:
+            problems.append(f"replacement: exit {replacement.returncode}, stdout {replacement.stdout!r}")
+        return problems
+
+    check(run, "removeMetaFields-M1-remove", name, m1)
+    check(run, "removeMetaFields-M3-second-run", name, m3)
+    check(run, "removeMetaFields-M2-unknown-pv", name, m2)
+    restore(run, "removeMetaFields-restore", lambda: put_type_info(run, pv, start))
+
+
+def documented_change_cases(run):
+    """Executes the commands of the section on the scripts that change the appliance verbatim, in page order."""
+    page = (REPO / "docs/book/src/scripting.md").read_text()
+    section = page.split("## Bash scripts that change the appliance\n", 1)[1].split("\n## ", 1)[0]
+    blocks = [part.split("```", 1)[0] for part in section.split("```bash\n")[1:]]
+    never = [f"{run.prefix}doc_never_{i}" for i in (1, 2)]
+    resumed, stay_paused, one, listed = run.pvs[10:12], run.pvs[5:7], run.pvs[7], run.pvs[8]
+    pattern, old, new = f"{run.prefix}test_1?", "hold=2", "hold=3"
+    start = type_info(run, one)
+    changed = [entry.replace(old, new) for entry in start["dataStores"]]
+
+    def body():
+        away_from_hour_end(run)
+        confirm(not paused_names(run), f"no PV is paused: {sorted(paused_names(run))}")
+        confirm(sum(old in entry for entry in start["dataStores"]) == 1 and start["archiveFields"],
+                f"one store entry of {one} holds {old} and it archives fields")
+        run.request("archivePV", data=[{"pv": pv, "samplingmethod": "MONITOR", "samplingperiod": "1"} for pv in never])
+        deadline = time.monotonic() + STATE_TIMEOUT * 2
+        while pending_names(run) != set(never) and time.monotonic() < deadline:
+            time.sleep(1)
+        confirm(pending_names(run) == set(never), f"the pending list holds exactly {never}")
+        content = wait_sts(run, [*stay_paused, one, listed])
+        mts = {pv: store_size(run, "mts", pv) for pv in [*stay_paused, one, listed]}
+        set_paused(run, [*resumed, *stay_paused])
+        pv_file = run.root / "documented-change-pvs.txt"
+        pv_file.write_text(f"# one paused PV and one archived PV\n{stay_paused[0]}\n{listed}\n")
+        env = dict(run.env, BPL_URL=run.bpl, OLDER_DAYS="0", PV_PATTERN=pattern, STORE="MTS", PV=one,
+                   PV_FILE=str(pv_file), OLD_TEXT=old, NEW_TEXT=new)
+        result = subprocess.run(["bash", "-e", "-c", "\n".join(blocks)], cwd=REPO, env=env, text=True,
+                                capture_output=True, timeout=600)
+        (run.root / "documented-change-commands.stdout").write_text(result.stdout)
+        (run.root / "documented-change-commands.stderr").write_text(result.stderr)
+        run.detail.update(blocks=len(blocks), exit=result.returncode)
+        problems = []
+        if result.returncode != 0 or result.stderr or len(blocks) != 4:
+            problems.append(f"{len(blocks)} blocks, exit {result.returncode}, stderr {result.stderr!r}")
+        out = result.stdout.splitlines()
+        expected = [sorted(f"Aborted {pv}" for pv in never), sorted(f"Resumed {pv}" for pv in resumed),
+                    sorted(f"Consolidated {pv} into MTS" for pv in stay_paused), [f"{one}: consolidated into MTS"],
+                    [f"{stay_paused[0]}: consolidated into MTS; left paused", f"{listed}: consolidated into MTS"],
+                    [f"{one}: {entry}" for entry in start["dataStores"]], [f"{one}: {entry}" for entry in changed],
+                    [f"{one}: {entry}" for entry in changed], [f"{one}: removed {' '.join(start['archiveFields'])}"]]
+        position = 0
+        for index, group in enumerate(expected):
+            got = out[position:position + len(group)]
+            # The order of a report is the appliance's; the first three commands print one line for each PV of one.
+            if (sorted(got) if index < 3 else got) != group:
+                problems.append(f"output of command {index + 1}: {got}; expected {group}")
+            position += len(group)
+        if len(out) != position:
+            problems.append(f"{len(out)} lines on stdout; expected {position}")
+        if pending_names(run) & set(never):
+            problems.append("a request is still pending")
+        states = wait_status(run, [*resumed, one, listed], "Being archived")
+        if set(states.values()) != {"Being archived"} or set(pv_statuses(run, stay_paused).values()) != {"Paused"}:
+            problems.append(f"status: {states}, {pv_statuses(run, stay_paused)}")
+        for pv in [*stay_paused, one, listed]:
+            if not left_sts(run, pv, content[pv]) or store_size(run, "mts", pv) <= mts[pv]:
+                problems.append(f"the data of {pv} read before is still under sts, or its file under mts did not grow")
+        # The pause and the resume of the consolidation command store the PVTypeInfo and set its modificationTime.
+        wanted = dict(copy.deepcopy(start), dataStores=changed, archiveFields=[])
+        after = type_info(run, one)
+        if differing(after, wanted) not in ([], ["modificationTime"]):
+            problems.append(f"PVTypeInfo of {one}: differing fields {differing(after, wanted)}")
+        return problems
+
+    check(run, "documented-change-commands", "documentedChange", body)
+
+    def back():
+        put_type_info(run, one, start)
+        set_archived(run, [*resumed, *stay_paused])
+        for pv in sorted(pending_names(run) & set(never)):
+            run.request("abortArchivingPV", {"pv": pv})
+
+    restore(run, "documented-change-restore", back)
+
+
+# The scripts that change the state of the appliance; each check records its result and the run goes on.
+CHANGE_CASES = {"abortNeverConnectedPVs": abort_never_connected_pvs_cases,
+                "resumePausedPVsMatchingPattern": resume_paused_pvs_matching_pattern_cases,
+                "consolidatePausedPVs": consolidate_paused_pvs_cases,
+                "consolidateArchivedData": consolidate_archived_data_cases,
+                "changeArchiveStore": change_archive_store_cases, "removeMetaFields": remove_meta_fields_cases}
+
+
 CASES = {"unarchivedPVs": unarchived_pvs_cases, "archivedPVsNotInList": archived_pvs_not_in_list_cases,
          "listTypeChanges": list_type_changes_cases, "checkForEngineActivity": check_for_engine_activity_cases,
          "checkConnectedPVs": check_connected_pvs_cases, "checkTypeChangedPVs": check_type_changed_pvs_cases,
          "storageSizeCheck": storage_size_check_cases, "getDataToCsv": get_data_to_csv_cases,
-         "csvStats": csv_stats_cases, "documentedData": documented_data_cases, "documented": documented_cases}
+         "csvStats": csv_stats_cases, "documentedData": documented_data_cases, "documented": documented_cases,
+         "documentedChange": documented_change_cases,
+         **CHANGE_CASES}
 # Cases that need the type-change report to be empty; they run before any case changes a type.
 EMPTY_TYPE_REPORT_CASES = {"listTypeChanges": list_type_changes_empty, "checkTypeChangedPVs": check_type_changed_pvs_empty}
 
@@ -754,8 +1658,9 @@ def main():
         parser.error("port base must be between 1024 and 65530")
     if not 1024 <= args.ca_port <= 65535 or args.ca_port in {args.port_base + n for n in (0, 1, 2, 3, 5)}:
         parser.error("CA port must be between 1024 and 65535 and distinct from appliance ports")
-    # The documented commands run first, before any case makes a type change.
-    scripts = sorted(args.script or CASES, key=lambda name: (name != "documented", name))
+    # The documented commands run first, before any case makes a type change; the scripts that change state
+    # follow, before a case of another script leaves a PV paused.
+    scripts = sorted(args.script or CASES, key=lambda name: (name != "documented", name not in CHANGE_CASES, name))
     root = args.run_folder.resolve()
     root.mkdir(parents=True, exist_ok=False)
     env = os.environ.copy()
@@ -856,6 +1761,10 @@ def main():
                                 or cleanup.get("fallback_terminated") or cleanup.get("fallback_killed"))) \
                 or (ioc is not None and cleanup.get("ioc_exit") != 0):
             raise RuntimeError(f"cleanup failed: {cleanup}")
+    failed = [f"{row['case']} ({row.get('result', 'Failed')})" for row in run.results if not row["passed"]]
+    if failed:
+        print(f"FAIL: {len(failed)} of {len(run.results)} comparisons: {', '.join(failed)}; launcher and IOC stopped", flush=True)
+        sys.exit(1)
     print(f"PASS: {len(run.results)} comparisons; launcher and IOC stopped", flush=True)
 
 

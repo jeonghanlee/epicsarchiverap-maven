@@ -20,6 +20,12 @@ readonly ARC_JSON_TYPE="application/json"
 
 ARC_TMP=""
 ARC_HTTP_STATUS=""
+ARC_CURL_RC=0
+ARC_TIMEOUT="$ARC_DEFAULT_TIMEOUT"
+ARC_HELP=0
+ARC_BPL=""
+ARC_ARGS=()
+declare -gA ARC_OPTS=()
 ARC_MAIL_FROM=""
 ARC_MAIL_URL=""
 ARC_MAIL_STARTTLS=""
@@ -164,6 +170,7 @@ arc_request() {
         --header "Accept: $ARC_JSON_TYPE" --output "$outfile" --write-out '%{http_code}' \
         "$@" -- "$url" 2>"$outfile.err")"
     rc=$?
+    ARC_CURL_RC=$rc
     if (( rc == 28 )); then
         arc_error "request timed out after $timeout seconds"
         return 1
@@ -192,11 +199,215 @@ arc_get() {
 }
 
 # POST a JSON document from a file to <action> with Content-Type exactly application/json.
-# Usage: arc_post_json <timeout> <outfile> <base> <action> <jsonfile>
+# Query parameters given as name=value arguments are added to the URL, each value URL-encoded.
+# Usage: arc_post_json <timeout> <outfile> <base> <action> <jsonfile> [name=value...]
 arc_post_json() {
-    local timeout="$1" outfile="$2" base="$3" action="$4" jsonfile="$5"
-    arc_request "$timeout" "$outfile" "$base/$action" \
+    local timeout="$1" outfile="$2" base="$3" action="$4" jsonfile="$5" pair encoded query=""
+    shift 5
+    for pair in "$@"; do
+        encoded="$(jq -rn --arg value "${pair#*=}" '$value | @uri')" || return 1
+        query+="${query:+&}${pair%%=*}=$encoded"
+    done
+    arc_request "$timeout" "$outfile" "$base/$action${query:+?$query}" \
         --header "Content-Type: $ARC_JSON_TYPE" --data-binary "@$jsonfile"
+}
+
+# Classifies a change request that arc_request failed, from the HTTP status and the exit status
+# of curl. Returns 1 for HTTP 400, 404 and 500, the answers the appliance gives when it refuses.
+# Returns 3 for any other HTTP status, which a proxy or a gateway may have given while the
+# appliance acted, and for a request that was sent and not answered. Returns 4 when curl could
+# not resolve or reach the host (5, 6, 7): the request was not sent.
+arc_unanswered() {
+    case "$ARC_HTTP_STATUS" in
+        400|404|500)
+            return 1
+            ;;
+        "")
+            ;;
+        *)
+            arc_error "$1 answered HTTP $ARC_HTTP_STATUS, which is not a refusal of the appliance; its outcome is not known"
+            return 3
+            ;;
+    esac
+    case "$ARC_CURL_RC" in
+        5|6|7)
+            arc_error "$1 was not sent: no connection to the appliance"
+            return 4
+            ;;
+    esac
+    arc_error "$1 was not answered; its outcome is not known"
+    return 3
+}
+
+# Sends one change request with GET and reads its answer.
+# Usage: arc_change <timeout> <outfile> <base> <action> [name=value...]
+# Returns 0 when the answer is one JSON object whose "status" is "ok". Returns 1 when the
+# appliance refused the change: HTTP 400, 404 or 500, a "validation" text or another
+# "status"; the reason goes to stderr. Returns 3 when the outcome is not known: a request that
+# was sent and not answered (a timeout or a broken connection), or an HTTP 200 answer that says
+# neither. Returns 4 when the request was not sent because no connection could be made: nothing
+# changed, and the caller stops.
+arc_change() {
+    local outfile="$2" action="$4" kind
+    if ! arc_get "$@"; then
+        arc_unanswered "$action"
+        return $?
+    fi
+    kind="$(jq -r -s 'if length != 1 or (.[0] | type) != "object" then "unknown"
+        elif .[0].status == "ok" then "ok"
+        elif (.[0].validation | type) == "string" then "refused: " + .[0].validation
+        elif (.[0].status | type) == "string" then "refused: status " + .[0].status
+        else "unknown" end' "$outfile" 2>/dev/null)" || kind=unknown
+    case "$kind" in
+        ok)
+            return 0
+            ;;
+        refused:*)
+            arc_error "$action $kind"
+            return 1
+            ;;
+    esac
+    arc_error "$action answered HTTP 200 without a status; its outcome is not known"
+    return 3
+}
+
+# Prints the status that getPVStatus reports for one PV name without wildcards.
+# Usage: arc_pv_state <timeout> <outfile> <base> <pv>
+arc_pv_state() {
+    local timeout="$1" outfile="$2" base="$3" pv="$4"
+    arc_get "$timeout" "$outfile" "$base" getPVStatus "pv=$pv" || return 1
+    arc_json_check "$outfile" \
+        'type == "array" and length == 1 and (.[0] | type == "object" and (.status | type == "string"))' \
+        'a status array with one object' || return 1
+    jq -r '.[0].status' "$outfile"
+}
+
+# Reads the PVTypeInfo of one PV into a file.
+# Usage: arc_typeinfo_get <timeout> <outfile> <base> <pv>
+arc_typeinfo_get() {
+    local timeout="$1" outfile="$2" base="$3" pv="$4"
+    arc_get "$timeout" "$outfile" "$base" getPVTypeInfo "pv=$pv" || return 1
+    arc_json_check "$outfile" \
+        'type == "object" and (.pvName | type == "string") and (.dataStores | type == "array" and all(.[]; type == "string")) and (.archiveFields | type == "array" and all(.[]; type == "string"))' \
+        'a PVTypeInfo object with pvName, dataStores and archiveFields' || return 1
+}
+
+# Succeeds when two files each hold exactly one JSON value and the two values are equal.
+arc_same_json() {
+    jq -e -n --slurpfile a "$1" --slurpfile b "$2" \
+        '($a | length) == 1 and ($b | length) == 1 and $a[0] == $b[0]' >/dev/null 2>&1
+}
+
+# Posts a complete PVTypeInfo with override=true and confirms it: the answer and a second read
+# must both equal the document sent, so that only the fields the caller changed differ from
+# the document it read. A change made by someone else between the read and the post is overwritten.
+# Usage: arc_typeinfo_put <timeout> <base> <pv> <jsonfile>
+# The work files are written beside <jsonfile>. Returns 0 when stored and confirmed, 1 when the
+# appliance refused with HTTP 400, 404 or 500, 3 when the outcome is not known,
+# 4 when the post was not sent because no connection could be made.
+arc_typeinfo_put() {
+    local timeout="$1" base="$2" pv="$3" jsonfile="$4"
+    if ! arc_post_json "$timeout" "$jsonfile.answer" "$base" putPVTypeInfo "$jsonfile" "pv=$pv" override=true; then
+        arc_unanswered putPVTypeInfo
+        return $?
+    fi
+    if ! arc_same_json "$jsonfile" "$jsonfile.answer"; then
+        arc_error "the answer of putPVTypeInfo differs from the document sent; its outcome is not known"
+        return 3
+    fi
+    if ! arc_get "$timeout" "$jsonfile.readback" "$base" getPVTypeInfo "pv=$pv" \
+        || ! arc_same_json "$jsonfile" "$jsonfile.readback"; then
+        arc_error "the PVTypeInfo read back differs from the document sent; its outcome is not known"
+        return 3
+    fi
+}
+
+# Reads PV names from a file, one per line; a line that starts with "#" is a comment.
+# Fills ARC_NAMES. Returns 1 for an unreadable file or one without a name.
+arc_read_names() {
+    local name
+    local -a kept=()
+    arc_read_rows "$1" || return 1
+    for name in "${ARC_NAMES[@]}"; do
+        [[ "$name" == '#'* ]] || kept+=("$name")
+    done
+    if (( ${#kept[@]} == 0 )); then
+        arc_error "no PV name in file: $1"
+        return 1
+    fi
+    ARC_NAMES=("${kept[@]}")
+}
+
+# Parses the options every change script takes and leaves the other arguments in ARC_ARGS.
+# --timeout SEC sets ARC_TIMEOUT; -h and --help set ARC_HELP=1. An option named in
+# <value-options> (space separated) takes a value, one named in <flag-options> takes none;
+# both are stored in the associative array ARC_OPTS under the option name. An option given
+# twice is an error.
+# Usage: arc_parse_options "<value-options>" "<flag-options>" "$@"
+arc_parse_options() {
+    local with_value=" $1 " flags=" $2 " timeout_given=0
+    shift 2
+    ARC_TIMEOUT="$ARC_DEFAULT_TIMEOUT"
+    ARC_HELP=0
+    ARC_ARGS=()
+    ARC_OPTS=()
+    while (( $# > 0 )); do
+        case "$1" in
+            -h|--help)
+                ARC_HELP=1
+                return 0
+                ;;
+            --)
+                shift
+                ARC_ARGS+=("$@")
+                return 0
+                ;;
+            --timeout)
+                (( $# >= 2 )) || { arc_error "option --timeout needs a value"; return 1; }
+                (( ! timeout_given )) || { arc_error "option --timeout is given twice"; return 1; }
+                timeout_given=1
+                ARC_TIMEOUT="$2"
+                shift 2
+                ;;
+            -*)
+                if [[ -n "${ARC_OPTS[$1]+set}" ]]; then
+                    arc_error "option $1 is given twice"
+                    return 1
+                fi
+                if [[ "$with_value" == *" $1 "* ]]; then
+                    (( $# >= 2 )) || { arc_error "option $1 needs a value"; return 1; }
+                    ARC_OPTS["$1"]="$2"
+                    shift 2
+                elif [[ "$flags" == *" $1 "* ]]; then
+                    ARC_OPTS["$1"]=1
+                    shift
+                else
+                    arc_error "unknown option: $1"
+                    return 1
+                fi
+                ;;
+            *)
+                ARC_ARGS+=("$1")
+                shift
+                ;;
+        esac
+    done
+}
+
+# Checks the tools, the BPL URL and the timeout a change script was given, and creates ARC_TMP.
+# Stores the validated URL in ARC_BPL. Returns 2 for invalid input and 1 when no
+# temporary directory can be made.
+arc_prepare() {
+    arc_require_tools || return "$ARC_EXIT_USAGE"
+    if ! ARC_BPL="$(arc_bpl_url "$1")"; then
+        arc_error "BPL URL must be an http or https URL ending in /bpl, without credentials, query or fragment"
+        return "$ARC_EXIT_USAGE"
+    fi
+    if ! arc_timeout "$ARC_TIMEOUT"; then
+        arc_error "timeout must be greater than 0 and at most $ARC_MAX_TIMEOUT seconds"
+        return "$ARC_EXIT_USAGE"
+    fi
+    arc_make_tmp || return "$ARC_EXIT_FAILED"
 }
 
 # Succeeds when the file holds exactly one JSON value for which the jq filter yields true.

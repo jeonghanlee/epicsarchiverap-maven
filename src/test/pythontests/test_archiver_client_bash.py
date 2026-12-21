@@ -12,7 +12,8 @@ import unittest
 from urllib.parse import parse_qs, urlsplit
 
 REPO = Path(__file__).resolve().parents[3]
-LIBRARY = REPO / "docs/book/src/samples/archiverClient.bash"
+# ARC_SAMPLES_DIR points the tests at another copy of the samples folder, such as a mutated copy.
+LIBRARY = Path(os.environ.get("ARC_SAMPLES_DIR") or REPO / "docs/book/src/samples") / "archiverClient.bash"
 
 
 class ArchiverClientBashTest(unittest.TestCase):
@@ -142,6 +143,36 @@ class ArchiverClientBashTest(unittest.TestCase):
         self.assertEqual((method, path), ("POST", "/mgmt/bpl/unarchivedPVs"))
         self.assertEqual(headers["Content-Type"], "application/json")
         self.assertEqual(json.loads(body), ["TEST:a", 'TEST:"q"', "TEST:é"])
+
+    def test_post_json_encodes_one_query_parameter(self):
+        out = self.dir / "out.json"
+        doc = self.dir / "doc.json"
+        doc.write_text('{"pvName": "TEST:a"}')
+        result = self.bash('arc_post_json 5 "$1" "$2" putPVTypeInfo "$3" "pv=TEST:+&? x"', str(out), self.base, str(doc))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        method, path, headers, body = self.requests[0]
+        self.assertEqual(method, "POST")
+        self.assertEqual(urlsplit(path).path, "/mgmt/bpl/putPVTypeInfo")
+        self.assertEqual(parse_qs(urlsplit(path).query), {"pv": ["TEST:+&? x"]})
+        self.assertEqual(headers["Content-Type"], "application/json")
+        self.assertEqual(json.loads(body), {"pvName": "TEST:a"})
+
+    def test_post_json_keeps_the_order_of_two_query_parameters(self):
+        out = self.dir / "out.json"
+        doc = self.dir / "doc.json"
+        doc.write_text("{}")
+        result = self.bash('arc_post_json 5 "$1" "$2" putPVTypeInfo "$3" "pv=TEST:a" "override=true"',
+                           str(out), self.base, str(doc))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.requests[0][1], "/mgmt/bpl/putPVTypeInfo?pv=TEST%3Aa&override=true")
+
+    def test_post_json_encodes_an_equals_sign_and_non_ascii_in_a_value(self):
+        out = self.dir / "out.json"
+        doc = self.dir / "doc.json"
+        doc.write_text("{}")
+        result = self.bash('arc_post_json 5 "$1" "$2" putPVTypeInfo "$3" "pv=TEST:a=b é"', str(out), self.base, str(doc))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(parse_qs(urlsplit(self.requests[0][1]).query), {"pv": ["TEST:a=b é"]})
 
     def test_json_names_of_nothing_is_an_empty_array(self):
         names = self.dir / "names.json"
