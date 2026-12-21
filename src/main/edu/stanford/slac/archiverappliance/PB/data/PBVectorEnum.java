@@ -41,6 +41,8 @@ public class PBVectorEnum implements DBRTimeEvent {
 	ByteArray bar = null;
 	short year = 0;
 	EPICSEvent.VectorEnum dbevent = null;
+	/** The form built from a received value, which answers without the parsed message; null for an event read from bytes or after a setter that parses. */
+	VectorRawForm raw = null;
 
 	public PBVectorEnum(short year, ByteArray bar) {
 		this.bar = bar;
@@ -76,41 +78,25 @@ public class PBVectorEnum implements DBRTimeEvent {
 		DBR_TIME_Enum realtype = (DBR_TIME_Enum) dbr;
 		YearSecondTimestamp yst = TimeUtils.convertToYearSecondTimestamp(realtype.getTimeStamp());
 		year = yst.getYear();
-		ArrayList<Integer> vals = new ArrayList<Integer>(realtype.getCount());
-		for(int val : realtype.getEnumValue()) vals.add(val);
-		Builder builder = EPICSEvent.VectorEnum.newBuilder()
-				.setSecondsintoyear(yst.getSecondsintoyear())
-                .setNano(yst.getNano())
-				.addAllVal(vals);
-		if(realtype.getSeverity().getValue() != 0) builder.setSeverity(realtype.getSeverity().getValue());
-		if(realtype.getStatus().getValue() != 0) builder.setStatus(realtype.getStatus().getValue());
-		dbevent = builder.build();
-		bar = new ByteArray(LineEscaper.escapeNewLines(dbevent.toByteArray()));
+		raw = VectorRawForm.ofSInt32(yst.getSecondsintoyear(), yst.getNano(),
+				realtype.getSeverity().getValue(), realtype.getStatus().getValue(), realtype.getEnumValue());
+		bar = new ByteArray(raw.bytes());
 	}
 
 	public PBVectorEnum(PVAStructure v4Data) {
-        YearSecondTimestamp yst = TimeUtils.convertFromPVTimeStamp(v4Data.get("timeStamp"));
+		YearSecondTimestamp yst = TimeUtils.convertFromPVTimeStamp(v4Data.get("timeStamp"));
 		DBRAlarm alarm = DBRAlarm.convertPVAlarm(v4Data.get("alarm"));
-
 		PVAStructureArray pvArray = v4Data.get("value");
-		ArrayList<Integer> vals = new ArrayList<Integer>();
 		PVAStructure[] data = pvArray.get();
-		for(PVAStructure dataitem : data) {
-			vals.add(((PVAInt) dataitem.get("index")).get());
+		int[] indexes = new int[data.length];
+		for(int i = 0; i < data.length; i++) {
+			indexes[i] = ((PVAInt) data[i].get("index")).get();
 		}
-
 		year = yst.getYear();
-		Builder builder = EPICSEvent.VectorEnum.newBuilder()
-				.setSecondsintoyear(yst.getSecondsintoyear())
-                .setNano(yst.getNano())
-				.addAllVal(vals);
-		if(alarm.severity != 0) builder.setSeverity(alarm.severity);
-		if(alarm.status != 0) builder.setStatus(alarm.status);
-		dbevent = builder.build();
-		bar = new ByteArray(LineEscaper.escapeNewLines(dbevent.toByteArray()));
+		raw = VectorRawForm.ofSInt32(yst.getSecondsintoyear(), yst.getNano(), alarm.severity, alarm.status, indexes);
+		bar = new ByteArray(raw.bytes());
 	}
-	
-	
+
 	@Override
 	public Event makeClone() {
 		return new PBVectorEnum(this);
@@ -118,12 +104,14 @@ public class PBVectorEnum implements DBRTimeEvent {
 	
 	@Override
     public Instant getEventTimeStamp() {
+		if (raw != null) return TimeUtils.convertFromYearSecondTimestamp(new YearSecondTimestamp(year, raw.secondsintoyear, raw.nano));
 		unmarshallEventIfNull();
 		return TimeUtils.convertFromYearSecondTimestamp(new YearSecondTimestamp(year, dbevent.getSecondsintoyear(), dbevent.getNano()));
 	}
 
 	@Override
 	public long getEpochSeconds() {
+		if (raw != null) return TimeUtils.getStartOfYearInSeconds(year) + raw.secondsintoyear;
 		unmarshallEventIfNull();
 		return TimeUtils.getStartOfYearInSeconds(year) + dbevent.getSecondsintoyear();
 	}
@@ -143,18 +131,21 @@ public class PBVectorEnum implements DBRTimeEvent {
 
 	@Override
 	public int getStatus() {
+		if (raw != null) return raw.status;
 		unmarshallEventIfNull();
 		return dbevent.getStatus();
 	}
 
 	@Override
 	public int getSeverity() {
+		if (raw != null) return raw.severity;
 		unmarshallEventIfNull();
 		return dbevent.getSeverity();
 	}
 
 	@Override
 	public int getRepeatCount() {
+		if (raw != null) return 0;
 		unmarshallEventIfNull();
 		return dbevent.getRepeatcount();
 	}
@@ -162,6 +153,7 @@ public class PBVectorEnum implements DBRTimeEvent {
 	@Override
 	public void setRepeatCount(int repeatCount) {
 		unmarshallEventIfNull();
+		raw = null;
 		dbevent = EPICSEvent.VectorEnum.newBuilder().mergeFrom(dbevent).setRepeatcount(repeatCount).build();
 		bar = new ByteArray(LineEscaper.escapeNewLines(dbevent.toByteArray()));
 		return;
@@ -170,6 +162,7 @@ public class PBVectorEnum implements DBRTimeEvent {
 	@Override
 	public void setStatus(int status) {
 		unmarshallEventIfNull();
+		raw = null;
 		if(status != 0) { 
 			dbevent = EPICSEvent.VectorEnum.newBuilder().mergeFrom(dbevent).setStatus(status).build();
 		} else { 
@@ -182,6 +175,7 @@ public class PBVectorEnum implements DBRTimeEvent {
 	@Override
 	public void setSeverity(int severity) {
 		unmarshallEventIfNull();
+		raw = null;
 		if(severity != 0) { 
 			dbevent = EPICSEvent.VectorEnum.newBuilder().mergeFrom(dbevent).setSeverity(severity).build();
 		} else { 
@@ -198,18 +192,21 @@ public class PBVectorEnum implements DBRTimeEvent {
 	}
 	@Override
 	public boolean hasFieldValues() {
+		if (raw != null) return raw.hasFields();
 		unmarshallEventIfNull();
 		return dbevent.getFieldvaluesCount() > 0;
 	}
 
 	@Override
 	public boolean isActualChange() {
+		if (raw != null) return raw.isActualChange();
 		unmarshallEventIfNull();
 		return dbevent.getFieldactualchange();
 	}
 
 	@Override
 	public HashMap<String, String> getFields() {
+		if (raw != null) return raw.fieldMap();
 		unmarshallEventIfNull();
 		HashMap<String, String> ret = new HashMap<String, String>();
 		List<FieldValue> fieldValues = dbevent.getFieldvaluesList();
@@ -223,6 +220,7 @@ public class PBVectorEnum implements DBRTimeEvent {
 
 	@Override
 	public String getFieldValue(String fieldName) {
+		if (raw != null) return raw.field(fieldName);
 		unmarshallEventIfNull();
 		List<FieldValue> fieldValues = dbevent.getFieldvaluesList();
 		if(fieldValues != null && !fieldValues.isEmpty()) {
@@ -237,6 +235,12 @@ public class PBVectorEnum implements DBRTimeEvent {
 
 	@Override
 	public void addFieldValue(String fieldName, String fieldValue) {
+		if (raw != null) {
+			raw.addField(fieldName, fieldValue);
+			bar = new ByteArray(raw.bytes());
+			dbevent = null;
+			return;
+		}
 		unmarshallEventIfNull();
 		FieldValue fv = EPICSEvent.FieldValue.newBuilder().setName(fieldName).setVal(fieldValue).build();
 		dbevent = EPICSEvent.VectorEnum.newBuilder().mergeFrom(dbevent).addFieldvalues(fv).build();
@@ -247,6 +251,7 @@ public class PBVectorEnum implements DBRTimeEvent {
 	@Override
 	public void markAsActualChange() {
 		unmarshallEventIfNull();
+		raw = null;
 		dbevent = EPICSEvent.VectorEnum.newBuilder().mergeFrom(dbevent).setFieldactualchange(true).build();
 		bar = new ByteArray(LineEscaper.escapeNewLines(dbevent.toByteArray()));
 		return;
@@ -254,6 +259,12 @@ public class PBVectorEnum implements DBRTimeEvent {
 
 	@Override
 	public void setFieldValues(HashMap<String, String> fieldValues, boolean markAsActualChange) {
+		if (raw != null) {
+			raw.setFields(fieldValues, markAsActualChange);
+			bar = new ByteArray(raw.bytes());
+			dbevent = null;
+			return;
+		}
 		unmarshallEventIfNull();
 		LinkedList<FieldValue> fieldValuesList = new LinkedList<FieldValue>();
 		for(String fieldName : fieldValues.keySet()) {
@@ -263,6 +274,12 @@ public class PBVectorEnum implements DBRTimeEvent {
 		bar = new ByteArray(LineEscaper.escapeNewLines(dbevent.toByteArray()));
 		return;
 	}	
+
+	@Override
+	public int getElementCount() {
+		if (raw != null) return raw.elementCount;
+		return getSampleValue().getElementCount();
+	}
 
 	@Override
 	public ArchDBRTypes getDBRType() {

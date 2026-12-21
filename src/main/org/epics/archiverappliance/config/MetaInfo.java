@@ -443,7 +443,7 @@ public class MetaInfo {
 
 	public void computeRate(DBRTimeEvent dbrtimeevent) {
 		long now = System.nanoTime();
-		this.count=dbrtimeevent.getSampleValue().getElementCount();
+		this.count=dbrtimeevent.getElementCount();
         isVector= count > 1;
 		
 		long tempmax=Long.MAX_VALUE-100000;

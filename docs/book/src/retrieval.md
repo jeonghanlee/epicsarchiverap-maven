@@ -415,9 +415,14 @@ reads a frame of up to 5,529,600 elements. The retrieval refuses a raw
 request for such a frame with HTTP 400 below the heaps of the table in
 [How the memory checks decide](#how-the-memory-checks-decide), 468 MB for a
 frame of INT elements, instead of running out of memory. The engine does not
-yet bound the memory that such arrays need: it ran out of memory while it
-archived them with a heap of 256 MB and archived them with 512 MB. These
-engine values are observations, not limits. Set the heaps of the engine and of the retrieval in the variable
+yet bound the memory that such arrays need. It allocates at most 12 bytes an
+element to convert one event of INT elements into its archived form, and up to 8 bytes an element again each
+time it adds fields to that event, which it does at least three times for the first event of a PV after startup. With a
+heap of 256 MB it archived two PVs of 5,529,600 elements at once, one event
+each, all of whose elements were zero; an event whose bytes the storage
+format escapes is up to twice as large. It limits neither the element count, nor the events it holds between
+two writes, nor the conversions that run at once, so a PV that updates often
+needs more. These engine values are observations, not limits. Set the heaps of the engine and of the retrieval in the variable
 that carries `-Xmx` for each instance: `JAVA_OPTS`
 ([installation page](installing.md#environment)), or `CATALINA_OPTS` in an
 installation from the bundle ([step 13](install-bundle.md#steps)), where a

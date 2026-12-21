@@ -1,0 +1,27 @@
+# Four waveform records of 5,529,600 32-bit elements, the largest frame the Image tab reads, for the check of the engine
+# heap (large-array-command.sh). Each record processes once when the IOC starts and never again, so a monitor delivers one
+# event with a present time stamp.
+record(waveform, "AA:LARGE:WAVE:1") {
+    field(FTVL, "LONG")
+    field(NELM, "5529600")
+    field(PINI, "YES")
+    field(DESC, "5,529,600 elements, processed once")
+}
+record(waveform, "AA:LARGE:WAVE:2") {
+    field(FTVL, "LONG")
+    field(NELM, "5529600")
+    field(PINI, "YES")
+    field(DESC, "5,529,600 elements, processed once")
+}
+record(waveform, "AA:LARGE:WAVE:3") {
+    field(FTVL, "LONG")
+    field(NELM, "5529600")
+    field(PINI, "YES")
+    field(DESC, "5,529,600 elements, processed once")
+}
+record(waveform, "AA:LARGE:WAVE:4") {
+    field(FTVL, "LONG")
+    field(NELM, "5529600")
+    field(PINI, "YES")
+    field(DESC, "5,529,600 elements, processed once")
+}

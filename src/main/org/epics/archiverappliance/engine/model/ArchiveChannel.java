@@ -571,7 +571,7 @@ public abstract class ArchiveChannel {
      */
     protected final void addValueToBuffer(final DBRTimeEvent timeevent) {
         // TODO See if this is repeated information.
-        this.pvMetrics.setElementCount(timeevent.getSampleValue().getElementCount());
+        this.pvMetrics.setElementCount(timeevent.getElementCount());
         this.pvMetrics.setSecondsOfLastEvent(System.currentTimeMillis() / 1000);
 
         try {

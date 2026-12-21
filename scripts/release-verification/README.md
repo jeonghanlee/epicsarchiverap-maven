@@ -9,6 +9,7 @@ earlier integration runs left in it, such as `target/memory-network/`; copy a fo
 | `run-integration.sh` | Runs named Maven integration tests (`-P integration`), or the whole profile when none is named, inside a private network namespace: a private loopback, Channel Access and PV Access restricted to it. |
 | `check-display-limits.py` | Checks the display limits of `SR:RF:CAV2:TEMP` after an IOC restart through the running local appliance and the management API, then restores the deployment. It covers the display and control limits only. |
 | `check-type-change.sh` | Checks the type, the unit and the precision that the appliance stores for `SR:BPM:03:Y` before and after `changeTypeForPV`, with its own `softIocPVX` and its own local appliance inside a private network namespace. |
+| `large-array-command.sh`, `large-array-softioc.sh`, `large-array.db` | Check that the engine, with a given heap, archives waveform PVs of 5,529,600 elements over Channel Access: the command and the soft IOC of one run of `scripts/ui-appliance.sh`. |
 
 ## run-integration.sh
 
@@ -80,3 +81,33 @@ Every check is reported; the exit status is 0 when all passed, 1 when a check fa
 | `OUTPUT_DIR` | Folder to create (required). It receives the answers of the management API, `http.tsv`, the IOC logs, `run.txt`, `sources.sha256`, `result.txt`, `appliance.log` and the appliance run folder `appliance`. |
 | `JAVA_HOME` | JDK 21 folder (default `/usr/lib/jvm/java-21-openjdk-amd64`). |
 | `IOC_DIR` | Folder with `st.cmd` and its databases (default `src/resources/test`). |
+
+## large-array-command.sh
+
+    LARGE_ARRAY_COUNT=2 sh scripts/ui-appliance.sh --count 1 --engine-heap 256m --tomcat-home TOMCAT_HOME --softioc scripts/release-verification/large-array-softioc.sh --run-dir RUN_DIR -- sh scripts/release-verification/large-array-command.sh
+
+`scripts/ui-appliance.sh` starts the soft IOC and one appliance inside a private network namespace and runs the command there.
+`large-array-softioc.sh` loads the database that `ui-appliance.sh` generates and `large-array.db`: four waveform records
+`AA:LARGE:WAVE:1` to `AA:LARGE:WAVE:4` of `FTVL` `LONG` and `NELM` 5529600 that process once when the IOC starts, so a monitor
+delivers one event of each. The records hold zeros; the check is of the memory of the engine, not of the escaped bytes.
+
+The command archives the first `LARGE_ARRAY_COUNT` records, waits at most 300 s until each is being archived and at most 120 s for its file in
+the short-term store, and ends its waits when a log of the engine names an `OutOfMemoryError`.
+
+| Check | Expected value | Source of the expected value |
+| --- | --- | --- |
+| being archived | every archived PV | `getPVStatus` of the management API |
+| no `OutOfMemoryError` in the engine logs | none | the folder `appliance/instances/engine/logs` of the run folder |
+| one line for each PV | at least one event in the file, 5,529,600 values in the record and in the first event, the values equal | `caget` on the record against `PB2JSON` on the file of the PV |
+
+Every check is reported as a `PASS` or `FAIL` line, then one line `checks N, failed M`; the exit status is 0 when none failed, 1 when a check
+failed and 2 on a usage error. An archive request that the management API does not answer is one failed check, and the command ends there.
+The command keeps what it compared in the folder `large-array` of the run folder: the answer to the archive request (`archive-response.json`)
+and, for each PV, the output of `caget` (`caget-N.txt`) and of `PB2JSON` (`pb-N.json`), each with its error output (`.err`).
+
+| Variable | Meaning |
+| --- | --- |
+| `LARGE_ARRAY_COUNT` | Number of records to archive, 1 to 4 (default 1). |
+| `LARGE_ARRAY_SOFTIOC` | `softIoc` or `softIocPVX` to run (default the first found in `PATH`). |
+| `LARGE_ARRAY_CAGET` | `caget` to run (default the one in `PATH`). |
+| `JAVA_HOME` | JDK 21 folder that runs `PB2JSON` (default the `java` in `PATH`). |

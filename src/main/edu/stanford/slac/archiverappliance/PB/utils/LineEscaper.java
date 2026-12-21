@@ -53,17 +53,41 @@ public class LineEscaper {
         }
     }
 
+    /**
+     * Escapes the bytes into one array of the exact escaped size: a first pass counts the bytes to escape, a second
+     * fills the array.
+     *
+     * @param input the bytes to escape
+     * @return the escaped bytes, or null for a null input
+     */
     public static byte[] escapeNewLines(byte[] input) {
         if (input == null) return null;
-        try {
-            ByteArrayOutputStream bos = new ByteArrayOutputStream(input.length * 2);
-            escapeNewLines(input, bos);
-            bos.close();
-            return bos.toByteArray();
-        } catch (IOException ex) {
-            logger.error("Exception escaping newlines in buffer", ex);
-            return null;
+        int escapes = 0;
+        for (byte b : input) {
+            if (b == ESCAPE_CHAR || b == NEWLINE_CHAR || b == CARRIAGERETURN_CHAR) escapes++;
         }
+        byte[] output = new byte[Math.addExact(input.length, escapes)];
+        int at = 0;
+        for (byte b : input) {
+            switch (b) {
+                case ESCAPE_CHAR:
+                    output[at++] = ESCAPE_CHAR;
+                    output[at++] = ESCAPE_ESCAPE_CHAR;
+                    break;
+                case NEWLINE_CHAR:
+                    output[at++] = ESCAPE_CHAR;
+                    output[at++] = NEWLINE_ESCAPE_CHAR;
+                    break;
+                case CARRIAGERETURN_CHAR:
+                    output[at++] = ESCAPE_CHAR;
+                    output[at++] = CARRIAGERETURN_ESCAPE_CHAR;
+                    break;
+                default:
+                    output[at++] = b;
+                    break;
+            }
+        }
+        return output;
     }
 
     public static byte[] unescapeNewLines(byte[] input) {

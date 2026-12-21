@@ -23,4 +23,13 @@ public interface DBRTimeEvent extends Event, SamplingInfo, AlarmInfo, FieldValue
         return TimeUtils.convertToYearSecondTimestamp(this.getEventTimeStamp());
     }
 
+    /**
+     * The number of elements of the value. An event that knows the count without reading its value overrides this,
+     * so that the count of a large array is read without parsing the event.
+     * @return the element count of the sample value
+     */
+    public default int getElementCount() {
+        return this.getSampleValue().getElementCount();
+    }
+
 }
