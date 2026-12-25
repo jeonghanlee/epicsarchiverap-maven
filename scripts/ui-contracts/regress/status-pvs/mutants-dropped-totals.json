@@ -1,0 +1,245 @@
+{
+ "about": "One row for each assertion of DroppedEventsTotalsTest of the engine and of mgmt. intended and also name the cases that fail.",
+ "tree": "src/main",
+ "tests": "DroppedEventsTotalsTest",
+ "mutations": [
+  {
+   "id": "me1",
+   "file": "org/epics/archiverappliance/engine/bpl/reports/DroppedEventsTotals.java",
+   "old": "        for (PVMetrics pvMetrics : metrics) {\n            long typeChange",
+   "new": "        int read = 0;\n        for (PVMetrics pvMetrics : metrics) {\n            if (read++ >= 1000) break;\n            long typeChange",
+   "intended": [
+    "engine.bpl.reports.DroppedEventsTotalsTest.everyChannelCountsBeyondTheLimitOfTheReports"
+   ],
+   "also": [],
+   "mutation": "the totals of the engine end at 1000 channels",
+   "reason": "timestamp pvs expected 1200 but was 1000"
+  },
+  {
+   "id": "me2",
+   "file": "org/epics/archiverappliance/engine/bpl/reports/DroppedEventsTotals.java",
+   "old": "typeChange > 0 && !paused.test(pvMetrics.getPvName()) ? typeChange : 0",
+   "new": "typeChange",
+   "intended": [
+    "engine.bpl.reports.DroppedEventsTotalsTest.everyChannelCountsBeyondTheLimitOfTheReports"
+   ],
+   "also": [],
+   "mutation": "a paused PV is counted under the type change",
+   "reason": "typeChange pvs expected 5 but was 10"
+  },
+  {
+   "id": "mm1",
+   "file": "org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsTotals.java",
+   "old": "        typeChange.put(\"pvs\", Long.toString(Long.parseLong(String.valueOf(typeChange.get(\"pvs\"))) + paused));",
+   "new": "        typeChange.put(\"pvs\", String.valueOf(typeChange.get(\"pvs\")));",
+   "intended": [
+    "mgmt.bpl.reports.DroppedEventsTotalsTest.thePausedPVsAreAddedToTheTypeChangePVsAndToThePVs"
+   ],
+   "also": [],
+   "mutation": "the paused PVs are not added",
+   "reason": "typeChange pvs 5 where 7 is expected"
+  },
+  {
+   "id": "mm2",
+   "file": "org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsTotals.java",
+   "old": "if (typeInfo == null || !typeInfo.isPaused() || typeInfo.getPauseReason() == null) continue;",
+   "new": "if (typeInfo == null || typeInfo.getPauseReason() == null) continue;",
+   "intended": [
+    "mgmt.bpl.reports.DroppedEventsTotalsTest.onlyThePVsPausedForATypeChangeAreCounted"
+   ],
+   "also": [],
+   "mutation": "a PV that is not paused is counted",
+   "reason": "3 where 2 is expected"
+  },
+  {
+   "id": "e1",
+   "file": "org/epics/archiverappliance/engine/bpl/reports/DroppedEventsTotals.java",
+   "old": "total.put(\"pvs\", Long.toString(pvs[kind]));",
+   "new": "total.put(\"pvs\", Long.toString(pvs[kind] + (kind == 0 ? 1 : 0)));",
+   "intended": [
+    "engine.bpl.reports.DroppedEventsTotalsTest.everyChannelCountsBeyondTheLimitOfTheReports",
+    "engine.bpl.reports.DroppedEventsTotalsTest.channelsWithoutDroppedSamplesGiveZeros"
+   ],
+   "also": [],
+   "mutation": "the PVs of timestamp one higher",
+   "reason": "both cases at timestamp pvs"
+  },
+  {
+   "id": "e2",
+   "file": "org/epics/archiverappliance/engine/bpl/reports/DroppedEventsTotals.java",
+   "old": "total.put(\"pvs\", Long.toString(pvs[kind]));",
+   "new": "total.put(\"pvs\", Long.toString(pvs[kind] + (kind == 1 ? 1 : 0)));",
+   "intended": [
+    "engine.bpl.reports.DroppedEventsTotalsTest.everyChannelCountsBeyondTheLimitOfTheReports",
+    "engine.bpl.reports.DroppedEventsTotalsTest.channelsWithoutDroppedSamplesGiveZeros"
+   ],
+   "also": [],
+   "mutation": "the PVs of buffer one higher",
+   "reason": "both cases at buffer pvs"
+  },
+  {
+   "id": "e3",
+   "file": "org/epics/archiverappliance/engine/bpl/reports/DroppedEventsTotals.java",
+   "old": "total.put(\"pvs\", Long.toString(pvs[kind]));",
+   "new": "total.put(\"pvs\", Long.toString(pvs[kind] + (kind == 2 ? 1 : 0)));",
+   "intended": [
+    "engine.bpl.reports.DroppedEventsTotalsTest.everyChannelCountsBeyondTheLimitOfTheReports",
+    "engine.bpl.reports.DroppedEventsTotalsTest.channelsWithoutDroppedSamplesGiveZeros"
+   ],
+   "also": [],
+   "mutation": "the PVs of typeChange one higher",
+   "reason": "both cases at typeChange pvs"
+  },
+  {
+   "id": "e4",
+   "file": "org/epics/archiverappliance/engine/bpl/reports/DroppedEventsTotals.java",
+   "old": "total.put(\"events\", Long.toString(events[kind]));",
+   "new": "total.put(\"events\", Long.toString(events[kind] + (kind == 0 ? 1 : 0)));",
+   "intended": [
+    "engine.bpl.reports.DroppedEventsTotalsTest.everyChannelCountsBeyondTheLimitOfTheReports",
+    "engine.bpl.reports.DroppedEventsTotalsTest.channelsWithoutDroppedSamplesGiveZeros"
+   ],
+   "also": [],
+   "mutation": "the samples of timestamp one higher",
+   "reason": "both cases at timestamp events"
+  },
+  {
+   "id": "e5",
+   "file": "org/epics/archiverappliance/engine/bpl/reports/DroppedEventsTotals.java",
+   "old": "total.put(\"events\", Long.toString(events[kind]));",
+   "new": "total.put(\"events\", Long.toString(events[kind] + (kind == 1 ? 1 : 0)));",
+   "intended": [
+    "engine.bpl.reports.DroppedEventsTotalsTest.everyChannelCountsBeyondTheLimitOfTheReports",
+    "engine.bpl.reports.DroppedEventsTotalsTest.channelsWithoutDroppedSamplesGiveZeros"
+   ],
+   "also": [],
+   "mutation": "the samples of buffer one higher",
+   "reason": "both cases at buffer events"
+  },
+  {
+   "id": "e6",
+   "file": "org/epics/archiverappliance/engine/bpl/reports/DroppedEventsTotals.java",
+   "old": "total.put(\"events\", Long.toString(events[kind]));",
+   "new": "total.put(\"events\", Long.toString(events[kind] + (kind == 2 ? 1 : 0)));",
+   "intended": [
+    "engine.bpl.reports.DroppedEventsTotalsTest.everyChannelCountsBeyondTheLimitOfTheReports",
+    "engine.bpl.reports.DroppedEventsTotalsTest.channelsWithoutDroppedSamplesGiveZeros"
+   ],
+   "also": [],
+   "mutation": "the samples of typeChange one higher",
+   "reason": "both cases at typeChange events"
+  },
+  {
+   "id": "e7",
+   "file": "org/epics/archiverappliance/engine/bpl/reports/DroppedEventsTotals.java",
+   "old": "if (dropped) droppedAny++;",
+   "new": "droppedAny++;",
+   "intended": [
+    "engine.bpl.reports.DroppedEventsTotalsTest.everyChannelCountsBeyondTheLimitOfTheReports",
+    "engine.bpl.reports.DroppedEventsTotalsTest.channelsWithoutDroppedSamplesGiveZeros"
+   ],
+   "also": [],
+   "mutation": "every channel counts as one that dropped",
+   "reason": "both cases at pvs, 1500 where 1234 and 1 where 0"
+  },
+  {
+   "id": "g1",
+   "file": "org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsTotals.java",
+   "old": "            if (!DroppedEventsTypeChangeReport.TYPE_CHANGE_REASON.matcher(typeInfo.getPauseReason()).matches()) continue;\n",
+   "new": "",
+   "intended": [
+    "mgmt.bpl.reports.DroppedEventsTotalsTest.onlyThePVsPausedForATypeChangeAreCounted"
+   ],
+   "also": [],
+   "mutation": "a PV paused for any reason is counted",
+   "reason": "4 where 2"
+  },
+  {
+   "id": "g2",
+   "file": "org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsTotals.java",
+   "old": "result.put(\"instance\", identity);",
+   "new": "result.put(\"instance\", identity + \"x\");",
+   "intended": [
+    "mgmt.bpl.reports.DroppedEventsTotalsTest.thePausedPVsAreAddedToTheTypeChangePVsAndToThePVs"
+   ],
+   "also": [],
+   "mutation": "the instance has another name",
+   "reason": "case 2 at the instance"
+  },
+  {
+   "id": "g3",
+   "file": "org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsTotals.java",
+   "old": "result.putAll(engine);",
+   "new": "result.putAll(engine);\n        result.remove(\"timestamp\");",
+   "intended": [
+    "mgmt.bpl.reports.DroppedEventsTotalsTest.thePausedPVsAreAddedToTheTypeChangePVsAndToThePVs"
+   ],
+   "also": [],
+   "mutation": "the totals of the wrong time stamps are left out",
+   "reason": "case 2 at timestamp"
+  },
+  {
+   "id": "g4",
+   "file": "org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsTotals.java",
+   "old": "result.putAll(engine);",
+   "new": "result.putAll(engine);\n        result.remove(\"buffer\");",
+   "intended": [
+    "mgmt.bpl.reports.DroppedEventsTotalsTest.thePausedPVsAreAddedToTheTypeChangePVsAndToThePVs"
+   ],
+   "also": [],
+   "mutation": "the totals of the buffer are left out",
+   "reason": "case 2 at buffer"
+  },
+  {
+   "id": "g5",
+   "file": "org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsTotals.java",
+   "old": "typeChange.put(\"paused\", Long.toString(paused));",
+   "new": "typeChange.put(\"paused\", Long.toString(paused + 1));",
+   "intended": [
+    "mgmt.bpl.reports.DroppedEventsTotalsTest.thePausedPVsAreAddedToTheTypeChangePVsAndToThePVs",
+    "mgmt.bpl.reports.DroppedEventsTotalsTest.anApplianceWithoutPausedPVsKeepsTheTotalsOfItsEngine"
+   ],
+   "also": [],
+   "mutation": "paused one higher",
+   "reason": "cases 2 and 3 at typeChange"
+  },
+  {
+   "id": "g6",
+   "file": "org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsTotals.java",
+   "old": "typeChange.put(\"paused\", Long.toString(paused));",
+   "new": "typeChange.put(\"paused\", Long.toString(paused));\n        typeChange.put(\"events\", \"0\");",
+   "intended": [
+    "mgmt.bpl.reports.DroppedEventsTotalsTest.thePausedPVsAreAddedToTheTypeChangePVsAndToThePVs",
+    "mgmt.bpl.reports.DroppedEventsTotalsTest.anApplianceWithoutPausedPVsKeepsTheTotalsOfItsEngine"
+   ],
+   "also": [],
+   "mutation": "the samples of the type change are 0",
+   "reason": "cases 2 and 3 at typeChange"
+  },
+  {
+   "id": "g7",
+   "file": "org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsTotals.java",
+   "old": "Long.parseLong(String.valueOf(engine.get(\"pvs\"))) + paused));",
+   "new": "Long.parseLong(String.valueOf(engine.get(\"pvs\")))));",
+   "intended": [
+    "mgmt.bpl.reports.DroppedEventsTotalsTest.thePausedPVsAreAddedToTheTypeChangePVsAndToThePVs"
+   ],
+   "also": [],
+   "mutation": "the paused PVs are not added to the PVs",
+   "reason": "case 2 at pvs, 1234 where 1236"
+  },
+  {
+   "id": "g8",
+   "file": "org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsTotals.java",
+   "old": "Long.parseLong(String.valueOf(engine.get(\"pvs\"))) + paused));",
+   "new": "Long.parseLong(String.valueOf(engine.get(\"pvs\"))) + paused + 1));",
+   "intended": [
+    "mgmt.bpl.reports.DroppedEventsTotalsTest.thePausedPVsAreAddedToTheTypeChangePVsAndToThePVs",
+    "mgmt.bpl.reports.DroppedEventsTotalsTest.anApplianceWithoutPausedPVsKeepsTheTotalsOfItsEngine"
+   ],
+   "also": [],
+   "mutation": "the PVs one higher",
+   "reason": "cases 2 and 3 at pvs"
+  }
+ ]
+}

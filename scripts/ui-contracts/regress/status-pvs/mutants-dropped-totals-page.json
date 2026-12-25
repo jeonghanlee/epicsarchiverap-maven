@@ -1,0 +1,351 @@
+{
+ "about": "One row for each assertion of dropped-totals.test.mjs, the totals of dropped samples on the System and Operations pages. intended and also name the cases that fail.",
+ "tree": ".",
+ "paths": [
+  "src/main/org/epics/archiverappliance/mgmt/staticcontent",
+  "src/test/js/analyzer/dropped-totals.test.mjs"
+ ],
+ "tests": [
+  "src/test/js/analyzer/dropped-totals.test.mjs"
+ ],
+ "mutations": [
+  {
+   "id": "mj1",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "        return totals ? { pvs: totals[report.total].pvs, events: totals[report.total].events, worst } : { pvs: null, events: null, worst };\n    }\n",
+   "new": "    }\n",
+   "intended": [
+    "a row of a report with a total shows the total, not the rows cut at the limit",
+    "a row whose totals were not read is not filled from the rows"
+   ],
+   "also": [],
+   "mutation": "a row is filled from the rows of the report",
+   "reason": "pvs 1000 where 1200 is expected; pvs 1000 where null is expected"
+  },
+  {
+   "id": "mj2",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "        totals.pvs += number(appliance.pvs) || 0;\n",
+   "new": "        totals.pvs += DROPPED_KINDS.reduce((sum, kind) => sum + (number((appliance[kind] || {}).pvs) || 0), 0);\n",
+   "intended": [
+    "the totals of the cluster add the appliances that answered, kind by kind",
+    "the judgement counts every PV and every sample once"
+   ],
+   "also": [],
+   "mutation": "the PVs are counted once for each kind",
+   "reason": "pvs 1209 where 1205 is expected; pvs 1207 where 1203 is expected; the case of the appliances is not affected, its PVs equal the sum of the kinds"
+  },
+  {
+   "id": "j1",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "totals[kind].pvs += number(total.pvs) || 0;",
+   "new": "totals[kind].pvs = number(total.pvs) || 0;",
+   "intended": [
+    "the totals of the cluster add the appliances that answered, kind by kind"
+   ],
+   "also": [],
+   "mutation": "the PVs of a kind are those of the last appliance",
+   "reason": "1 at the PVs of the wrong time stamps, where 1201"
+  },
+  {
+   "id": "j2",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "totals[kind].events += number(total.events) || 0;",
+   "new": "totals[kind].events = number(total.events) || 0;",
+   "intended": [
+    "the totals of the cluster add the appliances that answered, kind by kind"
+   ],
+   "also": [],
+   "mutation": "the samples of a kind are those of the last appliance",
+   "reason": "4 at the samples of the wrong time stamps, where 3604"
+  },
+  {
+   "id": "j3",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "const total = appliance[kind] || {};",
+   "new": "const total = (kind === \"buffer\" ? null : appliance[kind]) || {};",
+   "intended": [
+    "the totals of the cluster add the appliances that answered, kind by kind",
+    "the judgement counts every PV and every sample once",
+    "a row of a report with a total shows the total, not the rows cut at the limit"
+   ],
+   "also": [],
+   "mutation": "the buffer totals are not read",
+   "reason": "1 at the buffer totals; 3 at the samples, 3607; 5 at the row of the buffer"
+  },
+  {
+   "id": "j4",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "const total = appliance[kind] || {};",
+   "new": "const total = (kind === \"typeChange\" ? null : appliance[kind]) || {};",
+   "intended": [
+    "the totals of the cluster add the appliances that answered, kind by kind",
+    "the judgement counts every PV and every sample once",
+    "a row of a report with a total shows the total, not the rows cut at the limit"
+   ],
+   "also": [],
+   "mutation": "the type change totals are not read",
+   "reason": "1 at the type change totals; 3 at the samples, 3650; 5 at the row of the type change"
+  },
+  {
+   "id": "j5",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "totals.events += number(total.events) || 0;",
+   "new": "totals.events += 0;",
+   "intended": [
+    "the totals of the cluster add the appliances that answered, kind by kind",
+    "the judgement counts every PV and every sample once",
+    "the judgement names the appliances that did not answer and the totals that were not read"
+   ],
+   "also": [],
+   "mutation": "the samples of the kinds are not added up",
+   "reason": "1 at events, 0 where 3661; 3 at events; 4 at its second text, which names the samples, 0 where 1"
+  },
+  {
+   "id": "j6",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "unread: Array.isArray(answer.unread) ? answer.unread.length : 0 }",
+   "new": "unread: Array.isArray(answer.unread) ? 0 : 0 }",
+   "intended": [
+    "the totals of the cluster add the appliances that answered, kind by kind",
+    "the judgement names the appliances that did not answer and the totals that were not read"
+   ],
+   "also": [],
+   "mutation": "the appliances that did not answer are not counted",
+   "reason": "1 at unread; 4 at its first text"
+  },
+  {
+   "id": "j7",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "if (!answer || !Array.isArray(answer.appliances)) {",
+   "new": "if (answer && !Array.isArray(answer.appliances)) {",
+   "intended": [
+    "an answer that is missing or has no appliances gives no totals"
+   ],
+   "also": [],
+   "mutation": "a missing answer is read",
+   "reason": "2 at the answer null, with an error"
+  },
+  {
+   "id": "j8",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "if (!answer || !Array.isArray(answer.appliances)) {",
+   "new": "if (!answer) {",
+   "intended": [
+    "an answer that is missing or has no appliances gives no totals"
+   ],
+   "also": [],
+   "mutation": "an answer without a list of appliances is read",
+   "reason": "2 at the answer {}, with an error"
+  },
+  {
+   "id": "j9",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "return { kind: \"bad\", pvs, events, text:",
+   "new": "return { kind: \"warn\", pvs, events, text:",
+   "intended": [
+    "the judgement counts every PV and every sample once"
+   ],
+   "also": [],
+   "mutation": "the kind of the judgement",
+   "reason": "3 at the kind"
+  },
+  {
+   "id": "j10",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "return { kind: \"bad\", pvs, events, text:",
+   "new": "return { kind: \"bad\", pvs: pvs + 1, events, text:",
+   "intended": [
+    "the judgement counts every PV and every sample once"
+   ],
+   "also": [],
+   "mutation": "the PVs of the judgement one higher",
+   "reason": "3 at the PVs"
+  },
+  {
+   "id": "j11",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "return { kind: \"bad\", pvs, events, text:",
+   "new": "return { kind: \"bad\", pvs, events: events + 1, text:",
+   "intended": [
+    "the judgement counts every PV and every sample once"
+   ],
+   "also": [],
+   "mutation": "the samples of the judgement one higher",
+   "reason": "3 at the samples"
+  },
+  {
+   "id": "j12",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "The stored data has holes.",
+   "new": "The stored data has gaps.",
+   "intended": [
+    "the judgement counts every PV and every sample once",
+    "the judgement names the appliances that did not answer and the totals that were not read"
+   ],
+   "also": [],
+   "mutation": "the words of the judgement",
+   "reason": "3 at the text; 4 at its second text"
+  },
+  {
+   "id": "j13",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "${events.toLocaleString()} sample",
+   "new": "${events} sample",
+   "intended": [
+    "the judgement counts every PV and every sample once"
+   ],
+   "also": [],
+   "mutation": "the samples written without separators",
+   "reason": "3 at the text"
+  },
+  {
+   "id": "j14",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "events > 1 ? \"s were\" : \" was\"",
+   "new": "events > 1 ? \" was\" : \"s were\"",
+   "intended": [
+    "the judgement counts every PV and every sample once",
+    "the judgement names the appliances that did not answer and the totals that were not read"
+   ],
+   "also": [],
+   "mutation": "the plural of the samples",
+   "reason": "3 at the text; 4 at its second text, 1 samples were"
+  },
+  {
+   "id": "j15",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "from ${pvs} PV${pvs > 1 ? \"s\" : \"\"}",
+   "new": "from ${pvs} PV${pvs > 1 ? \"\" : \"s\"}",
+   "intended": [
+    "the judgement counts every PV and every sample once",
+    "the judgement names the appliances that did not answer and the totals that were not read"
+   ],
+   "also": [],
+   "mutation": "the plural of the PVs",
+   "reason": "3 at the text; 4 at its second text, 1 PVs"
+  },
+  {
+   "id": "j16",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "appliance${totals.unread > 1 ? \"s\" : \"\"} did not answer.`",
+   "new": "appliance${totals.unread > 1 ? \"\" : \"s\"} did not answer.`",
+   "intended": [
+    "the judgement names the appliances that did not answer and the totals that were not read"
+   ],
+   "also": [],
+   "mutation": "the plural of the appliances",
+   "reason": "4 at its first text"
+  },
+  {
+   "id": "j17",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "holes.${missing ? ` ${missing}` : \"\"}`",
+   "new": "holes.`",
+   "intended": [
+    "the judgement names the appliances that did not answer and the totals that were not read"
+   ],
+   "also": [],
+   "mutation": "the appliances that did not answer are not named beside the holes",
+   "reason": "4 at its second text"
+  },
+  {
+   "id": "j18",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "The totals of dropped samples could not be read.",
+   "new": "The totals of dropped samples were not read.",
+   "intended": [
+    "the judgement names the appliances that did not answer and the totals that were not read"
+   ],
+   "also": [],
+   "mutation": "the words of a failed call",
+   "reason": "4 at its third text"
+  },
+  {
+   "id": "j19",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "did not answer.` : \"\";",
+   "new": "did not answer.` : \"All appliances answered.\";",
+   "intended": [
+    "the judgement counts every PV and every sample once",
+    "the judgement names the appliances that did not answer and the totals that were not read"
+   ],
+   "also": [],
+   "mutation": "a text when every appliance answered",
+   "reason": "4 at its fourth text; 3 at the end of its text"
+  },
+  {
+   "id": "j20",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "(number(b.eventsDropped) || 0) - (number(a.eventsDropped) || 0)",
+   "new": "(number(a.eventsDropped) || 0) - (number(b.eventsDropped) || 0)",
+   "intended": [
+    "a row of a report with a total shows the total, not the rows cut at the limit",
+    "a row whose totals were not read is not filled from the rows"
+   ],
+   "also": [],
+   "mutation": "the PV with the fewest samples is named",
+   "reason": "5 and 6 at worst, PV:0 where PV:7"
+  },
+  {
+   "id": "j21",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "const worst = rows && rows.length ?",
+   "new": "const worst = rows ?",
+   "intended": [
+    "a row of a report with a total shows the total, not the rows cut at the limit"
+   ],
+   "also": [],
+   "mutation": "the worst PV of an empty report is read",
+   "reason": "5 at the row of the buffer, with an error"
+  },
+  {
+   "id": "j22",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "events: totals[report.total].events, worst }",
+   "new": "events: totals[report.total].pvs, worst }",
+   "intended": [
+    "a row of a report with a total shows the total, not the rows cut at the limit"
+   ],
+   "also": [],
+   "mutation": "the samples of a row are its PVs",
+   "reason": "5 at the samples of its first row"
+  },
+  {
+   "id": "j23",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "pvs: rows.length, events: rows.reduce",
+   "new": "pvs: rows.length + 1, events: rows.reduce",
+   "intended": [
+    "the report of the slow PVs has no total and counts its rows"
+   ],
+   "also": [],
+   "mutation": "the PVs of the slow report one higher",
+   "reason": "7 at the PVs"
+  },
+  {
+   "id": "j24",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "sum + (number(row.eventsDropped) || 0), 0), worst }",
+   "new": "sum + (number(row.eventsDropped) || 0), 1), worst }",
+   "intended": [
+    "the report of the slow PVs has no total and counts its rows"
+   ],
+   "also": [],
+   "mutation": "the samples of the slow report one higher",
+   "reason": "7 at the samples"
+  },
+  {
+   "id": "j25",
+   "file": "src/main/org/epics/archiverappliance/mgmt/staticcontent/js/system/judge.js",
+   "old": "return rows ? { pvs: rows.length",
+   "new": "return rows || !rows ? { pvs: rows.length",
+   "intended": [
+    "the report of the slow PVs has no total and counts its rows"
+   ],
+   "also": [],
+   "mutation": "the slow report without rows is counted",
+   "reason": "7 at its second row, with an error"
+  }
+ ]
+}

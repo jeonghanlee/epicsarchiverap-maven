@@ -1,0 +1,306 @@
+{
+  "mutations": [
+    {
+      "id": "X1",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": ".y0((p) => scale(p.low)).y1((p) => scale(p.high)).curve(curve);",
+      "new": ".y0(() => scale(0)).y1((p) => scale(p.high)).curve(curve);",
+      "intended": [
+        "C2"
+      ],
+      "also": [
+        "C3",
+        "C4",
+        "C5",
+        "C8",
+        "C10"
+      ]
+    },
+    {
+      "id": "X2",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "const drawnValue = (s, p) => (stacked ? layerHeight(layers.get(s.name), p, heldLayers) : p.v);",
+      "new": "const drawnValue = (s, p) => p.v;",
+      "intended": [
+        "C6"
+      ],
+      "also": []
+    },
+    {
+      "id": "X3",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "const heldLayers = options.shape !== \"line\" && options.shape !== \"smooth\";",
+      "new": "const heldLayers = true;",
+      "intended": [
+        "C3"
+      ],
+      "also": [
+        "C6",
+        "C8"
+      ]
+    },
+    {
+      "id": "X4",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "smooth: stacked ? d3.curveLinear : d3.curveMonotoneX",
+      "new": "smooth: d3.curveMonotoneX",
+      "intended": [
+        "C8"
+      ],
+      "also": []
+    },
+    {
+      "id": "X5",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "if (stacked && options.shape === \"smooth\") {",
+      "new": "if (stacked && options.shape === \"none\") {",
+      "intended": [
+        "C8"
+      ],
+      "also": []
+    },
+    {
+      "id": "X6",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "const stacked = full && display.stack === true && display.split !== \"signal\";",
+      "new": "const stacked = full && display.stack === true;",
+      "intended": [
+        "C9"
+      ],
+      "also": []
+    },
+    {
+      "id": "X7",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "? [0, ...members.flatMap((s) => layers.get(s.name).runs.flatMap((run) => run.map((entry) => entry.high)))]",
+      "new": "? members.flatMap((s) => s.points.map((p) => p.v))",
+      "intended": [
+        "C7"
+      ],
+      "also": []
+    },
+    {
+      "id": "X8",
+      "file": "staticcontent/js/aa/chart/state.js",
+      "old": "display.stack = booleanOf(first(parameters, \"stack\")) ?? false;",
+      "new": "display.stack = false;",
+      "intended": [
+        "C2"
+      ],
+      "also": [
+        "C3",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C10",
+        "C11"
+      ]
+    },
+    {
+      "id": "X9",
+      "file": "retrieval/staticcontent/viewer/viewer.js",
+      "old": "stack.addEventListener(\"change\", () => apply({ stack: stack.checked }));",
+      "new": "stack.addEventListener(\"change\", () => apply({}));",
+      "intended": [
+        "C4"
+      ],
+      "also": []
+    },
+    {
+      "id": "X10",
+      "file": "mgmt/staticcontent/js/operations.js",
+      "old": "query.set(\"stack\", \"true\");",
+      "new": "query.delete(\"stack\");",
+      "intended": [
+        "C11"
+      ],
+      "also": []
+    },
+    {
+      "id": "X11",
+      "file": "mgmt/staticcontent/js/operations.js",
+      "old": "${prefix}:${appliance.identity}:engine:eventRate",
+      "new": "${prefix}:${appliance.identity}:engine:dataRate",
+      "intended": [
+        "C11"
+      ],
+      "also": []
+    },
+    {
+      "id": "X12",
+      "file": "staticcontent/js/aa/chart/series.js",
+      "old": "const layers = new Map();\n    for (const s of series) {\n        const sidesAt = sidesWalker(s.points, gapOf(s), held);",
+      "new": "const layers = new Map();\n    for (const s of series.slice().reverse()) {\n        const sidesAt = sidesWalker(s.points, gapOf(s), held);",
+      "intended": [
+        "C5"
+      ],
+      "also": [
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C8",
+        "C10"
+      ]
+    },
+    {
+      "id": "X13",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "stackLayers(seriesOf([unit]), gapOf, heldLayers)",
+      "new": "stackLayers(seriesOf(units), gapOf, heldLayers)",
+      "intended": [
+        "C10"
+      ],
+      "also": []
+    },
+    {
+      "id": "X14",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "const stacked = full && display.stack === true && display.split !== \"signal\";",
+      "new": "const stacked = full && (display.stack === true || drawn.length > 2) && display.split !== \"signal\";",
+      "intended": [
+        "C4"
+      ],
+      "also": [
+        "C8"
+      ]
+    },
+    {
+      "id": "X15",
+      "file": "retrieval/staticcontent/viewer/viewer.js",
+      "old": "stack.addEventListener(\"change\", () => apply({ stack: stack.checked }));",
+      "new": "stack.addEventListener(\"change\", () => apply({ stack: true }));",
+      "intended": [
+        "C4"
+      ],
+      "also": []
+    },
+    {
+      "id": "X16",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "makeValueScale(stacked ? \"linear\" : asked,",
+      "new": "makeValueScale(stacked ? \"sqrt\" : asked,",
+      "intended": [
+        "C7"
+      ],
+      "also": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C8",
+        "C10"
+      ]
+    },
+    {
+      "id": "X17",
+      "file": "staticcontent/js/aa/chart/state.js",
+      "old": "if (display.stack === true) parameters.set(\"stack\", \"true\");",
+      "new": "if (display.stack === true) { parameters.set(\"stack\", \"true\"); parameters.delete(\"shape\"); }",
+      "intended": [
+        "C8"
+      ],
+      "also": []
+    },
+    {
+      "id": "X18",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "const bySignal = display.split === \"signal\" && drawn.length > 1;",
+      "new": "const bySignal = display.split === \"signal\" && drawn.length > 3;",
+      "intended": [
+        "C9"
+      ],
+      "also": []
+    },
+    {
+      "id": "X19",
+      "file": "mgmt/staticcontent/js/operations.js",
+      "old": "node(\"span\", null, rate, \" \", node(\"a\", { href: history }, \"History\"))",
+      "new": "node(\"span\", null, rate, \" \", node(\"a\", { href: history }, \"History\"), \" \", node(\"a\", { href: history }, \"History\"))",
+      "intended": [
+        "C11"
+      ],
+      "also": []
+    },
+    {
+      "id": "X20",
+      "file": "mgmt/staticcontent/js/operations.js",
+      "old": "[\"Samples per second\", \"The sample rates of all active PVs added up;",
+      "new": "[\"Samples each second\", \"The sample rates of all active PVs added up;",
+      "intended": [
+        "C11"
+      ],
+      "also": []
+    },
+    {
+      "id": "X21",
+      "file": "mgmt/staticcontent/js/operations.js",
+      "old": "return `analyzer.html?${query}`;",
+      "new": "return `archive.html?${query}`;",
+      "intended": [
+        "C11"
+      ],
+      "also": []
+    },
+    {
+      "id": "X22",
+      "file": "mgmt/staticcontent/js/operations.js",
+      "old": "const HISTORY_MS = 24 * 3600 * 1000;",
+      "new": "const HISTORY_MS = 12 * 3600 * 1000;",
+      "intended": [
+        "C11"
+      ],
+      "also": []
+    },
+    {
+      "id": "X23",
+      "file": "mgmt/staticcontent/js/operations.js",
+      "old": "const to = new Date();",
+      "new": "const to = new Date(Date.now() - 3600000);",
+      "intended": [
+        "C11"
+      ],
+      "also": []
+    },
+    {
+      "id": "X24",
+      "file": "retrieval/staticcontent/viewer/viewer.js",
+      "old": "`${loaded.length} signals retrieved.`;",
+      "new": "`${loaded.length} signals read.`;",
+      "intended": [
+        "C2"
+      ],
+      "also": [
+        "C3",
+        "C5",
+        "C6",
+        "C8",
+        "C9",
+        "C10",
+        "C11"
+      ]
+    },
+    {
+      "id": "X25",
+      "file": "retrieval/staticcontent/viewer/viewer.js",
+      "old": "`${loaded.length} signals retrieved.`;",
+      "new": "`${loaded.length} signals retrieved.`; setTimeout(() => { throw new Error('mutated copy'); }, 0);",
+      "intended": [
+        "page-error"
+      ],
+      "also": []
+    },
+    {
+      "id": "X26",
+      "file": "retrieval/staticcontent/viewer/viewer.js",
+      "old": "stack.checked = display.stack === true;",
+      "new": "stack.checked = true;",
+      "intended": [
+        "C4"
+      ],
+      "also": []
+    }
+  ]
+}

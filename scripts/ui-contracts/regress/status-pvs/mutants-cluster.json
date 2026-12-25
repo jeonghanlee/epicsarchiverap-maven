@@ -1,0 +1,120 @@
+{
+ "about": "One row for each assertion of StatusPVsClusterTest. intended and also name the cases that fail.",
+ "tree": "src/main",
+ "tests": "StatusPVsClusterTest",
+ "mutations": [
+  {
+   "id": "q0",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "this.namePrefix = namePart(prefix) + \":\" + namePart(identity) + \":\";",
+   "new": "this.namePrefix = namePart(prefix) + \":\";",
+   "intended": [
+    "mgmt.pva.StatusPVsClusterTest.namesDifferByIdentity",
+    "mgmt.pva.StatusPVsClusterTest.clientReadsEveryFixedMeasureOfEachAppliance",
+    "mgmt.pva.StatusPVsClusterTest.eachApplianceArchivesItsOwnStatusPV"
+   ],
+   "also": [],
+   "mutation": "the names are built without the identity",
+   "reason": "cases 1 and 2: no name with an identity answers within 120 s; case 3: the name never connects, so the status is not Being archived after 240 s"
+  },
+  {
+   "id": "q1",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "private static final String NT_SCALAR = \"epics:nt/NTScalar:1.0\";",
+   "new": "private static final String NT_SCALAR = \"epics:nt/NTScalar:2.0\";",
+   "intended": [
+    "mgmt.pva.StatusPVsClusterTest.clientReadsEveryFixedMeasureOfEachAppliance"
+   ],
+   "also": [],
+   "mutation": "the structure has another type name",
+   "reason": "case 2 at the type name of engine:eventRate; the engine does not read the type name, so case 3 passes"
+  },
+  {
+   "id": "q2",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "new PVADouble(\"value\", 0.0)",
+   "new": "new PVADouble(\"val\", 0.0)",
+   "intended": [
+    "mgmt.pva.StatusPVsClusterTest.clientReadsEveryFixedMeasureOfEachAppliance",
+    "mgmt.pva.StatusPVsClusterTest.eachApplianceArchivesItsOwnStatusPV"
+   ],
+   "also": [],
+   "mutation": "the value field has another name",
+   "reason": "case 2 at the type of the value; case 3, whose PV has no value to archive or to read"
+  },
+  {
+   "id": "q3",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "new Measure(\"engine:pvCount\", \"count\",",
+   "new": "new Measure(\"engine:pvCount\", \"counts\",",
+   "intended": [
+    "mgmt.pva.StatusPVsClusterTest.clientReadsEveryFixedMeasureOfEachAppliance"
+   ],
+   "also": [],
+   "mutation": "the unit of engine:pvCount",
+   "reason": "case 2 at the unit of engine:pvCount"
+  },
+  {
+   "id": "q4",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "new Measure(\"engine:pvCount\", \"count\", \"Channels of the engine\"), \"Total PV count\");",
+   "new": "new Measure(\"engine:pvCount\", \"count\", \"Channels of the engine\"), \"Paused PV count\");",
+   "intended": [
+    "mgmt.pva.StatusPVsClusterTest.eachApplianceArchivesItsOwnStatusPV"
+   ],
+   "also": [],
+   "mutation": "engine:pvCount read from the paused count",
+   "reason": "case 3 at the value, 0 where 1"
+  },
+  {
+   "id": "q5",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "target.alarm.set(PVAAlarm.AlarmSeverity.NO_ALARM, PVAAlarm.AlarmStatus.NO_STATUS, \"\");",
+   "new": "target.alarm.set(PVAAlarm.AlarmSeverity.MINOR, PVAAlarm.AlarmStatus.NO_STATUS, \"\");",
+   "intended": [
+    "mgmt.pva.StatusPVsClusterTest.eachApplianceArchivesItsOwnStatusPV"
+   ],
+   "also": [],
+   "mutation": "a good reading is published with severity MINOR",
+   "reason": "case 3 at the severity, 1 where 0"
+  },
+  {
+   "id": "q6",
+   "file": "org/epics/archiverappliance/retrieval/mimeresponses/JSONResponse.java",
+   "old": "DBRTimeEvent evnt = (DBRTimeEvent)e;",
+   "new": "DBRTimeEvent evnt = (DBRTimeEvent)e;\n\t\tif (evnt != null) return;",
+   "intended": [
+    "mgmt.pva.StatusPVsClusterTest.eachApplianceArchivesItsOwnStatusPV"
+   ],
+   "also": [],
+   "mutation": "the JSON answer of retrieval holds no sample",
+   "reason": "case 3 at the samples"
+  },
+  {
+   "id": "q7",
+   "file": "org/epics/archiverappliance/mgmt/bpl/GetPVStatusAction.java",
+   "old": "pvStatusInfo.put(\"appliance\", typeInfo.getApplianceIdentity());",
+   "new": "pvStatusInfo.put(\"appliance\", typeInfo.getApplianceIdentity() + \"x\");",
+   "intended": [
+    "mgmt.pva.StatusPVsClusterTest.eachApplianceArchivesItsOwnStatusPV"
+   ],
+   "also": [],
+   "mutation": "getPVStatus names another appliance",
+   "reason": "case 3 at the appliance of the status"
+  },
+  {
+   "id": "q8",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "this.namePrefix = namePart(prefix) + \":\" + namePart(identity) + \":\";\n        this.identity = identity;\n        this.engineURL = engineURL;\n        this.etlURL = etlURL;\n        this.retrievalURL = retrievalURL;\n        this.ownProcessMetrics = ownProcessMetrics;\n        this.pausedForTypeChange = pausedForTypeChange;\n        List<Measure> fixed = new ArrayList<>(ENGINE_DETAILS.keySet());\n        fixed.addAll(DROPPED_KINDS.keySet());\n        fixed.addAll(List.of(ENGINE_HEAP, ETL_HEAP, RETRIEVAL_HEAP, MGMT_HEAP, HOST_LOAD));\n        for (Measure measure : fixed) {\n            published.put(measure.name(), new Published(server, namePrefix + measure.name(), measure));",
+   "new": "this.namePrefix = namePart(prefix) + \":\" + namePart(identity.equals(\"appliance1\") ? \"hidden\" : identity) + \":\";\n        this.identity = identity;\n        this.engineURL = engineURL;\n        this.etlURL = etlURL;\n        this.retrievalURL = retrievalURL;\n        this.ownProcessMetrics = ownProcessMetrics;\n        this.pausedForTypeChange = pausedForTypeChange;\n        List<Measure> fixed = new ArrayList<>(ENGINE_DETAILS.keySet());\n        fixed.addAll(DROPPED_KINDS.keySet());\n        fixed.addAll(List.of(ENGINE_HEAP, ETL_HEAP, RETRIEVAL_HEAP, MGMT_HEAP, HOST_LOAD));\n        for (Measure measure : fixed) {\n            published.put(measure.name(), new Published(server, namePrefix + measure.name(), measure));\n            if (identity.equals(\"appliance0\")) new Published(server, namePart(prefix) + \":appliance1:\" + measure.name(), measure);",
+   "intended": [
+    "mgmt.pva.StatusPVsClusterTest.namesDifferByIdentity",
+    "mgmt.pva.StatusPVsClusterTest.eachApplianceArchivesItsOwnStatusPV"
+   ],
+   "also": [],
+   "mutation": "the PVA server of appliance0 serves the names of both identities and appliance1 serves none of its own",
+   "reason": "case 1 at the comparison of the two server addresses; case 3 at the name of appliance1, a PV that is never updated"
+  }
+ ],
+ "run": "integration"
+}

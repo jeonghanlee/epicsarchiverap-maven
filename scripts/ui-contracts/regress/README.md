@@ -37,8 +37,82 @@ A legacy run uses the static content inside the WARs; the other kinds use the st
   run has one, an oracle (`*-oracle.py`; `m42/` uses ROOT through `step5_oracle.C`, prepared by `step5_prepare.py`). `m3/tab-alert.cjs` is read by four M3 drivers, and
   `address-validator.cjs`, the check of a written address against `docs/analyzer-address.openapi.json`, by `m2/t4-driver.cjs` and `grid/grid-driver.cjs`.
 - `m3/softioc-m3.sh`, `m2/softioc-with-fixture.sh`, `m5/step6/softioc-m5.sh`: the soft IOC of a run with the shipped fixtures of `src/resources/test`; the run `grid` uses the one of `m2/`.
+- `status-pvs/`: the system checks of the status PVs that an appliance publishes with pvAccess, which `run-regress.sh` does not run and which use no browser. `run.bash RUN_DIR`
+  starts one appliance with the soft IOC `softioc.sh` and runs `command.bash` inside the namespace; that script reads the PVs with `pvxget` (in the folder `PVXS_BIN`) and with
+  `pvget` and `pvmonitor` of EPICS base (in the folder `EPICS_BASE_BIN`) and judges with `judge.pl`. It also needs `TOMCAT_HOME` and `T1_SOFTIOC`.
+- `stacked-trend/`: the browser contract of the stacked drawing of the Trend and of the History link of the Operations page, which `run-regress.sh` does not run.
+  `run.bash RUN_DIR [SOURCE_ROOT]` starts one appliance with the soft IOC `m3/softioc-m3.sh` and the static content of the working tree, or of a copy of
+  `src/main/org/epics/archiverappliance`, and runs `command.sh` inside the namespace; that script archives four generated records and the event rate status PV, writes their
+  history with `AnalyzerFixtureData` and runs `driver.cjs`, which compares the drawn layers, marks and pins with the sums of the written samples.
+- `series-common.bash`, `series-node.bash`, `series-maven.bash`, `status-pvs/series-system.bash`, `stacked-trend/series.bash` and the `mutants*.json` files: the series of
+  mutated copies, described below.
 - The scripts read their locations from the environment of the runner: `REPO`, `GEN_CP`, `DRIVER_DIR` (the folder of the run), `PLAYWRIGHT_CORE`,
   `CHROME_PATH`, `ROOT_BIN`.
+
+## Status PVs and stacked drawing
+
+### The checks and when to run them
+
+A run starts its own appliance in a private network namespace and changes nothing outside its run folder.
+
+| Entry point | Checks | Run it when | Needs | Time | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| `status-pvs/run.bash RUN_DIR` | The eleven checks C1 to C11 below on one real appliance | `StatusPVs.java`, `PvaServlet.java` or one of the two `DroppedEventsTotals.java` changes | The four WARs (`WAR_SOURCE`, default `target`), `TOMCAT_HOME`, `T1_SOFTIOC`, `PVXS_BIN`, `EPICS_BASE_BIN` | about 30 minutes | `checks 11, passed 11, failed 0, incomplete 0` and `VERDICT Passed`; exit status 0 passed, 1 a check failed, 3 a check is incomplete |
+| `stacked-trend/run.bash RUN_DIR` | The eleven checks C1 to C11 below in Chromium | `draw.js`, `series.js`, `state.js` of the chart, `viewer.js` or `operations.js` changes | The four WARs, `TOMCAT_HOME`, `T1_SOFTIOC`, `PLAYWRIGHT_CORE`, `CHROME_PATH` | about 5 minutes | `declared 11, ran 11, failed 0, incomplete 0, page errors 0` and `VERDICT Passed`; exit status 0, 1 a check failed or a page reported an error, 3 a check is incomplete |
+
+`STATUS_CHECKS` and `TREND_CHECKS` limit a run to the checks they name, separated by spaces.
+
+The checks of `status-pvs`:
+
+- C1: every measure is a PV with the type `epics:nt/NTScalar:1.0`, a double value, a time stamp, an alarm and its unit.
+- C2: every PV is updated every 60 s.
+- C3: the PV counts of the engine include the archived status PVs.
+- C4: the event rate is that of the archived channels.
+- C5: the PVs of a store are the size and the usable space of its file system.
+- C6: the load average is that of the host.
+- C7: the heap of each of the four components is published and changes.
+- C8: the archived samples of every status PV are its published updates.
+- C9: a component that does not answer makes its own measures INVALID with their values kept, and no other measure.
+- C10: the totals of dropped samples are those of the channels.
+- C11: after a restart of the appliance the PVs answer again, the totals start at 0 and the engine archives on.
+
+The checks of `stacked-trend`:
+
+- C1: the samples in the store are those the run wrote; a condition of the other checks.
+- C2: the signals of a unit are stacked in series order, the first at the bottom, and a step line stacks the held values.
+- C3: a straight line stacks the values on the straight lines between the samples.
+- C4: the checkbox of the display settings switches the drawing and the address parameter `stack`.
+- C5: the order of the layers is that of the series.
+- C6: a sample and a pin are drawn at the height their layer gives, and the text of the pin keeps the own value.
+- C7: the value axis of a stacked unit is linear, holds zero and is made from the tops of the layers.
+- C8: a stacked drawing draws Line Smooth as straight lines and says so under the plot.
+- C9: with `split=signal` nothing is stacked.
+- C10: each unit is stacked on its own axis.
+- C11: the Operations page links, beside Samples per second, to the viewer with the event rate PV of each appliance, the stacked drawing and the last 24 hours.
+
+### The series of mutated copies and when to run them
+
+A series does not test the product. It proves that a check can fail: it runs the check on an unchanged copy, which must pass, and on one copy for each row of a mutation
+table, in which one line of the shipped code is changed, and it compares what failed with what the row names. Run a series when the check or the test it proves changes, or
+when a row is added; a change of the product code alone calls for the checks above and the tests, not for a series. A row holds `id`, `file` (relative to the `tree` of its
+table), `old` and `new` (the text changed, which occurs once), `intended` and `also` (the names that fail), `mutation` and `reason` (what the change is and why those names
+fail, written before the row first ran). `BUILD_MUTANTS` names the `build-mutants.py` of the test-framework skill, which builds the copies and refuses a row that does not apply.
+Beside it, `status-pvs/series-system.bash` and `stacked-trend/series.bash` need what their `run.bash` needs in the table above, `series-maven.bash` needs JDK 21 and a local Maven
+repository that holds the dependencies, because it runs Maven offline, and `series-node.bash` needs `node`.
+
+| Table | Runner | Proves | Rows | Time |
+| --- | --- | --- | --- | --- |
+| `status-pvs/mutants-system.json` | `status-pvs/series-system.bash OUT [ID...]` | `status-pvs/command.bash` and `judge.pl` | 41 | one WAR build of about a minute and one run of 6 to 30 minutes for each row; `SERIES_JOBS` sets the appliances that run at a time (default 1) |
+| `status-pvs/mutants-unit.json` | `series-maven.bash TABLE OUT [ID...]` | `mgmt.pva.StatusPVsTest` | 46 | under a minute for each row |
+| `status-pvs/mutants-dropped-totals.json` | `series-maven.bash TABLE OUT [ID...]` | `DroppedEventsTotalsTest` of the engine and of mgmt | 19 | under a minute for each row |
+| `status-pvs/mutants-cluster.json` | `series-maven.bash TABLE OUT [ID...]` | `mgmt.pva.StatusPVsClusterTest`, through `scripts/release-verification/run-integration.sh` | 9 | about 6 minutes for each row; needs `EPICS_BIN`, `PVXS_BIN`, `TOMCAT_HOME` |
+| `status-pvs/mutants-dropped-totals-page.json` | `series-node.bash TABLE OUT [ID...]` | `src/test/js/analyzer/dropped-totals.test.mjs` | 27 | seconds |
+| `stacked-trend/mutants-layers.json` | `series-node.bash TABLE OUT [ID...]` | `src/test/js/analyzer/stack-address.test.mjs` and `stack-layers.test.mjs` | 35 | under a minute |
+| `stacked-trend/mutants.json` | `stacked-trend/series.bash OUT [ID...]` | `stacked-trend/driver.cjs` | 26 | about 5 minutes for each row |
+
+Every runner prints `X0 passed`, one line for each row (`failed as named`, `DIFFERS`, `void` or `Incomplete`) and `series: N copies, M failed as named`; its exit status is 0
+when every row failed as named. A row that differs is examined before it runs again: either its prediction was wrong, and the corrected one is derived from the change and
+the row runs again unchanged, or the check has a fault. `OUT` is a new folder under `work/`.
 
 ## Provenance and limits
 

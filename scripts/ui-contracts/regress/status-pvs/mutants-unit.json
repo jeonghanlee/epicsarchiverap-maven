@@ -1,0 +1,598 @@
+{
+ "about": "One row for each assertion of mgmt.pva.StatusPVsTest. intended and also name the cases that fail.",
+ "tree": "src/main",
+ "tests": "StatusPVsTest",
+ "mutations": [
+  {
+   "id": "s1",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "                \"Event Rate (in events/sec)\");",
+   "new": "                \"Data Rate (in bytes/sec)\");",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theEngineMeasuresAreThoseOfItsReport",
+    "mgmt.pva.StatusPVsTest.aNumberWithSeparatorsOfThousandsIsRead",
+    "mgmt.pva.StatusPVsTest.aReportThatIsNotJSONMakesItsComponentInvalid",
+    "mgmt.pva.StatusPVsTest.aPrefixAndAnIdentityWithCharactersNoPVNameHoldsAreNamedWithUnderscores"
+   ],
+   "also": [],
+   "mutation": "engine:eventRate read from the field of the data rate",
+   "reason": "the cases that read engine:eventRate after a good reading or keep it after a failed one"
+  },
+  {
+   "id": "s2",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "Double.parseDouble(String.valueOf(text).replace(\",\", \"\"))",
+   "new": "Double.parseDouble(String.valueOf(text))",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.aNumberWithSeparatorsOfThousandsIsRead"
+   ],
+   "also": [],
+   "mutation": "a separator of thousands is not removed"
+  },
+  {
+   "id": "s3",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "                    entry.getValue()\n                            .alarm\n                            .set(PVAAlarm.AlarmSeverity.INVALID, PVAAlarm.AlarmStatus.DRIVER, name + \" gave no reading\");\n",
+   "new": "",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAfterItsLimitIsInvalidOnItsMeasuresOnlyAndKeepsItsValues",
+    "mgmt.pva.StatusPVsTest.aReportThatIsNotJSONMakesItsComponentInvalid"
+   ],
+   "also": [],
+   "mutation": "the severity is not set after a failed reading"
+  },
+  {
+   "id": "s4",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "if (owned.stream().anyMatch(entry.getKey()::startsWith)) {",
+   "new": "if (true) {",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAfterItsLimitIsInvalidOnItsMeasuresOnlyAndKeepsItsValues",
+    "mgmt.pva.StatusPVsTest.aComponentThatRefusesTheConnectionIsInvalid",
+    "mgmt.pva.StatusPVsTest.aComponentWithoutAProcessReadingYetIsInvalid"
+   ],
+   "also": [],
+   "mutation": "a component without a reading makes every measure INVALID"
+  },
+  {
+   "id": "s5",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "                    entry.getValue()\n                            .alarm\n",
+   "new": "                    entry.getValue().value.set(0.0);\n                    entry.getValue()\n                            .alarm\n",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAfterItsLimitIsInvalidOnItsMeasuresOnlyAndKeepsItsValues",
+    "mgmt.pva.StatusPVsTest.aReportThatIsNotJSONMakesItsComponentInvalid"
+   ],
+   "also": [],
+   "mutation": "the value is cleared with the severity"
+  },
+  {
+   "id": "s6",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "this.namePrefix = namePart(prefix) + \":\" + namePart(identity) + \":\";",
+   "new": "this.namePrefix = namePart(prefix) + \":\";",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.everyFixedMeasureIsAnNTScalarWithoutAReadingBeforeTheFirstUpdate",
+    "mgmt.pva.StatusPVsTest.theEngineMeasuresAreThoseOfItsReport",
+    "mgmt.pva.StatusPVsTest.aNumberWithSeparatorsOfThousandsIsRead",
+    "mgmt.pva.StatusPVsTest.theDroppedTotalsAreTheSamplesOfTheEngine",
+    "mgmt.pva.StatusPVsTest.theStoresOfTheReportArePublishedWithTheirFileSystemValues",
+    "mgmt.pva.StatusPVsTest.theHeapAndTheLoadAreTheLastReadingOfEachComponent",
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAfterItsLimitIsInvalidOnItsMeasuresOnlyAndKeepsItsValues",
+    "mgmt.pva.StatusPVsTest.aComponentThatRefusesTheConnectionIsInvalid",
+    "mgmt.pva.StatusPVsTest.aReportThatIsNotJSONMakesItsComponentInvalid",
+    "mgmt.pva.StatusPVsTest.anAnswerOtherThanHTTP200IsNoReading",
+    "mgmt.pva.StatusPVsTest.aReportWithoutOneOfItsMeasuresIsNoReading",
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAgainReturnsToNoAlarm",
+    "mgmt.pva.StatusPVsTest.aComponentWithoutAProcessReadingYetIsInvalid",
+    "mgmt.pva.StatusPVsTest.anEmptyStorageReportPublishesNoStoreAndIsNoFailure",
+    "mgmt.pva.StatusPVsTest.aPrefixAndAnIdentityWithCharactersNoPVNameHoldsAreNamedWithUnderscores"
+   ],
+   "also": [],
+   "mutation": "the identity is left out of the name",
+   "reason": "the list of names, and every case that reads a PV by a name with the identity; the case of the closed publisher expects no answer"
+  },
+  {
+   "id": "s7",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "readings.get(readings.size() - 1)",
+   "new": "readings.get(0)",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theHeapAndTheLoadAreTheLastReadingOfEachComponent",
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAfterItsLimitIsInvalidOnItsMeasuresOnlyAndKeepsItsValues",
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAgainReturnsToNoAlarm",
+    "mgmt.pva.StatusPVsTest.anEmptyStorageReportPublishesNoStoreAndIsNoFailure"
+   ],
+   "also": [],
+   "mutation": "the first process reading is published in place of the last"
+  },
+  {
+   "id": "s8",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "            target.pv.close();\n",
+   "new": "",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.aClosedPublisherServesNoPV"
+   ],
+   "also": [],
+   "mutation": "the PVs are not closed",
+   "reason": "only the case of the closed publisher reads a PV after the close; the PVA server accepts a second PV of a name it serves"
+  },
+  {
+   "id": "s9",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "this.namePrefix = namePart(prefix) + \":\" + namePart(identity) + \":\";",
+   "new": "this.namePrefix = namePart(prefix) + \":\" + identity + \":\";",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.aPrefixAndAnIdentityWithCharactersNoPVNameHoldsAreNamedWithUnderscores"
+   ],
+   "also": [],
+   "mutation": "the identity is taken as it is, without underscores"
+  },
+  {
+   "id": "u1",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "private static final String NT_SCALAR = \"epics:nt/NTScalar:1.0\";",
+   "new": "private static final String NT_SCALAR = \"epics:nt/NTScalar:2.0\";",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.everyFixedMeasureIsAnNTScalarWithoutAReadingBeforeTheFirstUpdate"
+   ],
+   "also": [],
+   "mutation": "the type name of the structure",
+   "reason": "A at the type"
+  },
+  {
+   "id": "u2",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "alarm = new PVAAlarm(PVAAlarm.AlarmSeverity.INVALID, PVAAlarm.AlarmStatus.UNDEFINED, NO_READING);",
+   "new": "alarm = new PVAAlarm(PVAAlarm.AlarmSeverity.NO_ALARM, PVAAlarm.AlarmStatus.UNDEFINED, NO_READING);",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.everyFixedMeasureIsAnNTScalarWithoutAReadingBeforeTheFirstUpdate"
+   ],
+   "also": [],
+   "mutation": "a PV starts without an alarm",
+   "reason": "A at the severity before the first update"
+  },
+  {
+   "id": "u3",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "private static final String NO_READING = \"no reading yet\";",
+   "new": "private static final String NO_READING = \"none yet\";",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.everyFixedMeasureIsAnNTScalarWithoutAReadingBeforeTheFirstUpdate"
+   ],
+   "also": [],
+   "mutation": "the message before the first reading",
+   "reason": "A at the message"
+  },
+  {
+   "id": "u4",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "                \"Data Rate (in bytes/sec)\");",
+   "new": "                \"Event Rate (in events/sec)\");",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theEngineMeasuresAreThoseOfItsReport"
+   ],
+   "also": [],
+   "mutation": "engine:dataRate read from the event rate",
+   "reason": "B at engine:dataRate, 38.85 where 886.87"
+  },
+  {
+   "id": "u5",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "new Measure(\"engine:pvCount\", \"count\", \"Channels of the engine\"), \"Total PV count\");",
+   "new": "new Measure(\"engine:pvCount\", \"count\", \"Channels of the engine\"), \"Paused PV count\");",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theEngineMeasuresAreThoseOfItsReport"
+   ],
+   "also": [],
+   "mutation": "engine:pvCount read from the paused count",
+   "reason": "B at engine:pvCount, 0 where 20"
+  },
+  {
+   "id": "u6",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "                \"Connected PV count\");",
+   "new": "                \"Disconnected PV count\");",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theEngineMeasuresAreThoseOfItsReport"
+   ],
+   "also": [],
+   "mutation": "engine:connectedPVCount read from the disconnected count",
+   "reason": "B at engine:connectedPVCount, 0 where 20"
+  },
+  {
+   "id": "u7",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "                \"Disconnected PV count\");",
+   "new": "                \"Total PV count\");",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theEngineMeasuresAreThoseOfItsReport"
+   ],
+   "also": [],
+   "mutation": "engine:disconnectedPVCount read from the total",
+   "reason": "B at engine:disconnectedPVCount, 20 where 0"
+  },
+  {
+   "id": "u8",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "\"Paused channels of the engine\"), \"Paused PV count\");",
+   "new": "\"Paused channels of the engine\"), \"Total PV count\");",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theEngineMeasuresAreThoseOfItsReport"
+   ],
+   "also": [],
+   "mutation": "engine:pausedPVCount read from the total",
+   "reason": "B at engine:pausedPVCount, 20 where 0"
+  },
+  {
+   "id": "u9",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "                \"Time consumed for writing samplebuffers to STS (in secs)\");",
+   "new": "                \"Write period (in secs)\");",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theEngineMeasuresAreThoseOfItsReport"
+   ],
+   "also": [],
+   "mutation": "engine:writeSeconds read from the write period",
+   "reason": "B at engine:writeSeconds, 10 where 0.01"
+  },
+  {
+   "id": "u10",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "\"Seconds between two writes\"), \"Write period (in secs)\");",
+   "new": "\"Seconds between two writes\"), \"Time consumed for writing samplebuffers to STS (in secs)\");",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theEngineMeasuresAreThoseOfItsReport",
+    "mgmt.pva.StatusPVsTest.aReportWithoutOneOfItsMeasuresIsNoReading"
+   ],
+   "also": [],
+   "mutation": "engine:writePeriod read from the write seconds",
+   "reason": "B at engine:writePeriod, 0.01 where 10; K, because the report without the write period then misses no measure"
+  },
+  {
+   "id": "u11",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "new Measure(\"engine:eventRate\", \"events/s\",",
+   "new": "new Measure(\"engine:eventRate\", \"events/sec\",",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theEngineMeasuresAreThoseOfItsReport"
+   ],
+   "also": [],
+   "mutation": "the unit of engine:eventRate",
+   "reason": "B at the unit events/s"
+  },
+  {
+   "id": "u12",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "new Measure(\"engine:dataRate\", \"bytes/s\",",
+   "new": "new Measure(\"engine:dataRate\", \"bytes/sec\",",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theEngineMeasuresAreThoseOfItsReport"
+   ],
+   "also": [],
+   "mutation": "the unit of engine:dataRate",
+   "reason": "B at the unit bytes/s"
+  },
+  {
+   "id": "u13",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "new Measure(\"engine:pvCount\", \"count\",",
+   "new": "new Measure(\"engine:pvCount\", \"counts\",",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theEngineMeasuresAreThoseOfItsReport"
+   ],
+   "also": [],
+   "mutation": "the unit of engine:pvCount",
+   "reason": "B at the unit count"
+  },
+  {
+   "id": "u14",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "new Measure(\"engine:writePeriod\", \"s\",",
+   "new": "new Measure(\"engine:writePeriod\", \"sec\",",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theEngineMeasuresAreThoseOfItsReport"
+   ],
+   "also": [],
+   "mutation": "the unit of engine:writePeriod",
+   "reason": "B at the unit s"
+  },
+  {
+   "id": "u15",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "target.alarm.set(PVAAlarm.AlarmSeverity.NO_ALARM, PVAAlarm.AlarmStatus.NO_STATUS, \"\");",
+   "new": "target.alarm.set(PVAAlarm.AlarmSeverity.MINOR, PVAAlarm.AlarmStatus.NO_STATUS, \"\");",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theEngineMeasuresAreThoseOfItsReport",
+    "mgmt.pva.StatusPVsTest.aNumberWithSeparatorsOfThousandsIsRead",
+    "mgmt.pva.StatusPVsTest.theDroppedTotalsAreTheSamplesOfTheEngine",
+    "mgmt.pva.StatusPVsTest.theStoresOfTheReportArePublishedWithTheirFileSystemValues",
+    "mgmt.pva.StatusPVsTest.theHeapAndTheLoadAreTheLastReadingOfEachComponent",
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAfterItsLimitIsInvalidOnItsMeasuresOnlyAndKeepsItsValues",
+    "mgmt.pva.StatusPVsTest.aComponentThatRefusesTheConnectionIsInvalid",
+    "mgmt.pva.StatusPVsTest.aReportThatIsNotJSONMakesItsComponentInvalid",
+    "mgmt.pva.StatusPVsTest.anAnswerOtherThanHTTP200IsNoReading",
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAgainReturnsToNoAlarm",
+    "mgmt.pva.StatusPVsTest.aComponentWithoutAProcessReadingYetIsInvalid",
+    "mgmt.pva.StatusPVsTest.anEmptyStorageReportPublishesNoStoreAndIsNoFailure",
+    "mgmt.pva.StatusPVsTest.aPrefixAndAnIdentityWithCharactersNoPVNameHoldsAreNamedWithUnderscores"
+   ],
+   "also": [],
+   "mutation": "a good reading is published with severity MINOR",
+   "reason": "every case that asserts NO_ALARM after a good reading; not A, K and P, which assert none"
+  },
+  {
+   "id": "u16",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")));",
+   "new": "\"timestamp\".equals(entry.getValue()) ? Double.valueOf(1.0) : number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")));",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theDroppedTotalsAreTheSamplesOfTheEngine"
+   ],
+   "also": [],
+   "mutation": "the total of wrong time stamps published as 1",
+   "reason": "D at engine:droppedTimestamp"
+  },
+  {
+   "id": "u17",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")));",
+   "new": "\"buffer\".equals(entry.getValue()) ? 2 * number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")) : number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")));",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theDroppedTotalsAreTheSamplesOfTheEngine",
+    "mgmt.pva.StatusPVsTest.aReportThatIsNotJSONMakesItsComponentInvalid"
+   ],
+   "also": [],
+   "mutation": "the total of buffer overflows doubled",
+   "reason": "D at engine:droppedBuffer, 18400 where 9200; I at the kept value of it"
+  },
+  {
+   "id": "u18",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")));",
+   "new": "\"typeChange\".equals(entry.getValue()) ? Double.valueOf(1.0) : number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")));",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theDroppedTotalsAreTheSamplesOfTheEngine"
+   ],
+   "also": [],
+   "mutation": "the total of type changes published as 1",
+   "reason": "D at engine:droppedTypeChange"
+  },
+  {
+   "id": "u19",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "number(store.get(\"totalSpace\")));",
+   "new": "number(store.get(\"availableSpace\")));",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theStoresOfTheReportArePublishedWithTheirFileSystemValues",
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAfterItsLimitIsInvalidOnItsMeasuresOnlyAndKeepsItsValues"
+   ],
+   "also": [],
+   "mutation": "totalSpace read from the usable space",
+   "reason": "E at totalSpace of STS; G at the kept value of store:STS:totalSpace"
+  },
+  {
+   "id": "u20",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "number(store.get(\"availableSpace\")));",
+   "new": "number(store.get(\"totalSpace\")));",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theStoresOfTheReportArePublishedWithTheirFileSystemValues"
+   ],
+   "also": [],
+   "mutation": "availableSpace read from the size",
+   "reason": "E at availableSpace of STS"
+  },
+  {
+   "id": "u21",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "\":totalSpace\", \"bytes\",",
+   "new": "\":totalSpace\", \"byte\",",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theStoresOfTheReportArePublishedWithTheirFileSystemValues"
+   ],
+   "also": [],
+   "mutation": "the unit of totalSpace",
+   "reason": "E at the unit bytes"
+  },
+  {
+   "id": "u22",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "values.put(ETL_HEAP, lastProcessMetric(",
+   "new": "values.put(new Measure(\"store:EXTRA:totalSpace\", \"bytes\", \"extra\"), 0.0);\n        values.put(ETL_HEAP, lastProcessMetric(",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theStoresOfTheReportArePublishedWithTheirFileSystemValues",
+    "mgmt.pva.StatusPVsTest.anEmptyStorageReportPublishesNoStoreAndIsNoFailure",
+    "mgmt.pva.StatusPVsTest.aPrefixAndAnIdentityWithCharactersNoPVNameHoldsAreNamedWithUnderscores"
+   ],
+   "also": [],
+   "mutation": "one more store PV is published",
+   "reason": "the three cases that count the names: 23 where 22 in E and O, 17 where 16 in N"
+  },
+  {
+   "id": "u23",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "values.put(ENGINE_HEAP, lastProcessMetric(",
+   "new": "values.put(ENGINE_HEAP, 100 + lastProcessMetric(",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theHeapAndTheLoadAreTheLastReadingOfEachComponent"
+   ],
+   "also": [],
+   "mutation": "engine:heapUsedPercent 100 higher",
+   "reason": "F at engine:heapUsedPercent"
+  },
+  {
+   "id": "u24",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "values.put(ETL_HEAP, lastProcessMetric(",
+   "new": "values.put(ETL_HEAP, 100 + lastProcessMetric(",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theHeapAndTheLoadAreTheLastReadingOfEachComponent",
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAfterItsLimitIsInvalidOnItsMeasuresOnlyAndKeepsItsValues",
+    "mgmt.pva.StatusPVsTest.anEmptyStorageReportPublishesNoStoreAndIsNoFailure"
+   ],
+   "also": [],
+   "mutation": "etl:heapUsedPercent 100 higher",
+   "reason": "F at etl:heapUsedPercent; G and N at the same value"
+  },
+  {
+   "id": "u25",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "RETRIEVAL_HEAP,\n                lastProcessMetric(",
+   "new": "RETRIEVAL_HEAP,\n                100 + lastProcessMetric(",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theHeapAndTheLoadAreTheLastReadingOfEachComponent",
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAgainReturnsToNoAlarm"
+   ],
+   "also": [],
+   "mutation": "retrieval:heapUsedPercent 100 higher",
+   "reason": "F at retrieval:heapUsedPercent; L at the same value"
+  },
+  {
+   "id": "u26",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "values.put(MGMT_HEAP, lastProcessMetric(",
+   "new": "values.put(MGMT_HEAP, 100 + lastProcessMetric(",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theHeapAndTheLoadAreTheLastReadingOfEachComponent"
+   ],
+   "also": [],
+   "mutation": "mgmt:heapUsedPercent 100 higher",
+   "reason": "F at mgmt:heapUsedPercent"
+  },
+  {
+   "id": "u27",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "values.put(HOST_LOAD, lastProcessMetric(",
+   "new": "values.put(HOST_LOAD, -lastProcessMetric(",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theHeapAndTheLoadAreTheLastReadingOfEachComponent"
+   ],
+   "also": [],
+   "mutation": "host:loadAverage with the sign changed",
+   "reason": "F at host:loadAverage"
+  },
+  {
+   "id": "u28",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "\":heapUsedPercent\", \"%\",",
+   "new": "\":heapUsedPercent\", \"percent\",",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.theHeapAndTheLoadAreTheLastReadingOfEachComponent"
+   ],
+   "also": [],
+   "mutation": "the unit of the heaps",
+   "reason": "F at the unit %"
+  },
+  {
+   "id": "u29",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "COMPONENT_LIMIT = Duration.ofSeconds(5);",
+   "new": "COMPONENT_LIMIT = Duration.ofSeconds(2);",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAfterItsLimitIsInvalidOnItsMeasuresOnlyAndKeepsItsValues"
+   ],
+   "also": [],
+   "mutation": "the limit of a component is 2 s",
+   "reason": "G at the duration of the update, below 4 s"
+  },
+  {
+   "id": "u30",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "COMPONENT_LIMIT = Duration.ofSeconds(5);",
+   "new": "COMPONENT_LIMIT = Duration.ofSeconds(9);",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAfterItsLimitIsInvalidOnItsMeasuresOnlyAndKeepsItsValues"
+   ],
+   "also": [],
+   "mutation": "the limit of a component is 9 s",
+   "reason": "G at the duration of the update, above 7 s"
+  },
+  {
+   "id": "u31",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "name + \" gave no reading\");",
+   "new": "name + \" gives no reading\");",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAfterItsLimitIsInvalidOnItsMeasuresOnlyAndKeepsItsValues"
+   ],
+   "also": [],
+   "mutation": "the message of a failed reading",
+   "reason": "G at the message etl gave no reading"
+  },
+  {
+   "id": "u32",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "                    post(entry.getValue(), now);",
+   "new": "                    post(entry.getValue(), entry.getValue().time.instant());",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAfterItsLimitIsInvalidOnItsMeasuresOnlyAndKeepsItsValues"
+   ],
+   "also": [],
+   "mutation": "a failed reading keeps the time stamp",
+   "reason": "G at the time of the INVALID reading"
+  },
+  {
+   "id": "u33",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "if (text == null) throw new IllegalStateException(\"a measure is missing in the report\");",
+   "new": "if (text == null) return 0;",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.aReportWithoutOneOfItsMeasuresIsNoReading"
+   ],
+   "also": [],
+   "mutation": "a missing measure is read as 0",
+   "reason": "K, the engine measures are not INVALID"
+  },
+  {
+   "id": "u34",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "target.alarm.set(PVAAlarm.AlarmSeverity.NO_ALARM, PVAAlarm.AlarmStatus.NO_STATUS, \"\");",
+   "new": "target.alarm.set(PVAAlarm.AlarmSeverity.NO_ALARM, PVAAlarm.AlarmStatus.NO_STATUS, \"ok\");",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAgainReturnsToNoAlarm"
+   ],
+   "also": [],
+   "mutation": "a good reading carries a message",
+   "reason": "L at the empty message"
+  },
+  {
+   "id": "u35",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "if (readings == null || readings.isEmpty()) throw new IllegalStateException(NO_READING + \" of \" + component);",
+   "new": "if (readings == null) throw new IllegalStateException(NO_READING + \" of \" + component);\n        if (readings.isEmpty()) return 0;",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.aComponentWithoutAProcessReadingYetIsInvalid"
+   ],
+   "also": [],
+   "mutation": "a component without a process reading is read as 0",
+   "reason": "M, the three measures are not INVALID"
+  },
+  {
+   "id": "u36",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "        published.clear();\n",
+   "new": "",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.aClosedPublisherServesNoPV"
+   ],
+   "also": [],
+   "mutation": "a closed publisher keeps its names",
+   "reason": "P at the empty list of names"
+  },
+  {
+   "id": "u37",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "if (response.statusCode() != 200) {",
+   "new": "if (response.statusCode() == 404) {",
+   "intended": [
+    "mgmt.pva.StatusPVsTest.anAnswerOtherThanHTTP200IsNoReading",
+    "mgmt.pva.StatusPVsTest.aComponentThatAnswersAgainReturnsToNoAlarm"
+   ],
+   "also": [],
+   "mutation": "an answer other than 200 and 404 is read",
+   "reason": "J and L: an answer that is not HTTP 200 and holds a report is read, so the measures are not INVALID"
+  }
+ ]
+}

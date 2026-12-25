@@ -1,0 +1,506 @@
+{
+ "about": "One row for each assertion of the system checks of the status PVs (command.bash). intended and also name the checks that fail; a row runs with those checks only.",
+ "tree": "src/main",
+ "mutations": [
+  {
+   "id": "m1",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "new Measure(\"engine:pvCount\", \"count\", \"Channels of the engine\")",
+   "new": "new Measure(\"engine:pvCount\", \"counts\", \"Channels of the engine\")",
+   "intended": [
+    "C1"
+   ],
+   "also": [],
+   "mutation": "the unit of engine:pvCount is another text",
+   "reason": "one line: engine:pvCount: no line display.units string = \"count\"; no other measure named"
+  },
+  {
+   "id": "m2",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "public static final long PERIOD_SECONDS = 60;",
+   "new": "public static final long PERIOD_SECONDS = 90;",
+   "intended": [
+    "C2"
+   ],
+   "also": [],
+   "mutation": "the period between two readings is 90 s",
+   "reason": "each of the 22 names has 4 or 5 updates in the span with gaps of 90.000 s"
+  },
+  {
+   "id": "m3",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "new Measure(\"engine:pausedPVCount\", \"count\", \"Paused channels of the engine\"), \"Paused PV count\");",
+   "new": "new Measure(\"engine:pausedPVCount\", \"count\", \"Paused channels of the engine\"), \"Total PV count\");",
+   "intended": [
+    "C3"
+   ],
+   "also": [],
+   "mutation": "engine:pausedPVCount is read from the total count",
+   "reason": "engine:pausedPVCount 42.0, expected 0; the three other counts as expected"
+  },
+  {
+   "id": "m4",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "                \"Event Rate (in events/sec)\");",
+   "new": "                \"Data Rate (in bytes/sec)\");",
+   "intended": [
+    "C4"
+   ],
+   "also": [],
+   "mutation": "engine:eventRate is read from the data rate",
+   "reason": "engine:eventRate carries the data rate in bytes/s, outside 18.33 to 22.40"
+  },
+  {
+   "id": "m5",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "number(store.get(\"totalSpace\")));",
+   "new": "number(store.get(\"availableSpace\")));",
+   "intended": [
+    "C5"
+   ],
+   "also": [],
+   "mutation": "totalSpace of a store is read from the usable space",
+   "reason": "for each of the three stores totalSpace equals the usable bytes and not the size of df; availableSpace as expected"
+  },
+  {
+   "id": "m6",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "values.put(HOST_LOAD, lastProcessMetric(metrics, \"MGMT\", \"systemLoadAverage\"));",
+   "new": "values.put(HOST_LOAD, lastProcessMetric(metrics, \"MGMT\", \"heapUsedPercent\"));",
+   "intended": [
+    "C6"
+   ],
+   "also": [],
+   "mutation": "host:loadAverage is read from the heap of mgmt",
+   "reason": "each update of host:loadAverage carries a heap percentage above the highest host reading plus 0.05"
+  },
+  {
+   "id": "m7",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "readings.get(readings.size() - 1)",
+   "new": "readings.get(0)",
+   "intended": [
+    "C7"
+   ],
+   "also": [],
+   "mutation": "the first process reading is published in place of the last",
+   "reason": "each of the four heap names shows one constant value over its updates"
+  },
+  {
+   "id": "m8",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "        target.time.set(now);",
+   "new": "        target.time.set(now.getEpochSecond() / 60 % 2 == 0 ? now : now.minusSeconds(120));",
+   "intended": [
+    "C8"
+   ],
+   "also": [],
+   "mutation": "every second update carries a time stamp 120 s in the past",
+   "reason": "for each of the 22 names retrieval holds fewer samples than the monitor recorded updates, because the engine drops a sample whose time stamp lies before the last one"
+  },
+  {
+   "id": "m9",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "                    entry.getValue()\n                            .alarm\n                            .set(PVAAlarm.AlarmSeverity.INVALID, PVAAlarm.AlarmStatus.DRIVER, name + \" gave no reading\");\n",
+   "new": "",
+   "intended": [
+    "C9"
+   ],
+   "also": [],
+   "mutation": "the severity is not set when a component gives no reading",
+   "reason": "the 7 measures of the ETL show severities in the stop 0 0 0; the 15 others are found valid"
+  },
+  {
+   "id": "m10",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "                \"buffer\");",
+   "new": "                \"timestamp\");",
+   "intended": [
+    "C10"
+   ],
+   "also": [],
+   "mutation": "engine:droppedBuffer is read from the total of wrong time stamps",
+   "reason": "engine:droppedBuffer 0.0 after 0.0 while the per-PV report sums above 0"
+  },
+  {
+   "id": "r1",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "new Measure(\"engine:pvCount\", \"count\", \"Channels of the engine\"), \"Total PV count\");",
+   "new": "new Measure(\"engine:pvCount\", \"count\", \"Channels of the engine\"), \"Paused PV count\");",
+   "intended": [
+    "C11"
+   ],
+   "also": [
+    "C3"
+   ],
+   "mutation": "engine:pvCount is read from the paused count",
+   "reason": "engine:pvCount 0.0, expected 42; the connected count 42 and the three totals 0 as expected; samples of every name"
+  },
+  {
+   "id": "r2",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "                \"Connected PV count\");",
+   "new": "                \"Disconnected PV count\");",
+   "intended": [
+    "C11"
+   ],
+   "also": [
+    "C3"
+   ],
+   "mutation": "engine:connectedPVCount is read from the disconnected count",
+   "reason": "engine:connectedPVCount 0.0, expected 42; the other four values as expected; samples of every name"
+  },
+  {
+   "id": "r3",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")));",
+   "new": "\"timestamp\".equals(entry.getValue()) ? Double.valueOf(1.0) : number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")));",
+   "intended": [
+    "C11"
+   ],
+   "also": [
+    "C10"
+   ],
+   "mutation": "the total of wrong time stamps is published as 1",
+   "reason": "engine:droppedTimestamp 1.0, expected 0; the other four values as expected; samples of every name"
+  },
+  {
+   "id": "r4",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")));",
+   "new": "\"buffer\".equals(entry.getValue()) ? Double.valueOf(1.0) : number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")));",
+   "intended": [
+    "C11"
+   ],
+   "also": [],
+   "mutation": "the total of buffer overflows is published as 1",
+   "reason": "engine:droppedBuffer 1.0, expected 0; the other four values as expected; samples of every name"
+  },
+  {
+   "id": "r5",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")));",
+   "new": "\"typeChange\".equals(entry.getValue()) ? Double.valueOf(1.0) : number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")));",
+   "intended": [
+    "C11"
+   ],
+   "also": [
+    "C10"
+   ],
+   "mutation": "the total of type changes is published as 1",
+   "reason": "engine:droppedTypeChange 1.0, expected 0; the other four values as expected; samples of every name"
+  },
+  {
+   "id": "r6",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "        target.time.set(now);",
+   "new": "        target.time.set(now.minusSeconds(3600));",
+   "intended": [
+    "C11"
+   ],
+   "also": [],
+   "mutation": "every update carries a time stamp one hour in the past",
+   "reason": "engine:droppedTimestamp above 0, the four other values as expected, 22 names without a sample at or after the restart"
+  },
+  {
+   "id": "r7",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "        target.time.set(now);",
+   "new": "        target.time.set(now.minusSeconds(1200));",
+   "intended": [
+    "C11"
+   ],
+   "also": [],
+   "mutation": "every update carries a time stamp 1200 s in the past, inside the 1800 s the engine accepts; the check reads at most 970 s after the restart (bounds 600 s and 360 s, and 10 s)",
+   "reason": "the five values as expected, engine:droppedTimestamp 0 among them; 22 names without a sample at or after the restart"
+  },
+  {
+   "id": "c1a",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "private static final String NT_SCALAR = \"epics:nt/NTScalar:1.0\";",
+   "new": "private static final String NT_SCALAR = \"epics:nt/NTScalar:2.0\";",
+   "intended": [
+    "C1"
+   ],
+   "also": [],
+   "mutation": "the structure has another type name",
+   "reason": "22 lines, one for each measure: no line struct \"epics:nt/NTScalar:1.0\"; no other line"
+  },
+  {
+   "id": "c1b",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "new PVADouble(\"value\", 0.0)",
+   "new": "new PVADouble(\"val\", 0.0)",
+   "intended": [
+    "C1"
+   ],
+   "also": [],
+   "mutation": "the value field has another name",
+   "reason": "22 lines, one for each measure: no line value double = ; no other line"
+  },
+  {
+   "id": "c1c",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "new PVAStructure(name, NT_SCALAR, value, alarm, time, display)",
+   "new": "new PVAStructure(name, NT_SCALAR, value, time, display)",
+   "intended": [
+    "C1"
+   ],
+   "also": [],
+   "mutation": "the structure holds no alarm",
+   "reason": "22 lines, one for each measure: no line alarm.severity int32_t = ; no other line"
+  },
+  {
+   "id": "c1d",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "new PVAStructure(name, NT_SCALAR, value, alarm, time, display)",
+   "new": "new PVAStructure(name, NT_SCALAR, value, alarm, display)",
+   "intended": [
+    "C1"
+   ],
+   "also": [],
+   "mutation": "the structure holds no time stamp",
+   "reason": "22 lines, one for each measure: no line timeStamp.secondsPastEpoch int64_t = ; no other line"
+  },
+  {
+   "id": "c2g",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "public static final long PERIOD_SECONDS = 60;",
+   "new": "public static final long PERIOD_SECONDS = 63;",
+   "intended": [
+    "C2"
+   ],
+   "also": [],
+   "mutation": "the period is 63 s",
+   "reason": "each of the 22 names: 5 or 6 updates, inside 5 to 7, with gaps of 63.000 s, outside 58 to 62"
+  },
+  {
+   "id": "c2n",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "    public synchronized void update() {",
+   "new": "    private int rounds;\n\n    public synchronized void update() {\n        if (++rounds > 7) return;",
+   "intended": [
+    "C2"
+   ],
+   "also": [],
+   "mutation": "the publisher stops after its seventh reading",
+   "reason": "each of the 22 names: fewer than 5 updates in the span, every gap it has 60 s within 2 s"
+  },
+  {
+   "id": "c3d",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "                \"Disconnected PV count\");",
+   "new": "                \"Total PV count\");",
+   "intended": [
+    "C3"
+   ],
+   "also": [],
+   "mutation": "engine:disconnectedPVCount is read from the total count",
+   "reason": "engine:disconnectedPVCount 42.0, expected 0; the three other counts as expected"
+  },
+  {
+   "id": "c4l",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "                \"Event Rate (in events/sec)\");",
+   "new": "                \"Paused PV count\");",
+   "intended": [
+    "C4"
+   ],
+   "also": [],
+   "mutation": "engine:eventRate is read from the paused count",
+   "reason": "engine:eventRate 0.0, below 18.33, the lower end of the 10 %"
+  },
+  {
+   "id": "c5u",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "number(store.get(\"availableSpace\")));",
+   "new": "number(store.get(\"totalSpace\")));",
+   "intended": [
+    "C5"
+   ],
+   "also": [],
+   "mutation": "availableSpace of a store is read from the size",
+   "reason": "for each of the three stores availableSpace equals the size of df, above 1.01 times the available bytes; totalSpace as expected"
+  },
+  {
+   "id": "c5l",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "number(store.get(\"availableSpace\")));",
+   "new": "number(store.get(\"availableSpace\")) / 2);",
+   "intended": [
+    "C5"
+   ],
+   "also": [],
+   "mutation": "availableSpace of a store is half the usable space",
+   "reason": "for each of the three stores availableSpace is half the available bytes of df, below 0.99 times them; totalSpace as expected"
+  },
+  {
+   "id": "c6l",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "values.put(HOST_LOAD, lastProcessMetric(metrics, \"MGMT\", \"systemLoadAverage\"));",
+   "new": "values.put(HOST_LOAD, -lastProcessMetric(metrics, \"MGMT\", \"systemLoadAverage\"));",
+   "intended": [
+    "C6"
+   ],
+   "also": [],
+   "mutation": "host:loadAverage is published with the sign changed",
+   "reason": "each update of host:loadAverage is negative, below the lowest host reading less 0.05"
+  },
+  {
+   "id": "c7h",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "values.put(ENGINE_HEAP, lastProcessMetric(",
+   "new": "values.put(ENGINE_HEAP, 100 + lastProcessMetric(",
+   "intended": [
+    "C7"
+   ],
+   "also": [],
+   "mutation": "engine:heapUsedPercent is published 100 higher",
+   "reason": "engine:heapUsedPercent above 100 in every update and not constant; the three other heaps as expected"
+  },
+  {
+   "id": "c7z",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "values.put(ENGINE_HEAP, lastProcessMetric(",
+   "new": "values.put(ENGINE_HEAP, -lastProcessMetric(",
+   "intended": [
+    "C7"
+   ],
+   "also": [],
+   "mutation": "engine:heapUsedPercent is published with the sign changed",
+   "reason": "engine:heapUsedPercent below 0 in every update and not constant; the three other heaps as expected"
+  },
+  {
+   "id": "c8a",
+   "file": "org/epics/archiverappliance/retrieval/mimeresponses/JSONResponse.java",
+   "old": "buf.append(\"},\\n\\\"data\\\": [ \");",
+   "new": "buf.append(\"},\\n\\\"samples\\\": [ \");",
+   "intended": [
+    "C8"
+   ],
+   "also": [],
+   "mutation": "the JSON answer of retrieval names its samples with another key",
+   "reason": "each of the 22 names: retrieval gave no data"
+  },
+  {
+   "id": "c8s",
+   "file": "org/epics/archiverappliance/retrieval/mimeresponses/JSONResponse.java",
+   "old": "\"{ \\\"secs\\\": \" + evnt.getEpochSeconds()",
+   "new": "\"{ \\\"secs\\\": \" + (evnt.getEpochSeconds() + 1)",
+   "intended": [
+    "C8"
+   ],
+   "also": [],
+   "mutation": "the JSON answer of retrieval writes the seconds one higher",
+   "reason": "each of the 22 names fails at the pairs: the answer of retrieval holds every sample one second later, so the sample of the update before the span enters the span when that update lies in its last second, and each update then stands against the sample of the update before it; otherwise each update stands against its own sample one second later"
+  },
+  {
+   "id": "c8n",
+   "file": "org/epics/archiverappliance/retrieval/mimeresponses/JSONResponse.java",
+   "old": "Integer.toString(evnt.getEventTimeStamp().getNano())",
+   "new": "Integer.toString(0)",
+   "intended": [
+    "C8"
+   ],
+   "also": [],
+   "mutation": "the JSON answer of retrieval writes the nanoseconds as 0",
+   "reason": "each of the 22 names: every update against a sample with the same second and 0 nanoseconds; a count that differs only where an update lies in the first second of the span"
+  },
+  {
+   "id": "c8v",
+   "file": "org/epics/archiverappliance/retrieval/mimeresponses/JSONResponse.java",
+   "old": "evnt.getSampleValue().toJSONString()",
+   "new": "\"1\" + evnt.getSampleValue().toJSONString()",
+   "intended": [
+    "C8"
+   ],
+   "also": [],
+   "mutation": "the JSON answer of retrieval writes a 1 before every value",
+   "reason": "each of the 22 names: every update against a sample of the same time and another value"
+  },
+  {
+   "id": "c9n",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "if (owned.stream().anyMatch(entry.getKey()::startsWith)) {",
+   "new": "if (owned != null) {",
+   "intended": [
+    "C9"
+   ],
+   "also": [],
+   "mutation": "a component without a reading makes every PV INVALID",
+   "reason": "the 15 names that are not of the ETL show severity 3 among their updates in the stop; the 7 measures of the ETL as expected"
+  },
+  {
+   "id": "c9v",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": ".set(PVAAlarm.AlarmSeverity.INVALID, PVAAlarm.AlarmStatus.DRIVER, name + \" gave no reading\");",
+   "new": ".set(PVAAlarm.AlarmSeverity.INVALID, PVAAlarm.AlarmStatus.DRIVER, name + \" gave no reading\");\n                    entry.getValue().value.set(-1.0);",
+   "intended": [
+    "C9"
+   ],
+   "also": [],
+   "mutation": "a measure without a reading is published as -1",
+   "reason": "the 7 measures of the ETL: the value before the stop, then -1 in the stop; severities and archived samples as expected; the 15 others valid"
+  },
+  {
+   "id": "c9r",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "target.alarm.set(PVAAlarm.AlarmSeverity.NO_ALARM, PVAAlarm.AlarmStatus.NO_STATUS, \"\");\n                post(target, now);\n            }\n        } catch (Exception ex) {\n            logger.warn(\"No status measures of {} for {}: {}\", name, identity, ex.toString());\n            for (Map.Entry<String, Published> entry : published.entrySet()) {\n                if (owned.stream().anyMatch(entry.getKey()::startsWith)) {\n                    entry.getValue()\n                            .alarm\n                            .set(PVAAlarm.AlarmSeverity.INVALID, PVAAlarm.AlarmStatus.DRIVER, name + \" gave no reading\");",
+   "new": "if (System.getProperty(\"stuck.\" + measure.name()) == null) target.alarm.set(PVAAlarm.AlarmSeverity.NO_ALARM, PVAAlarm.AlarmStatus.NO_STATUS, \"\");\n                post(target, now);\n            }\n        } catch (Exception ex) {\n            logger.warn(\"No status measures of {} for {}: {}\", name, identity, ex.toString());\n            for (Map.Entry<String, Published> entry : published.entrySet()) {\n                if (owned.stream().anyMatch(entry.getKey()::startsWith)) {\n                    entry.getValue()\n                            .alarm\n                            .set(PVAAlarm.AlarmSeverity.INVALID, PVAAlarm.AlarmStatus.DRIVER, name + \" gave no reading\");\n                    if (name.equals(\"etl\")) System.setProperty(\"stuck.\" + entry.getKey(), \"1\");",
+   "intended": [
+    "C9"
+   ],
+   "also": [],
+   "mutation": "a measure of the ETL that was INVALID once keeps that severity",
+   "reason": "the 7 measures of the ETL: severities after the stop 3 3; the stop itself and the archived samples as expected; the 15 others valid"
+  },
+  {
+   "id": "c9a",
+   "file": "org/epics/archiverappliance/retrieval/mimeresponses/JSONResponse.java",
+   "old": "Integer.toString(evnt.getSeverity())",
+   "new": "Integer.toString(0)",
+   "intended": [
+    "C9"
+   ],
+   "also": [],
+   "mutation": "the JSON answer of retrieval writes the severity as 0",
+   "reason": "the 7 measures of the ETL: archived severities in the stop 0 for each update; the PV severities and values as expected; the 15 others valid"
+  },
+  {
+   "id": "c9c",
+   "file": "org/epics/archiverappliance/retrieval/mimeresponses/JSONResponse.java",
+   "old": "DBRTimeEvent evnt = (DBRTimeEvent)e;",
+   "new": "DBRTimeEvent evnt = (DBRTimeEvent)e;\n\t\tif (evnt.getSeverity() == 3) return;",
+   "intended": [
+    "C9"
+   ],
+   "also": [],
+   "mutation": "the JSON answer of retrieval leaves out the samples of severity 3",
+   "reason": "the 7 measures of the ETL: no archived sample in the stop for 2 or more updates; the PV severities and values as expected; the 15 others valid"
+  },
+  {
+   "id": "c10b",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")));",
+   "new": "\"buffer\".equals(entry.getValue()) ? 2 * number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")) : number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")));",
+   "intended": [
+    "C10"
+   ],
+   "also": [],
+   "mutation": "engine:droppedBuffer is published doubled",
+   "reason": "engine:droppedBuffer above the sum of the per-PV report; the two other totals 0"
+  },
+  {
+   "id": "c10c",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")));",
+   "new": "\"buffer\".equals(entry.getValue()) ? number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")) / 2 : number(((Map<?, ?>) totals.get(entry.getValue())).get(\"events\")));",
+   "intended": [
+    "C10"
+   ],
+   "also": [],
+   "mutation": "engine:droppedBuffer is published halved",
+   "reason": "engine:droppedBuffer above 0 and below the sum of the per-PV report by more than its growth in one update; the two other totals 0"
+  }
+ ]
+}

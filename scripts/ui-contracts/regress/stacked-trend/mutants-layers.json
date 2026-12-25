@@ -1,0 +1,482 @@
+{
+ "about": "One row for each assertion of stack-address.test.mjs and stack-layers.test.mjs, the address parameter and the layers of the stacked drawing. intended and also name the cases that fail.",
+ "tree": ".",
+ "paths": [
+  "docs/analyzer-address.openapi.json",
+  "src/main/org/epics/archiverappliance/staticcontent",
+  "src/test/js"
+ ],
+ "tests": [
+  "src/test/js/analyzer/stack-address.test.mjs",
+  "src/test/js/analyzer/stack-layers.test.mjs"
+ ],
+ "mutations": [
+  {
+   "id": "A1",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/state.js",
+   "old": "display.stack = booleanOf(first(parameters, \"stack\")) ?? false;",
+   "new": "display.stack = false;",
+   "intended": [
+    "an address with stack=true is read as the stacked drawing and written back",
+    "stack and split are read and written independently of each other"
+   ],
+   "also": []
+  },
+  {
+   "id": "A2",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/state.js",
+   "old": "if (display.stack === true) parameters.set(\"stack\", \"true\");",
+   "new": "parameters.set(\"stack\", String(display.stack === true));",
+   "intended": [
+    "an address without stack, or with a value of it that is not true, gives the default, which is not written",
+    "a chart that is not stacked removes stack from parameters that hold it",
+    "stack and split are read and written independently of each other"
+   ],
+   "also": []
+  },
+  {
+   "id": "A3",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/state.js",
+   "old": "\"tooltip\", \"tooltipSort\", \"grid\", \"endLabels\", \"stack\"]) {",
+   "new": "\"tooltip\", \"tooltipSort\", \"grid\", \"endLabels\"]) {",
+   "intended": [
+    "a chart that is not stacked removes stack from parameters that hold it"
+   ],
+   "also": []
+  },
+  {
+   "id": "R1",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "entries.push({ t, low: lowArriving, high: lowArriving + arriving.v });",
+   "new": "entries.push({ t, low: lowArriving, high: lowArriving + arriving.v + (leaves ? 0 : 100) });",
+   "intended": [
+    "a gap that is not a whole number of milliseconds: the layer of a series reaches the time its value ends, where the layer above leaves it",
+    "a series without a value at a time adds nothing there: later than the gap after its last sample, before its first, or with no sample",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples",
+    "a sample alone between two lost connections, at the time the run of the series below ends: it stands on the value that series has at that time"
+   ],
+   "also": []
+  },
+  {
+   "id": "R2",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "if (arrives) {",
+   "new": "if (arrives && leaves) {",
+   "intended": [
+    "a gap that is not a whole number of milliseconds: the layer of a series reaches the time its value ends, where the layer above leaves it",
+    "a series without a value at a time adds nothing there: later than the gap after its last sample, before its first, or with no sample",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples",
+    "a sample alone between two lost connections, at the time the run of the series below ends: it stands on the value that series has at that time"
+   ],
+   "also": []
+  },
+  {
+   "id": "R3",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "const low = last || (leaves && !arrives) ? lowLeaving : arrives ? lowArriving : sumAt[i];",
+   "new": "const low = leaves ? lowLeaving : arrives ? lowArriving : sumAt[i];",
+   "intended": [
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples",
+    "two connected samples at one time in a series and in the one above it: the first of each stands on the arriving sum and the second on the leaving sum"
+   ],
+   "also": []
+  },
+  {
+   "id": "R4",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": ": arrives ? lowArriving : sumAt[i];",
+   "new": ": arrives ? lowArriving : lowLeaving;",
+   "intended": [
+    "a sample alone between two lost connections, at the time the run of the series below ends: it stands on the value that series has at that time",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples",
+    "samples alone in a series and in the one above it, at the same times: each sample above stands on the sample below it",
+    "two connected samples at the time their run ends: a sample alone above stands on the last of them"
+   ],
+   "also": []
+  },
+  {
+   "id": "R5",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "if (arrives && leaves && at.length === 1 && lowArriving !== lowLeaving) {",
+   "new": "if (arrives && leaves && at.length === 0 && lowArriving !== lowLeaving) {",
+   "intended": [
+    "a gap: a layer ends at the last sample before the gap and starts again after it; the layer above stands on it up to that sample and from its next one",
+    "a series whose run ends while the one above has no sample for long: the layer above stands on it up to that time, on nothing after it, and on it again from its next sample",
+    "a run that ends at the time the next one starts, held: it reaches that time, and the layer above stands on it up to there and on the next run from there",
+    "a run that ends at the time the next one starts, interpolated: the layer above does not rise before that time",
+    "two samples at one time, the second after a lost connection: each is drawn at its own value on the sum it stands on, the first on the arriving one and the second on the leaving one",
+    "three samples at one time, each after a lost connection: the one in the middle is a run of its own, and its entry holds its value",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples"
+   ],
+   "also": []
+  },
+  {
+   "id": "R6",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "return { first: part[low].v, last: part[high].v, at: part.slice(low, high + 1) };",
+   "new": "return { first: part[high].v, last: part[high].v, at: part.slice(low, high + 1) };",
+   "intended": [
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples",
+    "two connected samples at one time in a series and in the one above it: the first of each stands on the arriving sum and the second on the leaving sum"
+   ],
+   "also": []
+  },
+  {
+   "id": "R7",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "if (j === before && t <= ends[j]) {",
+   "new": "if (j === before && t < ends[j]) {",
+   "intended": [
+    "a gap: a layer ends at the last sample before the gap and starts again after it; the layer above stands on it up to that sample and from its next one",
+    "a series whose run ends while the one above has no sample for long: the layer above stands on it up to that time, on nothing after it, and on it again from its next sample",
+    "a gap that is not a whole number of milliseconds: the layer of a series reaches the time its value ends, where the layer above leaves it",
+    "a series without a value at a time adds nothing there: later than the gap after its last sample, before its first, or with no sample",
+    "a run that ends at the time the next one starts, held: it reaches that time, and the layer above stands on it up to there and on the next run from there",
+    "a run that ends at the time the next one starts, interpolated: the layer above does not rise before that time",
+    "two samples at one time, the second after a lost connection: each is drawn at its own value on the sum it stands on, the first on the arriving one and the second on the leaving one",
+    "three samples at one time, each after a lost connection: the one in the middle is a run of its own, and its entry holds its value",
+    "a sample alone between two lost connections, at the time the run of the series below ends: it stands on the value that series has at that time",
+    "a pin with the time and the value of a sample is drawn where that sample is, and of two such samples where the last is",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples"
+   ],
+   "also": []
+  },
+  {
+   "id": "R8",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "if (leaves && !(arrives && lowLeaving === lowArriving && leaving.v === arriving.v)) {",
+   "new": "if (leaves) {",
+   "intended": [
+    "held values: each layer stands on the value the layer below holds at that time",
+    "interpolated values: between two connected samples a layer adds the value on the straight line",
+    "a series without a value at a time adds nothing there: later than the gap after its last sample, before its first, or with no sample",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples"
+   ],
+   "also": []
+  },
+  {
+   "id": "R9",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "if (run.length && runPart !== part) {",
+   "new": "if (run.length && runPart > part) {",
+   "intended": [
+    "a gap: a layer ends at the last sample before the gap and starts again after it; the layer above stands on it up to that sample and from its next one",
+    "a gap in the only series: its layer is two runs",
+    "a series whose run ends while the one above has no sample for long: the layer above stands on it up to that time, on nothing after it, and on it again from its next sample",
+    "two samples of a series at one time, the second after a lost connection: the first is a run of its own and the layer above stands on the second",
+    "a run that ends at the time the next one starts, held: it reaches that time, and the layer above stands on it up to there and on the next run from there",
+    "three samples at one time, each after a lost connection: the one in the middle is a run of its own, and its entry holds its value",
+    "a sample alone between two lost connections, at the time the run of the series below ends: it stands on the value that series has at that time",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples",
+    "samples alone in a series and in the one above it, at the same times: each sample above stands on the sample below it",
+    "two connected samples at the time their run ends: a sample alone above stands on the last of them",
+    "a sample alone of value zero at the time the run before it ends: a sample alone above stands on the zero"
+   ],
+   "also": []
+  },
+  {
+   "id": "R10",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "sumAt[i] += lastHere ? lastHere.v : leaving ? leaving.v : arriving ? arriving.v : 0;",
+   "new": "sumAt[i] += lastHere ? lastHere.v : leaving ? leaving.v : 0;",
+   "intended": [
+    "a sample alone between two lost connections, at the time the run of the series below ends: it stands on the value that series has at that time",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples"
+   ],
+   "also": []
+  },
+  {
+   "id": "R11",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "sumLeaving[i] += leaving ? leaving.v : 0;",
+   "new": "sumLeaving[i] += 0;",
+   "intended": [
+    "held values: each layer stands on the value the layer below holds at that time",
+    "interpolated values: between two connected samples a layer adds the value on the straight line",
+    "a gap: a layer ends at the last sample before the gap and starts again after it; the layer above stands on it up to that sample and from its next one",
+    "a series whose run ends while the one above has no sample for long: the layer above stands on it up to that time, on nothing after it, and on it again from its next sample",
+    "a gap that is not a whole number of milliseconds: the layer of a series reaches the time its value ends, where the layer above leaves it",
+    "two samples of a series at one time, the second after a lost connection: the first is a run of its own and the layer above stands on the second",
+    "a series without a value at a time adds nothing there: later than the gap after its last sample, before its first, or with no sample",
+    "the low of a layer at a time between its entries, held: that of the last entry at or before the time, and none outside its runs",
+    "the low of a layer at a time between its entries, interpolated: on the straight line between the two entries",
+    "a run that ends at the time the next one starts, held: it reaches that time, and the layer above stands on it up to there and on the next run from there",
+    "a run that ends at the time the next one starts, interpolated: the layer above does not rise before that time",
+    "two samples at one time, the second after a lost connection: each is drawn at its own value on the sum it stands on, the first on the arriving one and the second on the leaving one",
+    "three samples at one time, each after a lost connection: the one in the middle is a run of its own, and its entry holds its value",
+    "a sample alone between two lost connections, at the time the run of the series below ends: it stands on the value that series has at that time",
+    "a pin with the time and the value of a sample is drawn where that sample is, and of two such samples where the last is",
+    "a pin with a value no sample has at its time stands on the low of the layer there, in the last run that holds the time, and on zero outside the runs",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples",
+    "two connected samples at one time in a series and in the one above it: the first of each stands on the arriving sum and the second on the leaving sum",
+    "samples alone in a series and in the one above it, at the same times: each sample above stands on the sample below it",
+    "two connected samples at the time their run ends: a sample alone above stands on the last of them",
+    "a value below zero and a value of zero: the layer above stands on the value as it is",
+    "a sample alone of value zero at the time the run before it ends: a sample alone above stands on the zero"
+   ],
+   "also": []
+  },
+  {
+   "id": "R12",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "const v = held || !next ? earlier.v : earlier.v + ((next.v - earlier.v) * (t - earlier.t)) / (next.t - earlier.t);",
+   "new": "const v = earlier.v;",
+   "intended": [
+    "interpolated values: between two connected samples a layer adds the value on the straight line",
+    "the low of a layer at a time between its entries, interpolated: on the straight line between the two entries",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples"
+   ],
+   "also": []
+  },
+  {
+   "id": "R13",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "return layer.heights.get(same[same.length - 1]);",
+   "new": "return layer.heights.get(same[0]);",
+   "intended": [
+    "a pin with the time and the value of a sample is drawn where that sample is, and of two such samples where the last is",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples"
+   ],
+   "also": []
+  },
+  {
+   "id": "R14",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "if (same.length) {",
+   "new": "if (same.length < 0) {",
+   "intended": [
+    "a pin with the time and the value of a sample is drawn where that sample is, and of two such samples where the last is",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples"
+   ],
+   "also": []
+  },
+  {
+   "id": "R15",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "const run = runs.filter((entries) => entries[0].t <= t && t <= entries[entries.length - 1].t).pop();",
+   "new": "const run = runs.filter((entries) => entries[0].t <= t && t <= entries[entries.length - 1].t)[0];",
+   "intended": [
+    "a pin with a value no sample has at its time stands on the low of the layer there, in the last run that holds the time, and on zero outside the runs",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples"
+   ],
+   "also": []
+  },
+  {
+   "id": "L1",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "return held || !next ? at.low : at.low + ",
+   "new": "return true ? at.low : at.low + ",
+   "intended": [
+    "the low of a layer at a time between its entries, interpolated: on the straight line between the two entries",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples"
+   ],
+   "also": []
+  },
+  {
+   "id": "L2",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "while (index + 1 < run.length && run[index + 1].t <= t) {",
+   "new": "while (index + 1 < run.length && run[index + 1].t < t) {",
+   "intended": [
+    "the low of a layer at a time between its entries, held: that of the last entry at or before the time, and none outside its runs",
+    "a run that ends at the time the next one starts, interpolated: the layer above does not rise before that time",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples"
+   ],
+   "also": []
+  },
+  {
+   "id": "R16",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "sumAt[i] += lastHere ? lastHere.v : leaving ? leaving.v : arriving ? arriving.v : 0;",
+   "new": "sumAt[i] += leaving ? leaving.v : arriving ? arriving.v : 0;",
+   "intended": [
+    "samples alone in a series and in the one above it, at the same times: each sample above stands on the sample below it",
+    "two connected samples at the time their run ends: a sample alone above stands on the last of them",
+    "a sample alone of value zero at the time the run before it ends: a sample alone above stands on the zero",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples"
+   ],
+   "also": []
+  },
+  {
+   "id": "R17",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "sumAt[i] += lastHere ? lastHere.v : leaving ? leaving.v : arriving ? arriving.v : 0;",
+   "new": "sumAt[i] += lastHere && lastHere.v ? lastHere.v : leaving ? leaving.v : arriving ? arriving.v : 0;",
+   "intended": [
+    "a sample alone of value zero at the time the run before it ends: a sample alone above stands on the zero",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples"
+   ],
+   "also": []
+  },
+  {
+   "id": "R18",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "lastHere = at[at.length - 1];",
+   "new": "lastHere = at[0];",
+   "intended": [
+    "two connected samples at the time their run ends: a sample alone above stands on the last of them",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples"
+   ],
+   "also": []
+  },
+  {
+   "id": "R19",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "sumLeaving[i] += leaving ? leaving.v : 0;",
+   "new": "sumLeaving[i] += leaving ? Math.abs(leaving.v) : 0;",
+   "intended": [
+    "a value below zero and a value of zero: the layer above stands on the value as it is",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples"
+   ],
+   "also": []
+  },
+  {
+   "id": "N1",
+   "file": "docs/analyzer-address.openapi.json",
+   "old": "\"stack\": { \"name\": \"stack\", \"in\": \"query\", \"schema\": { \"type\": \"boolean\", \"default\": false }",
+   "new": "\"stack\": { \"name\": \"stack\", \"in\": \"query\", \"schema\": { \"type\": \"boolean\", \"default\": true }",
+   "intended": [
+    "the declaration of the address holds stack as a boolean with the default false, among the parameters of the page"
+   ],
+   "also": [],
+   "mutation": "the declaration gives stack the default true",
+   "reason": "the first assertion of the case, the schema"
+  },
+  {
+   "id": "N2",
+   "file": "docs/analyzer-address.openapi.json",
+   "old": "          { \"$ref\": \"#/components/parameters/stack\" },\n",
+   "new": "",
+   "intended": [
+    "the declaration of the address holds stack as a boolean with the default false, among the parameters of the page"
+   ],
+   "also": [],
+   "mutation": "the page does not list the parameter stack",
+   "reason": "the second assertion of the case, the list of the parameters; the schema is as expected"
+  },
+  {
+   "id": "N3",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/state.js",
+   "old": "display.stack = booleanOf(first(parameters, \"stack\")) ?? false;",
+   "new": "display.stack = first(parameters, \"stack\") === \"1\" ? true : booleanOf(first(parameters, \"stack\")) ?? false;",
+   "intended": [
+    "an address without stack, or with a value of it that is not true, gives the default, which is not written"
+   ],
+   "also": [],
+   "mutation": "stack=1 is read as true",
+   "reason": "the case fails at the query stack=1"
+  },
+  {
+   "id": "N4",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/state.js",
+   "old": "display.stack = booleanOf(first(parameters, \"stack\")) ?? false;",
+   "new": "display.stack = booleanOf(String(first(parameters, \"stack\")).toLowerCase()) ?? false;",
+   "intended": [
+    "an address without stack, or with a value of it that is not true, gives the default, which is not written"
+   ],
+   "also": [],
+   "mutation": "stack=True is read as true",
+   "reason": "the case fails at the query stack=True"
+  },
+  {
+   "id": "N5",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/state.js",
+   "old": "display.stack = booleanOf(first(parameters, \"stack\")) ?? false;",
+   "new": "display.stack = first(parameters, \"stack\") === \"\" ? true : booleanOf(first(parameters, \"stack\")) ?? false;",
+   "intended": [
+    "an address without stack, or with a value of it that is not true, gives the default, which is not written"
+   ],
+   "also": [],
+   "mutation": "an empty stack is read as true",
+   "reason": "the case fails at the query stack="
+  },
+  {
+   "id": "N6",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/state.js",
+   "old": "display.stack = booleanOf(first(parameters, \"stack\")) ?? false;",
+   "new": "display.stack = booleanOf(first(parameters, \"stack\")) ?? true;",
+   "intended": [
+    "an address without stack, or with a value of it that is not true, gives the default, which is not written"
+   ],
+   "also": [
+    "a chart that is not stacked removes stack from parameters that hold it",
+    "stack and split are read and written independently of each other"
+   ],
+   "mutation": "an address without stack is read as stacked",
+   "reason": "the case fails at the query pv=A; a chart read from pv=A writes stack, and split=unit alone is read as stacked"
+  },
+  {
+   "id": "N7",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/state.js",
+   "old": "display.stack = booleanOf(first(parameters, \"stack\")) ?? false;",
+   "new": "display.stack = booleanOf(first(parameters, \"stack\")) !== null;",
+   "intended": [
+    "an address without stack, or with a value of it that is not true, gives the default, which is not written"
+   ],
+   "also": [],
+   "mutation": "stack=false is read as true",
+   "reason": "the case fails at the query stack=false"
+  },
+  {
+   "id": "N8",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "(j + 1 < parts.length ? 0 : gapMs)",
+   "new": "(j + 1 < parts.length ? 0 : Infinity)",
+   "intended": [
+    "a series without a value at a time adds nothing there: later than the gap after its last sample, before its first, or with no sample"
+   ],
+   "also": [
+    "a gap that is not a whole number of milliseconds: the layer of a series reaches the time its value ends, where the layer above leaves it",
+    "a sample alone between two lost connections, at the time the run of the series below ends: it stands on the value that series has at that time",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples"
+   ],
+   "mutation": "the last run of a series never ends",
+   "reason": "A keeps its value after 25, so B and C stand on it there; the cases with a time later than the gap after a last sample fail with it"
+  },
+  {
+   "id": "N9",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "const { arriving, leaving, groups } = sidesAt(t);",
+   "new": "const sides = sidesAt(t);\n            const early = s.points.length > 0 && t < s.points[0].t;\n            const arriving = sides.arriving;\n            const leaving = early ? { v: s.points[0].v, part: 0 } : sides.leaving;\n            const groups = early ? [{ part: 0, at: [] }] : sides.groups;",
+   "intended": [
+    "a series without a value at a time adds nothing there: later than the gap after its last sample, before its first, or with no sample"
+   ],
+   "also": [
+    "held values: each layer stands on the value the layer below holds at that time",
+    "interpolated values: between two connected samples a layer adds the value on the straight line",
+    "a sample alone between two lost connections, at the time the run of the series below ends: it stands on the value that series has at that time",
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples"
+   ],
+   "mutation": "a series has the value of its first sample before it",
+   "reason": "C has entries at 0 and 10; the cases with a series that starts after another fail with it"
+  },
+  {
+   "id": "N10",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "        if (run.length) {\n            runs.push(run);\n        }\n        layers.set(",
+   "new": "        if (run.length || !s.points.length) {\n            runs.push(run.length ? run : [{ t: times[0], low: 0, high: 0 }]);\n        }\n        layers.set(",
+   "intended": [
+    "a series without a value at a time adds nothing there: later than the gap after its last sample, before its first, or with no sample"
+   ],
+   "also": [
+    "sets of samples drawn from a seed, held and interpolated: the layers between the times, their entries at every time, the value every sample is drawn at and that of a pin agree with the values computed from the samples"
+   ],
+   "mutation": "a series without a sample gets a layer of no height",
+   "reason": "D has one run; the generated sets hold series without a sample"
+  },
+  {
+   "id": "N11",
+   "file": "src/main/org/epics/archiverappliance/staticcontent/js/aa/chart/series.js",
+   "old": "    if (!run) {\n        return null;\n    }",
+   "new": "    if (!run) {\n        return 0;\n    }",
+   "intended": [
+    "the low of a layer at a time between its entries, held: that of the last entry at or before the time, and none outside its runs"
+   ],
+   "also": [
+    "a pin with a value no sample has at its time stands on the low of the layer there, in the last run that holds the time, and on zero outside the runs"
+   ],
+   "mutation": "the low outside the runs is 0",
+   "reason": "0 where none is expected at -1 and 41, and at 20 in the case of the pin; a pin itself is drawn at the same value"
+  }
+ ]
+}
