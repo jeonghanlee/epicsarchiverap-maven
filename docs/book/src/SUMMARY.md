@@ -11,6 +11,7 @@
 - [UDP search ports on the appliance host](search-port.md)
 - [Persistence](persistence.md)
 - [Operating](operating.md)
+- [Status PVs of the appliance](status-pvs.md)
 - [Management interface](interface.md)
 - [Logging](logging.md)
 - [Retrieving data](retrieval.md)

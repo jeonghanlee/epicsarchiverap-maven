@@ -47,6 +47,7 @@ a card; this page holds the same definitions for the manual.
 | Retrieval | The process that answers requests for stored data, from the console, the analyzer or a script. |
 | Sample | One reading of a PV: its value, with the time stamp and the alarm severity the IOC gave it. |
 | Sample buffer | The memory in which the engine holds the samples of one PV between two writes. Its size follows the write period, the sampling period of the PV and a margin of `sampleBufferMarginSeconds`; a record that posts faster overflows it. |
+| Status PV | A PV in which the management publishes one measure of its appliance over PVAccess, such as the event rate of the engine or the usable space of a store. See [Status PVs of the appliance](status-pvs.md). |
 | Stores | The short term store, the medium term store and the long term store: the three places data lives as it ages, each with its own granularity and disk. |
 | STS | Short term store: the first of the three stores. The engine writes the sample buffers to it once per write period. |
 | Valve | A Tomcat component on the request path of a web application. The retrieval and management web applications declare a semaphore valve that answers HTTP 503 above a concurrency limit and a stuck-thread valve that interrupts a request that runs too long. See [Installation layout and settings](installing.md#environment). |

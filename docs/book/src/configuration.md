@@ -92,6 +92,10 @@ stands for both when they are equal. Each key starts with
   left out. An abort shorter than the hold makes the hold moot, since the
   abort check runs on the same tick after the hold check. Site file (a
   comment) and unset `1440`.
+- `mgmt.pva.StatusPVs.prefix`: the first part of the name of every status PV
+  that the management publishes
+  ([Status PVs of the appliance](status-pvs.md#names-of-the-pvs)). Not in the
+  site file; unset `ArchApp`.
 - `config.PVTypeInfo.secondsToBuffer`: the engine write period, in
   seconds. Site file `10`; unset `10`, and `60` in the retrieval web
   application.

@@ -212,6 +212,11 @@ When a store runs full, ETL follows the `OutOfSpaceHandling` key
   `-XX:+DisableExplicitGC` is set.
 - **Free space** of each store, from **Stores** on the System Operations
   page or the host.
+- **Status PVs:** the management publishes the rates, the PV counts, the
+  totals of dropped samples, the heap of each process, the load of the host,
+  and the space of each store as PVs over PVAccess, which a control system
+  client reads and the appliance can archive
+  ([Status PVs of the appliance](status-pvs.md)).
 - **Disconnected PVs**, from the **Disconnected now** selection of the
   Show list or the `getCurrentlyDisconnectedPVs` call. Pausing PVs that
   stay disconnected, and resuming paused PVs that are alive again,
