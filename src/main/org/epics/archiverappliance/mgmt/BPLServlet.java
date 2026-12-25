@@ -78,6 +78,7 @@ import org.epics.archiverappliance.mgmt.bpl.reports.CreationTimeReportForApplian
 import org.epics.archiverappliance.mgmt.bpl.reports.CurrentlyDisconnectedPVs;
 import org.epics.archiverappliance.mgmt.bpl.reports.DroppedEventsBufferOverflowReport;
 import org.epics.archiverappliance.mgmt.bpl.reports.DroppedEventsTimestampReport;
+import org.epics.archiverappliance.mgmt.bpl.reports.DroppedEventsTotals;
 import org.epics.archiverappliance.mgmt.bpl.reports.DroppedEventsTypeChangeReport;
 import org.epics.archiverappliance.mgmt.bpl.reports.EventRateReport;
 import org.epics.archiverappliance.mgmt.bpl.reports.InstanceReport;
@@ -186,6 +187,7 @@ public class BPLServlet extends HttpServlet {
         addAction("/getPVsByDroppedEventsBuffer", DroppedEventsBufferOverflowReport.class);
         addAction("/getPVsByDroppedEventsTypeChange", DroppedEventsTypeChangeReport.class);
         addAction("/getSlowChangingPVsWithDroppedEvents", SlowChangingPVsWithDroppedEvents.class);
+        addAction("/getDroppedEventsTotals", DroppedEventsTotals.class);
         addAction("/getPausedPVsReport", PausedPVsReport.class);
         addAction("/getPausedPVsForThisAppliance", GetPausedPVsForThisAppliance.class);
         addAction("/getArchivedWaveforms", WaveformPVsAction.class);

@@ -91,6 +91,7 @@ function displaySettings(current, input) {
         if (valid.length) out.legendstat = valid;
     }
     if (typeof input.endlabels === "boolean") out.endlabels = input.endlabels;
+    if (typeof input.stack === "boolean") out.stack = input.stack;
     return out;
 }
 
@@ -164,9 +165,10 @@ const ENLARGED_ROOM = 320;
 
 /**
  * The information cards of the chart, with their link into the help page: [title, rows, action, help], the title a question
- * and In short the first row. A chart without time controls has no drag window.
+ * and In short the first row. A chart without time controls has no drag window; a chart without the tools has no
+ * stacked areas.
  */
-function cardsOf(helpHref, timed) {
+function cardsOf(helpHref, timed, tools) {
     return {
         range: [
             "Time and value range: how do I zoom?",
@@ -198,7 +200,7 @@ function cardsOf(helpHref, timed) {
             "Chart options: how is the line drawn?",
             [
                 ["In short", "Line, Y scale and Marks change how the samples are drawn; the running average and the band add a smoothed view over a window of samples."],
-                ["Line", "Step holds a value until the next sample, Straight joins the samples, Smooth curves between them, Points draws the samples only."],
+                ["Line", `Step holds a value until the next sample, Straight joins the samples, Smooth curves between them, Points draws the samples only.${tools ? " With Stacked areas, Smooth is drawn as Straight, with a note." : ""}`],
                 ["Y scale", "Symmetric log and Log compress large values. Log needs values above zero and Square root values not below zero; otherwise Symmetric log is shown, with the reason."],
                 ["Marks", `Auto marks the samples when at most ${MARKER_LIMIT} are in view, On marks every sample, Off hides them.`],
                 ["Window", "How many of the last samples the running average and the band use at each point."],
@@ -273,7 +275,7 @@ export function createChart(host, config) {
     const idOf = (role) => (config.idPrefix ? `${config.idPrefix}-${role}` : role);
     const helpHref = config.helpHref || "help.html";
     const timed = ["onZoom", "onPan", "onReset"].some((name) => typeof config[name] === "function");
-    const cards = cardsOf(helpHref, timed);
+    const cards = cardsOf(helpHref, timed, config.tools === true);
     let last = null;
     let enlarged = false;
     let home = null;

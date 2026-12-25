@@ -122,30 +122,65 @@ export function judgeConnections(appliance, disconnected, neverConnected) {
 // ---- dropped samples ----------------------------------------------------------------------------
 
 export const DROPPED_REPORTS = [
-    { endpoint: "../bpl/getPVsByDroppedEventsTimestamp", label: "Wrong time stamp", action: "The IOC sends times that go backwards or far into the future: fix the clock of the IOC." },
-    { endpoint: "../bpl/getPVsByDroppedEventsBuffer", label: "Buffer overflow", action: "The record posts faster than the rate measured at the archive request: Change sampling with a shorter period rebuilds its buffer." },
-    { endpoint: "../bpl/getPVsByDroppedEventsTypeChange", label: "Type change", action: "The record came back with another type and the engine paused the PV: in Maintenance, change the type to the new one and resume." },
+    { endpoint: "../bpl/getPVsByDroppedEventsTimestamp", label: "Wrong time stamp", total: "timestamp", action: "The IOC sends times that go backwards or far into the future: fix the clock of the IOC." },
+    { endpoint: "../bpl/getPVsByDroppedEventsBuffer", label: "Buffer overflow", total: "buffer", action: "The record posts faster than the rate measured at the archive request: Change sampling with a shorter period rebuilds its buffer." },
+    { endpoint: "../bpl/getPVsByDroppedEventsTypeChange", label: "Type change", total: "typeChange", action: "The record came back with another type and the engine paused the PV: in Maintenance, change the type to the new one and resume." },
     { endpoint: "../bpl/getSlowChangingPVsWithDroppedEvents", label: "Slow PVs with dropped samples", action: "A slow PV lost more samples than it sent: look at its connection and at the write path." },
 ];
 
-export function judgeDropped(reports) {
-    const names = new Set();
-    let events = 0;
-    let unread = 0;
-    for (const rows of reports) {
-        if (!rows) {
-            unread += 1;
-            continue;
-        }
-        for (const row of rows) {
-            names.add(row.pvName);
-            events += number(row.eventsDropped) || 0;
+/** The totals that getDroppedEventsTotals answers for each appliance; a report names its own under total. */
+const DROPPED_KINDS = ["timestamp", "buffer", "typeChange"];
+
+/**
+ * The totals of the cluster from the answer of getDroppedEventsTotals, which counts every PV of every engine: for each
+ * kind the PVs and the samples of the appliances that answered, under pvs the PVs that dropped a sample of any kind,
+ * under events the samples of the three kinds, and under unread the number of appliances that did not answer. Null
+ * when the call failed.
+ */
+export function droppedTotals(answer) {
+    if (!answer || !Array.isArray(answer.appliances)) {
+        return null;
+    }
+    const totals = { pvs: 0, events: 0, unread: Array.isArray(answer.unread) ? answer.unread.length : 0 };
+    for (const kind of DROPPED_KINDS) {
+        totals[kind] = { pvs: 0, events: 0 };
+    }
+    for (const appliance of answer.appliances) {
+        totals.pvs += number(appliance.pvs) || 0;
+        for (const kind of DROPPED_KINDS) {
+            const total = appliance[kind] || {};
+            totals[kind].pvs += number(total.pvs) || 0;
+            totals[kind].events += number(total.events) || 0;
+            totals.events += number(total.events) || 0;
         }
     }
-    if (names.size) {
-        return { kind: "bad", pvs: names.size, events, text: `${events.toLocaleString()} sample${events > 1 ? "s were" : " was"} dropped from ${names.size} PV${names.size > 1 ? "s" : ""}. The stored data has holes.` };
+    return totals;
+}
+
+export function judgeDropped(totals) {
+    if (!totals) {
+        return { kind: "ok", pvs: 0, events: 0, text: "The totals of dropped samples could not be read." };
     }
-    return { kind: "ok", pvs: 0, events: 0, text: unread ? `${unread} of the 4 reports could not be read.` : "" };
+    const { pvs, events } = totals;
+    const missing = totals.unread ? `${totals.unread} appliance${totals.unread > 1 ? "s" : ""} did not answer.` : "";
+    if (pvs) {
+        return { kind: "bad", pvs, events, text: `${events.toLocaleString()} sample${events > 1 ? "s were" : " was"} dropped from ${pvs} PV${pvs > 1 ? "s" : ""}. The stored data has holes.${missing ? ` ${missing}` : ""}` };
+    }
+    return { kind: "ok", pvs: 0, events: 0, text: missing };
+}
+
+/**
+ * One row of the Samples lost table: the PVs and the samples of a report, and its PV with the most samples dropped
+ * among the rows read. A report with a total takes the PVs and the samples from the totals of the cluster, so that
+ * neither ends at the limit of the report; the report of the slow PVs has no total and counts its rows. The PVs and
+ * the samples are null when their source was not read.
+ */
+export function droppedRow(report, rows, totals) {
+    const worst = rows && rows.length ? rows.slice().sort((a, b) => (number(b.eventsDropped) || 0) - (number(a.eventsDropped) || 0))[0].pvName : null;
+    if (report.total) {
+        return totals ? { pvs: totals[report.total].pvs, events: totals[report.total].events, worst } : { pvs: null, events: null, worst };
+    }
+    return rows ? { pvs: rows.length, events: rows.reduce((sum, row) => sum + (number(row.eventsDropped) || 0), 0), worst } : { pvs: null, events: null, worst };
 }
 
 // ---- write path and ETL -------------------------------------------------------------------------

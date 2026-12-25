@@ -10,6 +10,8 @@ import {
     THRESHOLDS,
     TIER_NAMES,
     daysText,
+    droppedRow,
+    droppedTotals,
     etlTiers,
     heapFloor,
     judgeEtl,
@@ -28,6 +30,10 @@ const USAGE_REFRESH_MS = 300000;
 // The reports list at most this many PVs of each appliance; without a limit they list 100.
 const USAGE_PV_LIMIT = "100000";
 const LIST_LIMIT = 200;
+// The span of the link from Samples per second to the archived event rates.
+const HISTORY_MS = 24 * 3600 * 1000;
+// A character that the name of a PV cannot hold; a status PV is named with an underscore in its place.
+const NOT_OF_A_PV_NAME = /[^a-zA-Z0-9_\-+:[\];/,#{}^<>]/gu;
 const openGroups = new Set();
 let list = [];
 let current = null;
@@ -243,9 +249,31 @@ function emptyRow(tableId, columns, text) {
 
 // ---- samples ---------------------------------------------------------------------------------------
 
+/**
+ * The address of the viewer with the event rate status PV of every appliance of the cluster, drawn as stacked areas over
+ * the last 24 hours; empty when the prefix of the names or the appliances were not read.
+ */
+function eventRateHistoryHref(data) {
+    const prefix = data.properties && data.properties.status_pv_prefix;
+    if (typeof prefix !== "string" || !data.cluster || !data.cluster.length) {
+        return "";
+    }
+    const query = new URLSearchParams();
+    for (const appliance of data.cluster) {
+        query.append("pv", `${prefix}:${appliance.identity}:engine:eventRate`.replace(NOT_OF_A_PV_NAME, "_"));
+    }
+    const to = new Date();
+    query.set("from", new Date(to.getTime() - HISTORY_MS).toISOString());
+    query.set("to", to.toISOString());
+    query.set("stack", "true");
+    return `analyzer.html?${query}`;
+}
+
 function renderSamples(data) {
     const m = data.measures;
     const show = (name) => (m.has(name) ? String(m.get(name)) : "not reported");
+    const rate = show("Event Rate (in events/sec)");
+    const history = eventRateHistoryHref(data);
     fillMeasures("counts", [
         ["Active PVs", "Archived PVs that are not paused; the engine holds a channel for each of them.", show("Total PV count")],
         ["Connected", "Active PVs whose channel is connected to its IOC right now.", show("Connected PV count")],
@@ -254,7 +282,7 @@ function renderSamples(data) {
         ["Never connected", "Archive requests whose PV has not connected once since the request.", data.never ? String(data.never.length) : "not read"],
         ["Still searching for a server", "Channel Access channels whose search for a server is still unanswered, of all channels of the engine.", show("Channels with pending search requests")],
         ["Being measured", "New archive requests the engine monitors for about a minute to measure their sample and storage rates before they are archived.", show("PVs pending computation of meta info")],
-        ["Samples per second", "The sample rates of all active PVs added up; the engine counts each rate over its measuring window.", show("Event Rate (in events/sec)")],
+        ["Samples per second", "The sample rates of all active PVs added up; the engine counts each rate over its measuring window. History opens the viewer with the event rate status PV of every appliance as stacked areas over the last 24 hours; it holds data only when those PVs are archived.", history ? node("span", null, rate, " ", node("a", { href: history }, "History")) : rate],
         ["Bytes per second", "The storage rates of all active PVs added up: the bytes their samples take, each second.", show("Data Rate (in bytes/sec)")],
     ]);
     if (!data.lost) {
@@ -368,22 +396,20 @@ function renderDropped(data) {
     const body = $("droppedTable").querySelector("tbody");
     body.textContent = "";
     DROPPED_REPORTS.forEach((report, index) => {
-        const rows = data.dropped[index];
-        if (!rows) {
+        const row = droppedRow(report, data.dropped[index], data.droppedTotals);
+        if (row.pvs === null) {
             body.append(node("tr", null, node("td", null, report.label), node("td", { colspan: "4", class: "empty" }, "The report could not be read.")));
             return;
         }
-        const worst = rows.slice().sort((a, b) => (number(b.eventsDropped) || 0) - (number(a.eventsDropped) || 0))[0];
-        const total = rows.reduce((sum, row) => sum + (number(row.eventsDropped) || 0), 0);
         body.append(
             node(
                 "tr",
                 null,
                 node("td", null, report.label),
-                node("td", { class: rows.length ? "r num warn" : "r num" }, String(rows.length)),
-                node("td", { class: "pv" }, worst ? worst.pvName : "-"),
-                node("td", { class: "r num" }, rows.length ? total.toLocaleString() : "-"),
-                node("td", { class: "why" }, rows.length ? report.action : "Nothing to do."),
+                node("td", { class: row.pvs ? "r num warn" : "r num" }, row.pvs.toLocaleString()),
+                node("td", { class: "pv" }, row.worst || "-"),
+                node("td", { class: "r num" }, row.pvs ? row.events.toLocaleString() : "-"),
+                node("td", { class: "why" }, row.pvs ? report.action : "Nothing to do."),
             ),
         );
     });
@@ -812,7 +838,7 @@ function renderConfiguration(data) {
 async function gather(appliance) {
     const name = appliance.instance;
     const mine = (rows) => (rows ? rows.filter((row) => !row.instance || row.instance === name) : rows);
-    const [load, storage, series, processInfo, disconnected, never, lost, fastest, properties, policies, cluster, serving, ...dropped] = await settled([
+    const [load, storage, series, processInfo, disconnected, never, lost, fastest, properties, policies, cluster, serving, totals, ...dropped] = await settled([
         get("../bpl/getApplianceMetricsForAppliance", { appliance: name }),
         get("../bpl/getStorageMetricsForAppliance", { appliance: name }),
         get("../bpl/getProcessMetricsDataForAppliance", { appliance: name }),
@@ -825,6 +851,7 @@ async function gather(appliance) {
         get("../bpl/getPolicyList"),
         get("../bpl/getAppliancesInCluster"),
         get("../bpl/getApplianceInfo"),
+        get("../bpl/getDroppedEventsTotals"),
         ...DROPPED_REPORTS.map((report) => get(report.endpoint, { limit: "1000" })),
     ]);
     return {
@@ -843,6 +870,7 @@ async function gather(appliance) {
         // The process report of the appliance that answered; another appliance of the cluster is not in it.
         servingIdentity: serving ? serving.identity : null,
         dropped: dropped.map(mine),
+        droppedTotals: droppedTotals(totals),
     };
 }
 

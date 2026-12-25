@@ -1000,6 +1000,12 @@ dialog.chart-dialog {
     stroke: none;
 }
 
+/* A layer of a stacked drawing, under its line. */
+.chart svg .stack {
+    fill-opacity: 0.45;
+    stroke: none;
+}
+
 /* The legend as a table with computed values. */
 .legend-table {
     border-collapse: collapse;

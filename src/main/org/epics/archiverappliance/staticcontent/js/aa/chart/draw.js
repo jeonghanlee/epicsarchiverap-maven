@@ -10,7 +10,7 @@ import { preserveViewport } from "./viewport.js";
 import { buildLegend, HIDDEN, LEGEND_DEFAULT_STATISTICS } from "./legend.js";
 import { labelLayout } from "./layout.js";
 import { axisWidthOf, makeValueScale, PLOT_LEAST } from "./scales.js";
-import { DASHES, finiteSeries, lineLook, markerPath, movingStats, splitOnGaps } from "./series.js";
+import { DASHES, finiteSeries, layerHeight, lineLook, markerPath, movingStats, splitOnGaps, stackLayers } from "./series.js";
 import { buildStatistics } from "./statistics.js";
 import { buildRangeStrip } from "./strip.js";
 import { buildCursorTable, heldObservation } from "./cursors.js";
@@ -26,7 +26,7 @@ const MARK_CAP = 1500;
 
 /** The display settings of a chart with the full options, with the value each has until it is changed. */
 export const DISPLAY_DEFAULTS = {
-    split: "none", legend: "list", legendstat: LEGEND_DEFAULT_STATISTICS, tooltip: "all", tipsort: "series", grid: "y", endlabels: false,
+    split: "none", legend: "list", legendstat: LEGEND_DEFAULT_STATISTICS, tooltip: "all", tipsort: "series", grid: "y", endlabels: false, stack: false,
 };
 
 // The most columns of the grid of a chart split by signal, and the least width in pixels of one of its drawings.
@@ -79,9 +79,14 @@ const DASH_PATTERNS = { solid: "", dash: "8 4", dot: "2 3", dashdot: "9 3 2 3" }
  * gestures.js); hover false leaves the tooltip out. pins ([{name, t, v}]) are drawn on the lines they belong to and
  * onPin(observation) receives the sample nearest to a Shift+click; cursors ([time or null, time or null]) and
  * onCursorChange(index, time) place the two reference cursors, whose readings are tabled under the chart.
- * display ({split, legend, legendstat, tooltip, tipsort, grid, endlabels}, see DISPLAY_DEFAULTS), signals (Map of
+ * display ({split, legend, legendstat, tooltip, tipsort, grid, endlabels, stack}, see DISPLAY_DEFAULTS), signals (Map of
  * series name to {width, dash, gap, fill, decimals, name}) and axes (Map of unit to {scale, symlog, softmin, softmax,
  * zero, prefix, label}) are the full options of the analyzer; a chart without display keeps the simple form.
+ * display.stack draws the drawn signals of each unit as areas, each on the sum of those before it in series order, on a
+ * linear axis that holds zero unless the unit has a fixed range: a line, its marks, its pins and its end label stand at
+ * the top of its layer, and the tooltip, the legend, the statistics and the cursors keep the own value of each signal.
+ * A smooth line is drawn as a straight one. A signal without a value at a time adds nothing there. The fill between two
+ * signals, the min-max band, the running average and its band are not drawn, and a chart split by signal stacks nothing.
  */
 export function drawTimeSeries(host, input) {
     return preserveViewport(() => drawSeries(host, input));
@@ -228,11 +233,34 @@ function drawSeries(host, input) {
     const plotBottomMargin = 34;
     const options = { ...CHART_OPTIONS, ...(input.options || {}) };
     const scaleNotes = [];
+    // Stacked: the layers of the drawn signals of each unit, in series order; a step line stacks the held values, a
+    // straight or smooth line the values on the straight lines between the samples. A stacked drawing draws a smooth
+    // line as a straight one: a curve through the sums is not the sum of the curves of the signals.
+    const stacked = full && display.stack === true && display.split !== "signal";
+    const heldLayers = options.shape !== "line" && options.shape !== "smooth";
+    const layers = new Map();
+    for (const unit of stacked ? units : []) {
+        for (const [name, layer] of stackLayers(seriesOf([unit]), gapOf, heldLayers)) {
+            layers.set(name, layer);
+        }
+    }
+    if (stacked && options.shape === "smooth") {
+        scaleNotes.push("A stacked drawing draws a smooth line as a straight one.");
+    }
+    // The value a sample or a pin of a series is drawn at: its own, or stacked, the one its layer gives (see layerHeight()).
+    const drawnValue = (s, p) => (stacked ? layerHeight(layers.get(s.name), p, heldLayers) : p.v);
     // The value scale of a unit over the signals given: all the drawn signals of the unit, or, split by signal, one of them.
     const scaleOf = (unit, members) => {
         const axis = axisOf(unit);
-        const values = members.flatMap((s) => s.points.map((p) => p.v));
-        const made = makeValueScale(axis.scale || options.yscale, values, ranges.get(unit), [height - plotBottomMargin, plotTop], unit, tickCount,
+        // Stacked, the values are zero and the top of every entry of the layers.
+        const values = stacked
+            ? [0, ...members.flatMap((s) => layers.get(s.name).runs.flatMap((run) => run.map((entry) => entry.high)))]
+            : members.flatMap((s) => s.points.map((p) => p.v));
+        const asked = axis.scale || options.yscale;
+        if (stacked && asked !== "linear") {
+            scaleNotes.push(`${unit || "no unit"}: a stacked drawing needs a linear scale, so linear is shown.`);
+        }
+        const made = makeValueScale(stacked ? "linear" : asked, values, ranges.get(unit), [height - plotBottomMargin, plotTop], unit, tickCount,
             { soft: [Number.isFinite(axis.softmin) ? axis.softmin : null, Number.isFinite(axis.softmax) ? axis.softmax : null], zero: axis.zero === true, symlog: axis.symlog });
         if (made.reason && !scaleNotes.includes(made.reason)) {
             scaleNotes.push(made.reason);
@@ -276,7 +304,7 @@ function drawSeries(host, input) {
 
     const spanHours = (to - from) / 3600000;
     const timeFormat = (when) => formatInZone(when, spanHours > 36 ? "%m-%d %H:%M" : spanHours > 1 / 6 ? "%H:%M" : "%H:%M:%S", input.timeZone);
-    const curve = { step: d3.curveStepAfter, line: d3.curveLinear, smooth: d3.curveMonotoneX }[options.shape] || d3.curveStepAfter;
+    const curve = { step: d3.curveStepAfter, line: d3.curveLinear, smooth: stacked ? d3.curveLinear : d3.curveMonotoneX }[options.shape] || d3.curveStepAfter;
     const inView = (s) => s.points.filter((p) => p.t >= from.getTime() && p.t <= to.getTime());
     const bisect = d3.bisector((p) => p.t).center;
     const rangeChanged = () => {
@@ -294,7 +322,7 @@ function drawSeries(host, input) {
         for (const s of bySignal ? panelSeries : drawn) {
             const point = s.points[bisect(s.points, x.invert(px).getTime())];
             if (!point) continue;
-            const distance = Math.hypot(x(point.t) - px, yOf(s)(point.v) - py);
+            const distance = Math.hypot(x(point.t) - px, yOf(s)(drawnValue(s, point)) - py);
             if (!best || distance < best.distance) best = { distance, series: s, point };
         }
         if (best) input.onPin({ name: best.series.name, egu: best.series.egu || "", t: best.point.t, v: best.point.v, s: best.point.s });
@@ -307,7 +335,7 @@ function drawSeries(host, input) {
         let nearest = null;
         for (const candidate of candidates) {
             if (!candidate.point || !panelSeries.includes(candidate.series)) continue;
-            const distance = Math.hypot(x(candidate.point.t) - px, yOf(candidate.series)(candidate.point.v) - py);
+            const distance = Math.hypot(x(candidate.point.t) - px, yOf(candidate.series)(drawnValue(candidate.series, candidate.point)) - py);
             if (!nearest || distance < nearest.distance) nearest = { ...candidate, distance };
         }
         let shown = display.tooltip === "single" ? (nearest ? [nearest] : []) : candidates;
@@ -324,7 +352,7 @@ function drawSeries(host, input) {
         const rows = shown.map(({ series: s, point }) => `${labels.get(s.name)}  ${point ? valueText(s, point.v) : "no sample"}${point && point.s ? "  ALARM" : ""}`);
         const marked = nearest ? nearest.point : null;
         return { title: formatInZone(when, "%Y-%m-%d %H:%M:%S", input.timeZone), rows,
-            px: marked ? x(marked.t) : undefined, py: marked ? yOf(nearest.series)(marked.v) : undefined };
+            px: marked ? x(marked.t) : undefined, py: marked ? yOf(nearest.series)(drawnValue(nearest.series, marked)) : undefined };
     };
 
     if (input.strip !== false) {
@@ -378,12 +406,12 @@ function drawSeries(host, input) {
             }
         }
 
-        const lineOf = (s) => d3.line().x((p) => x(p.t)).y((p) => yOf(s)(p.v)).curve(curve);
+        const lineOf = (s) => d3.line().x((p) => x(p.t)).y((p) => yOf(s)(stacked ? p.high : p.v)).curve(curve);
         const ordered = panelSeries.slice().sort((a, b) => Number(a.focus) - Number(b.focus));
         const endLabelList = [];
         // The fill between two signals of one unit, under both lines, on the times where both hold a value; the grid
-        // draws none, because the two signals are in different panels.
-        for (const s of bySignal ? [] : ordered) {
+        // draws none, because the two signals are in different panels, and a stacked drawing none, because its areas are the layers.
+        for (const s of bySignal || stacked ? [] : ordered) {
             const partner = drawn.find((other) => other.name === settingOf(s).fill);
             if (!partner || partner === s || (partner.egu || "") !== (s.egu || "") || !panelUnits.includes(s.egu || "")) continue;
             if (drawn.find((other) => settingOf(other).fill === s.name && drawn.indexOf(other) < drawn.indexOf(s))) continue;
@@ -393,13 +421,21 @@ function drawSeries(host, input) {
                 plotArea.append("path").attr("class", "fill").attr("d", area(run)).style("fill", looks.get(s.name).color);
             }
         }
+        // The layers of a stacked drawing, under the lines: each from the sum of the layers before it to its own top.
+        for (const s of stacked ? panelSeries : []) {
+            const scale = yOf(s);
+            for (const run of layers.get(s.name).runs) {
+                const area = d3.area().x((p) => x(p.t)).y0((p) => scale(p.low)).y1((p) => scale(p.high)).curve(curve);
+                plotArea.append("path").attr("class", "stack").attr("d", area(run)).style("fill", looks.get(s.name).color);
+            }
+        }
         ordered.forEach((s) => {
             const slot = all.indexOf(s);
             const look = styled ? looks.get(s.name) : null;
             const color = look ? look.color : null;
             const scale = yOf(s);
             // The band between the min and the max of the display means, under the line of the mean.
-            if (s.minmax && Array.isArray(s.minmax.min) && Array.isArray(s.minmax.max)) {
+            if (!stacked && s.minmax && Array.isArray(s.minmax.min) && Array.isArray(s.minmax.max)) {
                 const maxAt = new Map(s.minmax.max.map((p) => [p.t, p]));
                 const pairs = s.minmax.min.filter((p) => maxAt.has(p.t)).map((p) => ({ t: p.t, lo: p.v, hi: maxAt.get(p.t).v, g: p.g || maxAt.get(p.t).g }));
                 for (const part of splitOnGaps(pairs, gapOf(s))) {
@@ -408,9 +444,10 @@ function drawSeries(host, input) {
                     if (color) band.style("fill", color);
                 }
             }
-            for (const part of splitOnGaps(s.points, gapOf(s))) {
+            // The stretches of the line: the runs of connected samples, or stacked, the runs of the layer.
+            for (const part of stacked ? layers.get(s.name).runs : splitOnGaps(s.points, gapOf(s))) {
                 // A band of one standard deviation and a running average of the last samples, under the line itself.
-                if ((options.band || options.average) && part.length > 1) {
+                if (!stacked && (options.band || options.average) && part.length > 1) {
                     const stats = movingStats(part.map((p) => p.v), options.window);
                     const [lowest] = d3.extent(scale.domain());
                     if (options.band) {
@@ -450,7 +487,7 @@ function drawSeries(host, input) {
             // The name at the end of a line stands at its last visible finite observation.
             const visible = inView(s);
             const lastPoint = visible.length ? visible[visible.length - 1] : null;
-            if (lastPoint) endLabelList.push({ y: scale(lastPoint.v), series: s, last: lastPoint });
+            if (lastPoint) endLabelList.push({ y: scale(drawnValue(s, lastPoint)), series: s, last: lastPoint });
         });
 
         // The samples themselves: automatically once few enough are in view to be told apart, or on every sample, or never.
@@ -463,7 +500,7 @@ function drawSeries(host, input) {
                 const look = styled ? looks.get(s.name) : null;
                 for (const point of inside.filter((p, i) => i % stride === 0)) {
                     const cx = x(point.t);
-                    const cy = yOf(s)(point.v);
+                    const cy = yOf(s)(drawnValue(s, point));
                     const dot = look
                         ? plotArea.append("path").attr("d", markerPath(look.marker)).attr("transform", `translate(${cx},${cy})`)
                         : plotArea.append("circle").attr("cx", cx).attr("cy", cy).attr("r", 2.4);
@@ -512,7 +549,7 @@ function drawSeries(host, input) {
         // without a value (unavailable) is listed by the page but not drawn.
         const pins = (Array.isArray(input.pins) ? input.pins : []).flatMap((pin) => {
             const s = panelSeries.find((series) => series.name === pin.name);
-            return s && Number.isFinite(pin.v) ? [{ x: new Date(pin.t), y: pin.v, unit: s.egu || "", text: valueText(s, pin.v, false) }] : [];
+            return s && Number.isFinite(pin.v) ? [{ x: new Date(pin.t), y: drawnValue(s, pin), unit: s.egu || "", text: valueText(s, pin.v, false) }] : [];
         });
         canvas.bindInteractions(panelHost, { ...input, ranges, pins, onPoint: onPointOf(panelSeries), onNavigate }, rangeChanged, preview);
         if (input.hover !== false) {

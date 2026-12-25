@@ -12,6 +12,7 @@ import org.apache.logging.log4j.Logger;
 import org.epics.archiverappliance.common.BPLEndpoint;
 import org.epics.archiverappliance.common.BPLAction;
 import org.epics.archiverappliance.config.ConfigService;
+import org.epics.archiverappliance.mgmt.pva.StatusPVs;
 import org.epics.archiverappliance.utils.ui.MimeTypeConstants;
 import org.json.simple.JSONValue;
 
@@ -29,6 +30,7 @@ public class GetApplianceProps implements BPLAction {
 		HashMap<String, Object> props = new HashMap<String, Object>();
 		resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
 		props.put("minimum_sampling_period", configService.getInstallationProperties().getProperty("org.epics.archiverappliance.mgmt.bpl.ArchivePVAction.minimumSamplingPeriod"));
+		props.put("status_pv_prefix", configService.getInstallationProperties().getProperty(StatusPVs.PREFIX_KEY, StatusPVs.DEFAULT_PREFIX));
 		try (PrintWriter out = resp.getWriter()) {
 			out.println(JSONValue.toJSONString(props));
 		} catch(Exception ex) {

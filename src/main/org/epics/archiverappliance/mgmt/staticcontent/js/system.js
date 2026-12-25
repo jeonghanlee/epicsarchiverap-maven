@@ -4,9 +4,9 @@ import { infoButton } from "../comm/js/aa/card.js";
 import { node } from "../comm/js/aa/dom.js";
 import { appliances, get, number, settled } from "./system/api.js";
 import {
-    DROPPED_REPORTS,
     THRESHOLDS,
     daysText,
+    droppedTotals,
     etlTiers,
     judgeConnections,
     judgeDropped,
@@ -26,13 +26,13 @@ let timer = 0;
 
 async function gather(appliance) {
     const name = appliance.instance;
-    const [load, storage, disconnected, never, versions, ...dropped] = await settled([
+    const [load, storage, disconnected, never, versions, totals] = await settled([
         get("../bpl/getApplianceMetricsForAppliance", { appliance: name }),
         get("../bpl/getStorageMetricsForAppliance", { appliance: name }),
         get("../bpl/getCurrentlyDisconnectedPVs"),
         get("../bpl/getNeverConnectedPVs"),
         get("../bpl/getVersions"),
-        ...DROPPED_REPORTS.map((report) => get(report.endpoint, { limit: "1000" })),
+        get("../bpl/getDroppedEventsTotals"),
     ]);
     const mine = (rows) => (rows ? rows.filter((row) => !row.instance || row.instance === name) : rows);
     return {
@@ -41,14 +41,14 @@ async function gather(appliance) {
         disconnected: mine(disconnected),
         never: mine(never),
         versions,
-        dropped: dropped.map(mine),
+        droppedTotals: droppedTotals(totals),
     };
 }
 
 function rowsFor(appliance, data) {
     const measures = data.measures;
     const connection = judgeConnections(appliance, data.disconnected, data.never);
-    const dropped = judgeDropped(data.dropped);
+    const dropped = judgeDropped(data.droppedTotals);
     const write = judgeWrite(measures);
     const etl = judgeEtl(etlTiers(measures));
     const bytesPerSecond = number(appliance.dataRate);

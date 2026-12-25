@@ -43,6 +43,7 @@ import org.epics.archiverappliance.engine.bpl.reports.ConnectedPVCountForApplian
 import org.epics.archiverappliance.engine.bpl.reports.CurrentlyDisconnectedPVsAction;
 import org.epics.archiverappliance.engine.bpl.reports.DroppedEventsBufferOverflowReport;
 import org.epics.archiverappliance.engine.bpl.reports.DroppedEventsTimestampReport;
+import org.epics.archiverappliance.engine.bpl.reports.DroppedEventsTotals;
 import org.epics.archiverappliance.engine.bpl.reports.DroppedEventsTypeChangeReport;
 import org.epics.archiverappliance.engine.bpl.reports.EventRateReport;
 import org.epics.archiverappliance.engine.bpl.reports.InstanceReportDetails;
@@ -86,6 +87,7 @@ public class BPLServlet extends HttpServlet {
 		getActions.put("/getPVsByDroppedEventsBuffer", DroppedEventsBufferOverflowReport.class);
 		getActions.put("/getPVsByDroppedEventsTypeChange", DroppedEventsTypeChangeReport.class);
 		getActions.put("/getSlowChangingPVsWithDroppedEvents", SlowChangingPVsWithDroppedEvents.class);
+		getActions.put("/getDroppedEventsTotals", DroppedEventsTotals.class);
 		getActions.put("/pauseArchivingPV", PauseArchivingPV.class);
 		getActions.put("/resumeArchivingPV", ResumeArchivingPV.class);
 		getActions.put("/deletePV", DeletePV.class);

@@ -609,7 +609,7 @@ function renderSignals() {
     }
 }
 
-/** The display settings of the Options tab: split, legend, its values, tooltip, its order, grid and line-end names. */
+/** The display settings of the Options tab: split, legend, its values, tooltip, its order, grid, line-end names and stacked areas. */
 function renderDisplayOptions() {
     const host = $("displayOptions");
     const display = chart.getState().display;
@@ -619,6 +619,9 @@ function renderDisplayOptions() {
     const endlabels = node("input", { type: "checkbox" });
     endlabels.checked = display.endlabels === true;
     endlabels.addEventListener("change", () => apply({ endlabels: endlabels.checked }));
+    const stack = node("input", { type: "checkbox" });
+    stack.checked = display.stack === true;
+    stack.addEventListener("change", () => apply({ stack: stack.checked }));
     const legend = choiceSelect("Legend", LEGEND_CHOICES, display.legend);
     legend.addEventListener("change", () => apply({ legend: legend.value }));
     const statistics = node("span", { class: "legend-statistics" });
@@ -641,7 +644,8 @@ function renderDisplayOptions() {
         node("div", { class: "opt-row" },
             node("label", null, "Legend ", legend), node("label", null, "Tooltip ", tooltip), node("label", null, "Tooltip order ", tipsort), node("label", null, "Grid ", grid), node("label", null, "Split ", split)),
         node("p", { class: "note" }, "Legend values"), statistics,
-        node("label", { class: "check" }, endlabels, " Names at the line ends"));
+        node("label", { class: "check" }, endlabels, " Names at the line ends"),
+        node("label", { class: "check" }, stack, " Stacked areas"));
 }
 
 function renderAxes() {

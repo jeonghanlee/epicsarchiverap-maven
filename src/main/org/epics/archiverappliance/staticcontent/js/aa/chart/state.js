@@ -14,7 +14,7 @@ const SCALES = ["linear", "symlog", "log", "sqrt"];
 const LEGEND_STATISTICS = ["min", "max", "mean", "median", "std", "last", "count"];
 // The display settings and the value each has until it is changed; the chart's DISPLAY_DEFAULTS say the same.
 const DISPLAY = { split: ["none", "unit", "signal"], legend: ["list", "table", "off"], tooltip: ["all", "single"], tipsort: ["series", "asc", "desc"], grid: ["off", "x", "y", "both"] };
-const DISPLAY_DEFAULTS = { split: "none", legend: "list", legendstat: ["min", "max", "mean", "last"], tooltip: "all", tipsort: "series", grid: "y", endlabels: false };
+const DISPLAY_DEFAULTS = { split: "none", legend: "list", legendstat: ["min", "max", "mean", "last"], tooltip: "all", tipsort: "series", grid: "y", endlabels: false, stack: false };
 // The display parameters by the name the chart uses for each.
 const DISPLAY_NAMES = { split: "split", legend: "legend", tooltip: "tooltip", tipsort: "tooltipSort", grid: "grid" };
 const TEXT_MOST = 128;
@@ -176,6 +176,7 @@ export function readChartState(parameters, pvs = null) {
         display.legendstat = [...new Set(statistics)];
     }
     display.endlabels = booleanOf(first(parameters, "endLabels")) ?? false;
+    display.stack = booleanOf(first(parameters, "stack")) ?? false;
 
     const signals = new Map();
     const signalNames = new Set([...["width", "dash", "gap", "fill", "decimals", "name"].flatMap((key) => [...targetsOf(key).keys()])].filter(known));
@@ -267,7 +268,7 @@ export function writeChartParameters(parameters, state = {}, zone = currentZone(
         parameters.set("yproj", "1");
     }
     for (const name of ["yrange", "hide", "drag", "wheel", "hover", "nav", "navUnit", "cursor1", "cursor2", "pin", "split", "legend", "legendStats",
-        "tooltip", "tooltipSort", "grid", "endLabels"]) {
+        "tooltip", "tooltipSort", "grid", "endLabels", "stack"]) {
         parameters.delete(name);
     }
     // Only the chart's own per-target parameters are cleared; the page's (export[...]) stay.
@@ -307,6 +308,7 @@ export function writeChartParameters(parameters, state = {}, zone = currentZone(
     const statistics = Array.isArray(display.legendstat) ? display.legendstat.filter((item) => LEGEND_STATISTICS.includes(item)) : [];
     if (statistics.length && statistics.join(",") !== DISPLAY_DEFAULTS.legendstat.join(",")) parameters.set("legendStats", statistics.join(","));
     if (display.endlabels === true) parameters.set("endLabels", "true");
+    if (display.stack === true) parameters.set("stack", "true");
     for (const [name, settings] of state.signals || []) {
         if (!known(name) || !settings) continue;
         if (Number.isFinite(settings.width)) parameters.set(`width[${name}]`, String(settings.width));
