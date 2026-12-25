@@ -501,6 +501,18 @@
    "also": [],
    "mutation": "engine:droppedBuffer is published halved",
    "reason": "engine:droppedBuffer above 0 and below the sum of the per-PV report by more than its growth in one update; the two other totals 0"
+  },
+  {
+   "id": "r8",
+   "file": "org/epics/archiverappliance/mgmt/pva/PvaServlet.java",
+   "old": "\t\tstatusTimer.shutdownNow();\n",
+   "new": "",
+   "intended": [
+    "C11"
+   ],
+   "also": [],
+   "mutation": "the stop of the PVA service of mgmt leaves the timer of the publisher running",
+   "reason": "Tomcat names the thread StatusPVs among those the web application mgmt left at its stop, 1 where 0 is expected; the thread is a daemon, so the process still ends, and the counts, the totals and the samples after the restart are as expected"
   }
  ]
 }

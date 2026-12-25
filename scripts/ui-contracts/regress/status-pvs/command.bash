@@ -309,6 +309,12 @@ if want C11; then
     old_launcher="$(pgrep --ns $$ --nslist net -o -f 'run-local-appliance.bash')"
     kill -TERM "${old_launcher}"
     while kill -0 "${old_launcher}" 2> /dev/null; do sleep 2; done
+    # The stop of the PVA service of mgmt and the threads Tomcat names as left by mgmt, read before the start writes the log again.
+    grep -E 'pvaMgmtService Shutdown complete|web application \[mgmt\] appears to have started a thread' \
+        "${AA_RUN_DIR}/appliance/instances/mgmt/logs/console.log" > "${OUT}/c11-mgmt-stop.txt" 2> /dev/null
+    service_stopped="$(grep -c 'pvaMgmtService Shutdown complete' "${OUT}/c11-mgmt-stop.txt")"
+    threads_left="$(grep -c 'appears to have started a thread' "${OUT}/c11-mgmt-stop.txt")"
+    publisher_left="$(grep -c 'thread named \[StatusPVs\]' "${OUT}/c11-mgmt-stop.txt")"
     restarted="$(now)"
     bash "${REPO}/scripts/run-local-appliance.bash" --war-dir "${AA_RUN_DIR}/wars" --port-base "${port_base}" --tomcat-home "${TOMCAT_HOME}" "${AA_RUN_DIR}/appliance" > "${AA_RUN_DIR}/appliance-restart.log" 2>&1 &
     launcher_pid=$!
@@ -321,12 +327,15 @@ if want C11; then
         found+="${measure} ${value:-no answer}, expected ${expected}"$'\n'
         equals "${value}" "${expected}" || wrong=1
     done
+    found+="threads of the publisher among the ${threads_left} that Tomcat names as left by mgmt at its stop: ${publisher_left}, expected 0"$'\n'
+    (( publisher_left == 0 )) || wrong=1
     sleep $(( 2 * COMPONENT_LIMIT ))
     fetch_samples "${restarted}" "$(now)"
     judged="$(perl "${JUDGE}" after "${OUT}/data" "${restarted}" "${OUT}/names.txt")"
     found+="samples after the start at ${restarted}: $(printf '%s\n' "${judged}" | sed -n '1p'); $(printf '%s\n' "${judged}" | sed '1d' | grep -c ': no sample') names without one"
     [[ "${judged}" == Passed* ]] || wrong=1
     if (( ! again )); then record C11 Incomplete "the status PVs did not answer again within the bound"$'\n'"${found}"
+    elif (( ! service_stopped )); then record C11 Incomplete "the log of mgmt holds no line of the stop of its PVA service"$'\n'"${found}"
     elif (( wrong )); then record C11 Failed "${found}"
     else record C11 Passed "${found}"; fi
 fi

@@ -74,7 +74,11 @@ The checks of `status-pvs`:
 - C8: the archived samples of every status PV are its published updates.
 - C9: a component that does not answer makes its own measures INVALID with their values kept, and no other measure.
 - C10: the totals of dropped samples are those of the channels.
-- C11: after a restart of the appliance the PVs answer again, the totals start at 0 and the engine archives on.
+- C11: a stopped appliance leaves no thread of the publisher, and after a restart the PVs answer again, the totals start at 0 and the engine archives on.
+
+The line of C11 on `engine:droppedBuffer` expects 0 after the restart. A write of the engine that the host holds back for about 20 s fills the sample buffers of the PVs
+of the IOC and fails that line on unchanged code; `RUN_DIR/status-pvs/data/ArchApp:appliance0:engine:writeSeconds.json`, the archived samples the check read after the
+restart, then holds a `val` near 1 where it holds 0.01 to 0.04 otherwise. A run that fails on that line alone, with such a value, is run again once.
 
 The checks of `stacked-trend`:
 
@@ -102,7 +106,7 @@ repository that holds the dependencies, because it runs Maven offline, and `seri
 
 | Table | Runner | Proves | Rows | Time |
 | --- | --- | --- | --- | --- |
-| `status-pvs/mutants-system.json` | `status-pvs/series-system.bash OUT [ID...]` | `status-pvs/command.bash` and `judge.pl` | 41 | one WAR build of about a minute and one run of 6 to 30 minutes for each row; `SERIES_JOBS` sets the appliances that run at a time (default 1) |
+| `status-pvs/mutants-system.json` | `status-pvs/series-system.bash OUT [ID...]` | `status-pvs/command.bash` and `judge.pl` | 42 | one WAR build of about a minute and one run of 6 to 30 minutes for each row; `SERIES_JOBS` sets the appliances that run at a time (default 1) |
 | `status-pvs/mutants-unit.json` | `series-maven.bash TABLE OUT [ID...]` | `mgmt.pva.StatusPVsTest` | 46 | under a minute for each row |
 | `status-pvs/mutants-dropped-totals.json` | `series-maven.bash TABLE OUT [ID...]` | `DroppedEventsTotalsTest` of the engine and of mgmt | 19 | under a minute for each row |
 | `status-pvs/mutants-cluster.json` | `series-maven.bash TABLE OUT [ID...]` | `mgmt.pva.StatusPVsClusterTest`, through `scripts/release-verification/run-integration.sh` | 9 | about 6 minutes for each row; needs `EPICS_BIN`, `PVXS_BIN`, `TOMCAT_HOME` |
