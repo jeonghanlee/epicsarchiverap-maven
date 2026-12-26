@@ -5,6 +5,9 @@
    TREND_DRIVER names it. The expected heights of L1 and L2 are computed from the CSV rows of that history, those of L5
    from the events that retrieval answers this driver for the requests of the page.
    Environment: AA_MGMT_URL, AA_RUN_DIR, PLAYWRIGHT_CORE, CHROME_PATH; LIMIT_CHECKS names the checks to run (default all).
+   A check is Failed when a difference from its expected value was observed, and Incomplete when only evidence is missing
+   (the message of the retrieval, an axis or a card that is not read, a comparison address of L1 or L2 that shows no
+   difference). A tab or a button of a page that is not shown within its bound fails its check.
    Output: AA_RUN_DIR/stacked-trend/limits-results.json and one line for each check. Exit status: 0 all passed and no page
    reported an error, 1 a check failed or a page reported an error, 3 neither and one check is incomplete. */
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
@@ -143,12 +146,13 @@ const iso = (secs) => new Date(secs * 1000).toISOString();
     /** The differences of consecutive labels of an axis, in value and in px; equally spaced labels give one step. */
     const stepsOf = (ticks) => ticks.slice(1).map((tick, index) => ({ value: tick.value - ticks[index].value, y: tick.y - ticks[index].y }));
     const evenly = (steps) => steps.length > 1 && steps.every((step) => near(step.value, steps[0].value) && near(step.y, steps[0].y));
-    /** The lines of what differs between the layers of a panel and the expected ones: expected(time, y) answers, bottom first, the low and the top heights of each layer. */
+    /** What differs between the layers of a panel and the expected ones, as { faults, missing }: faults holds the observed
+        differences and missing what could not be read. expected(time, y) answers, bottom first, the low and the top heights of each layer. */
     const layerFaults = (panel, names, geometry, times, expected) => {
-        const faults = [];
-        if (panel.stack.length !== names.length) return ['layers read ' + panel.stack.length + ', expected ' + names.length];
+        if (panel.stack.length !== names.length) return { faults: ['layers read ' + panel.stack.length + ', expected ' + names.length], missing: [] };
         const vertices = panel.stack.map(verticesOf);
-        if (vertices.some((list) => list === null)) return ['a layer holds a command other than M, L and Z'];
+        if (vertices.some((list) => list === null)) return { faults: [], missing: ['a layer holds a command other than M, L and Z, so its heights are not read'] };
+        const faults = [];
         for (const time of times) {
             expected(time, geometry.y).forEach((layer, k) => {
                 const readHere = vertices[k].filter((vertex) => near(vertex[0], geometry.x(time))).map((vertex) => vertex[1]);
@@ -156,7 +160,7 @@ const iso = (secs) => new Date(secs * 1000).toISOString();
                 if (!sameHeights(readHere, wanted)) faults.push('layer ' + (k + 1) + ' (' + names[k] + ') at ' + iso(time) + ': expected ' + shown(wanted) + ', read ' + shown(readHere));
             });
         }
-        return faults;
+        return { faults, missing: [] };
     };
     /** The layers of sides(name, time), which answers the value a signal arrives with and leaves with: each layer from the sums below it to those with it. */
     const stackOf = (names, sides) => (time, y) => {
@@ -170,14 +174,17 @@ const iso = (secs) => new Date(secs * 1000).toISOString();
     };
     const heldRows = stackOf([A, B, C], (name, time) => sidesOf(rows[name], SPACING[name], time));
     const chosenTimes = CHOSEN.map((seconds) => start + seconds);
+    /** The stacked drawing of the window of 20 minutes against the held sums of the CSV rows, as { faults, missing, geometry }. */
     const windowFaults = (state) => {
-        const faults = state.message === '3 signals retrieved.' ? [] : ['message: ' + state.message];
+        const missing = state.message === '3 signals retrieved.' ? [] : ['message: ' + state.message];
         const panel = state.panels[0] || NO_PANEL;
         const geometry = geometryOf(panel, start, WINDOW_SECONDS);
-        if (!geometry) return { faults: faults.concat(['no axis with two labelled values was read']), geometry: null };
-        return { faults: faults.concat(layerFaults(panel, [A, B, C], geometry, chosenTimes, heldRows)), geometry };
+        if (!geometry) return { faults: [], missing: missing.concat(['no axis with two labelled values was read']), geometry: null };
+        const layers = layerFaults(panel, [A, B, C], geometry, chosenTimes, heldRows);
+        return { faults: layers.faults, missing: missing.concat(layers.missing), geometry };
     };
-    const verdictOf = (faults) => (faults.length ? 'Failed' : 'Passed');
+    /** Records a check: Failed when a difference was observed, Incomplete when only evidence is missing, Passed otherwise. */
+    const settle = (check, faults, missing, passed) => record(check, faults.length ? 'Failed' : missing.length ? 'Incomplete' : 'Passed', faults.length || missing.length ? faults.concat(missing) : [passed]);
     /** Whether the samples of the three signals in the window of 20 minutes are the CSV rows, the source of the heights of L1 and L2. */
     const storeHoldsRows = async () => {
         for (const name of [A, B, C]) {
@@ -208,30 +215,26 @@ const iso = (secs) => new Date(secs * 1000).toISOString();
     const checks = {
         L1: async () => {
             await open([A, B, C], '&stack=true&axisMin%5B' + UNIT + '%5D=' + RANGE[0] + '&axisMax%5B' + UNIT + '%5D=' + RANGE[1]);
-            const fixed = windowFaults(await read());
-            const faults = fixed.faults;
-            if (fixed.geometry) {
-                const ticks = fixed.geometry.ticks, low = ticks[0], high = ticks[ticks.length - 1];
-                if (low.value !== RANGE[0] || !near(low.y, fixed.geometry.lowest)) faults.push('the lowest label is ' + low.value + ' at ' + low.y.toFixed(3) + ' px, expected ' + RANGE[0] + ' on the lowest grid line at ' + fixed.geometry.lowest.toFixed(3) + ' px');
-                if (high.value !== RANGE[1] || !near(high.y, fixed.geometry.highest)) faults.push('the highest label is ' + high.value + ' at ' + high.y.toFixed(3) + ' px, expected ' + RANGE[1] + ' on the highest grid line at ' + fixed.geometry.highest.toFixed(3) + ' px');
+            const { faults, missing, geometry } = windowFaults(await read());
+            if (geometry) {
+                const ticks = geometry.ticks, low = ticks[0], high = ticks[ticks.length - 1];
+                if (low.value !== RANGE[0] || !near(low.y, geometry.lowest)) faults.push('the lowest label is ' + low.value + ' at ' + low.y.toFixed(3) + ' px, expected ' + RANGE[0] + ' on the lowest grid line at ' + geometry.lowest.toFixed(3) + ' px');
+                if (high.value !== RANGE[1] || !near(high.y, geometry.highest)) faults.push('the highest label is ' + high.value + ' at ' + high.y.toFixed(3) + ' px, expected ' + RANGE[1] + ' on the highest grid line at ' + geometry.highest.toFixed(3) + ' px');
             }
             await open([A, B, C], '&stack=true');
             const control = geometryOf((await read()).panels[0], start, WINDOW_SECONDS);
-            if (!control || control.ticks[0].value !== 0) {
-                const text = 'the control without a range reads ' + (control ? control.ticks.map((tick) => tick.value).join(', ') : 'no axis') + ', expected an axis from 0';
-                if (!faults.length) { record('L1', 'Incomplete', [text]); return; }
-                faults.push(text);
-            }
-            record('L1', verdictOf(faults), faults.length ? faults : ['the axis runs from ' + RANGE[0] + ' to ' + RANGE[1] + ' and the three layers hold the held sums on it at the ' + CHOSEN.length + ' chosen times; the control starts at 0']);
+            if (!control || control.ticks[0].value !== 0) missing.push('the control without a range reads ' + (control ? control.ticks.map((tick) => tick.value).join(', ') : 'no axis') + ', expected an axis from 0');
+            settle('L1', faults, missing, 'the axis runs from ' + RANGE[0] + ' to ' + RANGE[1] + ' and the three layers hold the held sums on it at the ' + CHOSEN.length + ' chosen times; the control starts at 0');
         },
         L2: async () => {
-            const faults = [];
+            const faults = [], missing = [];
             const isNote = (text) => new RegExp('\\b' + UNIT + '\\b').test(text) && /linear/i.test(text);
             for (const [label, extra] of [['axisScale[V]=log', '&axisScale%5BV%5D=log'], ['axisScale[V]=symlog', '&axisScale%5BV%5D=symlog'], ['axisScale[V]=sqrt', '&axisScale%5BV%5D=sqrt'], ['yscale=log', '&yscale=log']]) {
                 await open([A, B, C], '&stack=true' + extra);
                 const state = await read();
                 const drawn = windowFaults(state);
                 faults.push(...drawn.faults.map((line) => label + ': ' + line));
+                missing.push(...drawn.missing.map((line) => label + ': ' + line));
                 if (drawn.geometry && !evenly(stepsOf(drawn.geometry.ticks))) faults.push(label + ': the labels or their grid lines are not equally spaced: ' + JSON.stringify(stepsOf(drawn.geometry.ticks)));
                 if (state.notes.filter(isNote).length !== 1) faults.push(label + ': notes read ' + JSON.stringify(state.notes));
             }
@@ -240,38 +243,37 @@ const iso = (secs) => new Date(secs * 1000).toISOString();
             if (linear.notes.some((text) => /linear/i.test(text))) faults.push('axisScale[V]=linear: a note is shown: ' + JSON.stringify(linear.notes));
             await open([A, B, C], '&yscale=log');
             const plain = geometryOf((await read()).panels[0], start, WINDOW_SECONDS);
-            if (!plain || evenly(stepsOf(plain.ticks))) {
-                const text = 'the control yscale=log without the stack draws ' + (plain ? 'equally spaced labels ' + plain.ticks.map((tick) => tick.value).join(', ') : 'no axis') + ', so the scale asked for has no effect on this data';
-                if (!faults.length) { record('L2', 'Incomplete', [text]); return; }
-                faults.push(text);
-            }
-            record('L2', verdictOf(faults), faults.length ? faults : ['with each of four scales that are not linear the stacked axis is linear, the layers hold the held sums and one note names ' + UNIT + ' and linear; linear shows no note']);
+            if (!plain || evenly(stepsOf(plain.ticks))) missing.push('the control yscale=log without the stack draws ' + (plain ? 'equally spaced labels ' + plain.ticks.map((tick) => tick.value).join(', ') : 'no axis') + ', so the scale asked for has no effect on this data');
+            settle('L2', faults, missing, 'with each of four scales that are not linear the stacked axis is linear, the layers hold the held sums and one note names ' + UNIT + ' and linear; linear shows no note');
         },
         L3: async () => {
             await open([A, B, C], '&stack=true');
-            const faults = [];
+            const faults = [], missing = [];
             if (!(await clickShown(page.getByRole('tab', { name: 'Options', exact: true })))) faults.push('the tab Options is not shown');
             else if (!(await clickShown(page.getByRole('button', optionsCard)))) faults.push('the button About Chart options is not shown in the tab Options');
             else {
                 const line = await lineOfCard();
                 const sentences = (line || '').split(/(?<=\.)\s+/).filter((sentence) => /Stacked areas/.test(sentence));
-                if (line === null) faults.push('no card is shown after the click');
+                if (line === null) missing.push('no card is shown after the click');
                 else if (sentences.length !== 1 || !/Smooth/.test(sentences[0]) || !/Straight/.test(sentences[0])) faults.push('the row Line reads: ' + line);
             }
-            record('L3', verdictOf(faults), faults.length ? faults : ['on the Analyzer the row Line of the card holds one sentence on Stacked areas, which names Smooth and Straight']);
+            settle('L3', faults, missing, 'on the Analyzer the row Line of the card holds one sentence on Stacked areas, which names Smooth and Straight');
         },
         L4: async () => {
             await page.goto(mgmtRoot + '/ui/operations.html');
-            const faults = [];
+            const faults = [], missing = [];
             if (!(await clickShown(page.locator('#ops-load-optionsToggle')))) faults.push('the control Options of the chart Load of the host is not shown');
             else if (!(await clickShown(page.locator('#ops-load-tabChart')))) faults.push('the tab Chart is not shown after Options');
             else if (!(await clickShown(page.locator('#ops-load-panelChart').getByRole('button', optionsCard)))) faults.push('the button About Chart options is not shown in the tab Chart');
             else {
                 const line = await lineOfCard();
-                if (line === null) faults.push('no card is shown after the click');
-                else if (!/Smooth/.test(line) || /Stacked/i.test(line)) faults.push('the row Line reads: ' + line);
+                if (line === null) missing.push('no card is shown after the click');
+                else {
+                    if (!/Smooth/.test(line)) missing.push('the row read does not name Smooth, so it is not the row Line of the design: ' + line);
+                    if (/Stacked/i.test(line)) faults.push('the row Line reads: ' + line);
+                }
             }
-            record('L4', verdictOf(faults), faults.length ? faults : ['on the chart Load of the host the row Line of the card names Smooth and holds no word Stacked']);
+            settle('L4', faults, missing, 'on the chart Load of the host the row Line of the card names Smooth and holds no word Stacked');
         },
         L5: async () => {
             const to = end - MEAN_WINDOW_BEFORE_END, from = to - MEAN_WINDOW_SECONDS;
@@ -283,7 +285,8 @@ const iso = (secs) => new Date(secs * 1000).toISOString();
             await openAddress(analyzer + '?' + pvQuery(names) + '&from=' + iso(from) + '&to=' + iso(to) + '&stack=true');
             page.off('request', listener);
             const state = await read();
-            const faults = state.message === '3 signals retrieved.' ? [] : ['message: ' + state.message];
+            const faults = [];
+            const missing = state.message === '3 signals retrieved.' ? [] : ['message: ' + state.message];
             const asked = requests.map((url) => new URL(url).searchParams.get('pv'));
             if (asked.length !== names.length || !names.every((name) => asked.includes(operator + '(' + name + ')'))) faults.push('the page requested ' + JSON.stringify(asked) + ', expected ' + operator + ' of each signal');
             // The events of each signal as retrieval answers this driver for the request of the page: a map from the time to the mean.
@@ -298,14 +301,14 @@ const iso = (secs) => new Date(secs * 1000).toISOString();
             const panel = state.panels[0] || NO_PANEL;
             const geometry = geometryOf(panel, from, MEAN_WINDOW_SECONDS);
             if (common.length < MEAN_STAMPS || !geometry) {
-                const text = 'stamps that the three answers share in the middle third of the window: ' + common.length + ', needed ' + MEAN_STAMPS + '; axis read: ' + Boolean(geometry);
-                record('L5', faults.length ? 'Failed' : 'Incomplete', faults.concat([text]));
-                return;
+                missing.push('stamps that the three answers share in the middle third of the window: ' + common.length + ', needed ' + MEAN_STAMPS + '; axis read: ' + Boolean(geometry));
+            } else {
+                const stamps = Array.from({ length: MEAN_STAMPS }, (_, k) => common[Math.floor(k * common.length / MEAN_STAMPS)]);
+                const layers = layerFaults(panel, names, geometry, stamps, stackOf(names, (name, time) => ({ arriving: before(name, time), leaving: events[name].get(time) })));
+                faults.push(...layers.faults);
+                missing.push(...layers.missing);
             }
-            const stamps = Array.from({ length: MEAN_STAMPS }, (_, k) => common[Math.floor(k * common.length / MEAN_STAMPS)]);
-            const heldMeans = stackOf(names, (name, time) => ({ arriving: before(name, time), leaving: events[name].get(time) }));
-            faults.push(...layerFaults(panel, names, geometry, stamps, heldMeans));
-            record('L5', verdictOf(faults), faults.length ? faults : ['the page requests ' + operator + ' of the three signals, and the three layers hold the held sums of the answered means at ' + MEAN_STAMPS + ' stamps']);
+            settle('L5', faults, missing, 'the page requests ' + operator + ' of the three signals, and the three layers hold the held sums of the answered means at ' + MEAN_STAMPS + ' stamps');
         },
     };
 

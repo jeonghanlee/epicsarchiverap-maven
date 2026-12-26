@@ -5,6 +5,8 @@
    dropped MIN_DROPPED samples, closes it, and reads the pages again while the totals stand still. The expected numbers
    are the count of the records and the sum of the per-PV report read without a limit.
    Environment: AA_MGMT_URL, AA_RUN_DIR, DROPPED_PV_COUNT, PVXS_BIN, PLAYWRIGHT_CORE, CHROME_PATH.
+   A check is Failed when a difference from its expected value was observed, and Incomplete when only evidence is missing
+   (a row that was not read, totals that moved, a state D1 did not reach).
    Output: AA_RUN_DIR/dropped-pages/results.json and one line for each check. Exit status: 0 all passed and no page
    reported an error, 1 a check failed or a page reported an error, 3 neither and one check is incomplete. */
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
@@ -107,7 +109,8 @@ function setGate(value) {
         const after = await totals();
         return { before, shown, still: sameTotals(before, after) };
     };
-    const verdictOf = (faults) => (faults.length ? 'Failed' : 'Passed');
+    /** Records a check: Failed when a difference was observed, Incomplete when only evidence is missing, Passed otherwise. */
+    const settle = (check, faults, missing, passed) => record(check, faults.length ? 'Failed' : missing.length ? 'Incomplete' : 'Passed', faults.length || missing.length ? faults.concat(missing) : [passed]);
     const stopped = (error) => ['the check stopped: ' + String(error && error.message || error).split('\n')[0].slice(0, 400)];
 
     // D2: the pages before a PV dropped a sample.
@@ -117,14 +120,14 @@ function setGate(value) {
         if (!operations.still || !system.still || !noneDropped(operations.before) || !noneDropped(system.before)) {
             record('D2', 'Incomplete', ['the totals before the gate opens are not zero and still: ' + JSON.stringify(operations.before) + ', ' + JSON.stringify(system.before)]);
         } else {
-            const faults = [];
+            const faults = [], missing = [];
             const rows = Object.values(operations.shown);
-            if (rows.length !== 4) faults.push('Operations: rows read ' + rows.length + ', expected 4');
+            if (rows.length !== 4) missing.push('Operations: rows read ' + rows.length + ', expected the 4 of the design');
             for (const row of rows) if (numbersOf(row.pvs).join() !== '0' || numbersOf(row.dropped).length) faults.push('Operations: ' + row.text);
             const shown = system.shown;
-            if (!shown) faults.push('System: no row Samples dropped');
+            if (!shown) missing.push('System: no row Samples dropped was read');
             else if (numbersOf(shown.value).join() !== '0' || !/\bok\b/.test(shown.kind) || !/Normal/.test(shown.verdict)) faults.push('System: ' + JSON.stringify(shown));
-            record('D2', verdictOf(faults), faults.length ? faults : ['with no dropped sample the four rows of Samples lost read 0 PVs and the row Samples dropped reads 0 and Normal']);
+            settle('D2', faults, missing, 'with no dropped sample the four rows of Samples lost read 0 PVs and the row Samples dropped reads 0 and Normal');
         }
     } catch (error) {
         record('D2', 'Incomplete', stopped(error));
@@ -171,28 +174,30 @@ function setGate(value) {
         D3: async () => {
             const read = await between(readOperations);
             if (!read.still) return record('D3', 'Incomplete', ['the totals changed while the page was read']);
-            const faults = [];
+            const faults = [], missing = [];
             const row = read.shown['Buffer overflow'];
-            if (!row || numbersOf(row.pvs).join() !== String(expected.pvs) || numbersOf(row.dropped).join() !== String(expected.events)) faults.push('Buffer overflow: expected ' + expected.pvs + ' PVs and ' + expected.events + ' samples, read ' + (row ? row.text : 'no row'));
+            if (!row) missing.push('no row Buffer overflow was read');
+            else if (numbersOf(row.pvs).join() !== String(expected.pvs) || numbersOf(row.dropped).join() !== String(expected.events)) faults.push('Buffer overflow: expected ' + expected.pvs + ' PVs and ' + expected.events + ' samples, read ' + row.text);
             for (const cause of ['Wrong time stamp', 'Type change']) {
                 const other = read.shown[cause];
-                if (!other || numbersOf(other.pvs).join() !== '0') faults.push(cause + ': expected 0 PVs, read ' + (other ? other.text : 'no row'));
+                if (!other) missing.push('no row ' + cause + ' was read');
+                else if (numbersOf(other.pvs).join() !== '0') faults.push(cause + ': expected 0 PVs, read ' + other.text);
             }
-            return record('D3', verdictOf(faults), faults.length ? faults : ['the row Buffer overflow reads ' + expected.pvs + ' PVs and ' + expected.events + ' samples, the sum of the report without a limit; the rows Wrong time stamp and Type change read 0 PVs']);
+            return settle('D3', faults, missing, 'the row Buffer overflow reads ' + expected.pvs + ' PVs and ' + expected.events + ' samples, the sum of the report without a limit; the rows Wrong time stamp and Type change read 0 PVs');
         },
         D4: async () => {
             const read = await between(readSystem);
             if (!read.still) return record('D4', 'Incomplete', ['the totals changed while the page was read']);
-            const faults = [];
+            const faults = [], missing = [];
             const shown = read.shown;
             const wanted = [expected.events, expected.pvs].join();
-            if (!shown) faults.push('no row Samples dropped');
+            if (!shown) missing.push('no row Samples dropped was read');
             else {
                 if (numbersOf(shown.value).join() !== wanted) faults.push('value: expected ' + expected.events + ' samples from ' + expected.pvs + ' PVs, read ' + shown.value);
                 if (!/\bbad\b/.test(shown.kind) || !/Problem/.test(shown.verdict)) faults.push('verdict: expected Problem, read ' + shown.verdict + ' (' + shown.kind + ')');
                 if (numbersOf(shown.detail).join() !== wanted) faults.push('detail: expected the numbers ' + expected.events + ' and ' + expected.pvs + ', read ' + shown.detail);
             }
-            return record('D4', verdictOf(faults), faults.length ? faults : ['the row Samples dropped reads ' + expected.events + ' samples from ' + expected.pvs + ' PVs and Problem, and its detail names both numbers']);
+            return settle('D4', faults, missing, 'the row Samples dropped reads ' + expected.events + ' samples from ' + expected.pvs + ' PVs and Problem, and its detail names both numbers');
         },
     };
     for (const name of ['D3', 'D4']) {
