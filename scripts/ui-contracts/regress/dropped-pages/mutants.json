@@ -1,0 +1,114 @@
+{
+  "mutations": [
+    {
+      "id": "P1",
+      "file": "mgmt/staticcontent/js/system/judge.js",
+      "old": "if (report.total) {",
+      "new": "if (false) {",
+      "intended": [
+        "D3"
+      ],
+      "also": [],
+      "mutation": "A row of the Samples lost table counts the rows of its report, read with the limit of 1000, and not the totals.",
+      "reason": "With 1040 PVs dropping, the report answers 1000 rows: the row Buffer overflow reads 1000 PVs and the sum of 1000 rows, at least 400 samples under the sum of all. Before the gate opens every report is empty, so D2 passes; the System page does not use this function."
+    },
+    {
+      "id": "P2",
+      "file": "mgmt/staticcontent/js/system/judge.js",
+      "old": "{ pvs: totals[report.total].pvs, events: totals[report.total].events, worst }",
+      "new": "{ pvs: totals.buffer.pvs, events: totals.buffer.events, worst }",
+      "intended": [
+        "D3"
+      ],
+      "also": [],
+      "mutation": "Every row with a total takes the total of the buffer overflow.",
+      "reason": "The rows Wrong time stamp and Type change read 1040 PVs where D3 expects 0; the row Buffer overflow stays right. With no dropped sample every total is 0, so D2 passes."
+    },
+    {
+      "id": "P3",
+      "file": "mgmt/staticcontent/js/system/judge.js",
+      "old": "totals[kind].events += number(total.events) || 0;",
+      "new": "totals[kind].events += 0;",
+      "intended": [
+        "D3"
+      ],
+      "also": [],
+      "mutation": "The samples of a kind are not added up.",
+      "reason": "The row Buffer overflow reads 1040 PVs and 0 samples, which fails D3. The System page reads the sum of the three kinds, which another line adds, so D4 passes."
+    },
+    {
+      "id": "P4",
+      "file": "mgmt/staticcontent/js/system/judge.js",
+      "old": "totals.events += number(total.events) || 0;",
+      "new": "totals.events += 0;",
+      "intended": [
+        "D4"
+      ],
+      "also": [],
+      "mutation": "The samples of the three kinds together are not added up.",
+      "reason": "The row Samples dropped reads 0 samples from 1040 PVs, in its value and in its detail, which fails D4. The Operations page reads the samples of each kind, so D3 passes."
+    },
+    {
+      "id": "P5",
+      "file": "mgmt/staticcontent/js/system/judge.js",
+      "old": "totals.pvs += number(appliance.pvs) || 0;",
+      "new": "totals.pvs += 0;",
+      "intended": [
+        "D4"
+      ],
+      "also": [],
+      "mutation": "The PVs that dropped a sample of any kind are not added up.",
+      "reason": "The System page judges no PV: the row reads 0 and Normal while 1040 PVs dropped samples, which fails D4. The Operations page reads the PVs of each kind, so D3 passes, and D2 expects 0 and Normal."
+    },
+    {
+      "id": "P6",
+      "file": "mgmt/staticcontent/js/system/judge.js",
+      "old": "if (pvs) {",
+      "new": "if (pvs || true) {",
+      "intended": [
+        "D2"
+      ],
+      "also": [],
+      "mutation": "The verdict on dropped samples is Problem also when no PV dropped one.",
+      "reason": "Before the gate opens the row Samples dropped reads Problem and not Normal, which fails D2. With 1040 PVs the verdict is Problem as before."
+    },
+    {
+      "id": "P7",
+      "file": "mgmt/staticcontent/js/operations.js",
+      "old": "get(\"../bpl/getDroppedEventsTotals\"),",
+      "new": "get(\"../bpl/getDroppedEventsTotal\"),",
+      "intended": [
+        "D3"
+      ],
+      "also": [
+        "D2"
+      ],
+      "mutation": "The Operations page asks a call that does not exist for the totals.",
+      "reason": "The three rows with a total read that the report could not be read, before the gate opens and after: D2 finds no 0 in them and D3 no 1040. The System page asks for the totals itself, so D4 passes."
+    },
+    {
+      "id": "P8",
+      "file": "mgmt/staticcontent/js/system/judge.js",
+      "old": "dropped from ${pvs} PV",
+      "new": "dropped from ${pvs - 1} PV",
+      "intended": [
+        "D4"
+      ],
+      "also": [],
+      "mutation": "The detail of the verdict names one PV fewer.",
+      "reason": "The detail of the row Samples dropped names 1039 PVs beside the right value, which fails the detail line of D4 alone. D2 does not read the detail."
+    },
+    {
+      "id": "P9",
+      "file": "mgmt/staticcontent/js/operations.js",
+      "old": "node(\"td\", { class: \"r num\" }, row.pvs ? row.events.toLocaleString() : \"-\"),",
+      "new": "node(\"td\", { class: \"r num\" }, row.events.toLocaleString()),",
+      "intended": [
+        "D2"
+      ],
+      "also": [],
+      "mutation": "The Dropped cell of a row writes its number of samples also when no PV dropped one.",
+      "reason": "Before the gate opens each row reads 0 samples where D2 expects no number, which fails D2. With 1040 PVs the cell reads the samples as before, so D3 passes."
+    }
+  ]
+}

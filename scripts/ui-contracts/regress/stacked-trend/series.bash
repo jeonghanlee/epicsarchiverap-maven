@@ -4,18 +4,25 @@
 # The name page-error in the table stands for a run in which a page reported an error.
 # Usage: series.bash OUT [ID...]
 # OUT is a new folder; ID limits the mutated copies (default all). The unchanged copy runs first and must pass every check.
-# Environment: BUILD_MUTANTS, the build-mutants.py of the test-framework skill; the environment of run.bash.
+# Environment: BUILD_MUTANTS, the build-mutants.py of the test-framework skill; the environment of run.bash; TREND_DRIVER, the
+# driver to prove (default driver.cjs with mutants.json; limits.cjs is proved with mutants-limits.json).
 # Output: OUT/ID.log and OUT/ID.results.json for the unchanged copy X0 and for each copy, and one line for each on stdout.
 # Exit status: 0 every copy failed the checks named for it, 1 one did not or X0 did not pass, 2 a usage error.
 set -u
-if [[ $# -lt 1 ]]; then sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; fi
+if [[ $# -lt 1 ]]; then sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; fi
 readonly OUT="$1"
 shift
 DRIVER_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly DRIVER_DIR
 REPO="${REPO:-$(cd "${DRIVER_DIR}/../../../.." && pwd)}"
 export REPO
-readonly TABLE="${DRIVER_DIR}/mutants.json"
+export TREND_DRIVER="${TREND_DRIVER:-driver.cjs}"
+if [[ "${TREND_DRIVER}" == driver.cjs ]]; then
+    readonly TABLE="${DRIVER_DIR}/mutants.json" RESULTS=results.json
+else
+    readonly TABLE="${DRIVER_DIR}/mutants-${TREND_DRIVER%.cjs}.json" RESULTS="${TREND_DRIVER%.cjs}-results.json"
+fi
+[[ -f "${DRIVER_DIR}/${TREND_DRIVER}" && -f "${TABLE}" ]] || { printf 'series.bash: no driver %s with its table %s\n' "${TREND_DRIVER}" "${TABLE}" >&2; exit 2; }
 [[ -n "${BUILD_MUTANTS:-}" && -f "${BUILD_MUTANTS}" ]] || { printf 'series.bash: BUILD_MUTANTS does not name build-mutants.py\n' >&2; exit 2; }
 [[ ! -e "${OUT}" ]] || { printf 'series.bash: %s exists\n' "${OUT}" >&2; exit 2; }
 mkdir -p "${OUT}/runs" || exit 2
@@ -26,7 +33,7 @@ python3 "${BUILD_MUTANTS}" --tree "${OUT}/tree" --table "${TABLE}" --out "${OUT}
 function run_copy {
     local id="$1" tree="$2"
     bash "${DRIVER_DIR}/run.bash" "${OUT}/runs/${id}" "${tree}" > "${OUT}/${id}.log" 2>&1
-    cp "${OUT}/runs/${id}/stacked-trend/results.json" "${OUT}/${id}.results.json" 2> /dev/null
+    cp "${OUT}/runs/${id}/stacked-trend/${RESULTS}" "${OUT}/${id}.results.json" 2> /dev/null
 }
 
 # Prints the line of one mutated copy: the served bytes must be those of the copy, and the failed checks those of the table.

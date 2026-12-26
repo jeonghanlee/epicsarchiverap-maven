@@ -1,0 +1,127 @@
+{
+  "mutations": [
+    {
+      "id": "Y1",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "const made = makeValueScale(stacked ? \"linear\" : asked, values, ranges.get(unit),",
+      "new": "const made = makeValueScale(stacked ? \"linear\" : asked, values, stacked ? undefined : ranges.get(unit),",
+      "intended": [
+        "L1"
+      ],
+      "also": [],
+      "mutation": "A stacked unit ignores its fixed range.",
+      "reason": "L1 opens the stacked drawing with the range 5 to 20: the axis is then made from zero and the tops of the layers, so its lowest label is 0 and not 5. No other check sets a range."
+    },
+    {
+      "id": "Y2",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "makeValueScale(stacked ? \"linear\" : asked,",
+      "new": "makeValueScale(asked,",
+      "intended": [
+        "L2"
+      ],
+      "also": [],
+      "mutation": "A stacked unit is drawn on the scale asked for.",
+      "reason": "With log, symlog, sqrt and yscale=log the labels of the stacked axis are no longer equally spaced and the layers leave the heights of the linear axis; the note is still written. The other checks ask for no scale."
+    },
+    {
+      "id": "Y3",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "if (stacked && asked !== \"linear\") {",
+      "new": "if (false) {",
+      "intended": [
+        "L2"
+      ],
+      "also": [],
+      "mutation": "The note on the linear scale of a stacked unit is never written.",
+      "reason": "L2 finds no note that names V and linear at each of its four addresses; the drawing itself stays linear."
+    },
+    {
+      "id": "Y4",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "const asked = axis.scale || options.yscale;",
+      "new": "const asked = axis.scale || \"linear\";",
+      "intended": [
+        "L2"
+      ],
+      "also": [],
+      "mutation": "The Y scale of the chart options is not read; only the scale of the unit is.",
+      "reason": "At yscale=log the stacked drawing shows no note, which fails L2, and the control without the stack draws equally spaced labels, which L2 adds to the failure. The three addresses with axisScale keep their note."
+    },
+    {
+      "id": "Y5",
+      "file": "staticcontent/js/aa/chart/widget.js",
+      "old": "${tools ? \" With Stacked areas, Smooth is drawn as Straight, with a note.\" : \"\"}",
+      "new": "${tools ? \"\" : \"\"}",
+      "intended": [
+        "L3"
+      ],
+      "also": [],
+      "mutation": "The card of the chart options never holds the sentence on Stacked areas.",
+      "reason": "On the Analyzer the row Line holds no sentence with Stacked areas, which fails L3. L4 expects none and passes."
+    },
+    {
+      "id": "Y6",
+      "file": "staticcontent/js/aa/chart/widget.js",
+      "old": "${tools ? \" With Stacked areas, Smooth is drawn as Straight, with a note.\" : \"\"}",
+      "new": "${tools ? \" With Stacked areas, Smooth is drawn as Straight, with a note.\" : \" With Stacked areas, Smooth is drawn as Straight, with a note.\"}",
+      "intended": [
+        "L4"
+      ],
+      "also": [],
+      "mutation": "The card of the chart options holds the sentence on Stacked areas on every chart.",
+      "reason": "On the chart Load of the host, built without the tools, the row Line holds the word Stacked, which fails L4. L3 expects the sentence and passes."
+    },
+    {
+      "id": "Y7",
+      "file": "staticcontent/js/aa/chart/widget.js",
+      "old": "\" With Stacked areas, Smooth is drawn as Straight, with a note.\"",
+      "new": "\" With Stacked areas, a note is shown.\"",
+      "intended": [
+        "L3"
+      ],
+      "also": [],
+      "mutation": "The sentence on Stacked areas no longer says that Smooth is drawn as Straight.",
+      "reason": "The one sentence of the row Line with Stacked areas names neither Smooth nor Straight, which fails L3. L4 reads a chart without the sentence."
+    },
+    {
+      "id": "Y8",
+      "file": "staticcontent/js/aa/chart/series.js",
+      "old": "const layers = new Map();\n    for (const s of series) {\n        const sidesAt = sidesWalker(s.points, gapOf(s), held);",
+      "new": "const layers = new Map();\n    for (const s of series.slice().reverse()) {\n        const sidesAt = sidesWalker(s.points, gapOf(s), held);",
+      "intended": [
+        "L5"
+      ],
+      "also": [
+        "L1",
+        "L2"
+      ],
+      "mutation": "The layers are stacked in the reverse of the series order.",
+      "reason": "The first layer then stands on the sums of the two signals after it: at the chosen stamps of L5 the layers of the means leave the held sums, and so do the layers of the samples that L1 and L2 compare."
+    },
+    {
+      "id": "Y9",
+      "file": "retrieval/staticcontent/viewer/viewer.js",
+      "old": "const TARGET_SAMPLES = 700;",
+      "new": "const TARGET_SAMPLES = 350;",
+      "intended": [
+        "L5"
+      ],
+      "also": [],
+      "mutation": "The Automatic interval asks for about 350 means of a window in place of 700.",
+      "reason": "Over 24 hours the page requests meanSample_247 and not meanSample_124, which fails the request line of L5; the layers still hold the sums of the means answered. The other checks hold interval=raw or read no data."
+    },
+    {
+      "id": "Y10",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "if (stacked && asked !== \"linear\") {",
+      "new": "if (stacked) {",
+      "intended": [
+        "L2"
+      ],
+      "also": [],
+      "mutation": "The note on the linear scale is written for every stacked unit, also when the scale asked for is linear.",
+      "reason": "At axisScale[V]=linear the stacked drawing shows the note, which fails the line of L2 that expects none there. The four addresses with another scale keep their one note, and the other checks read no note."
+    }
+  ]
+}

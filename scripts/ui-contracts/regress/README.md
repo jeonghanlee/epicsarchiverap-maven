@@ -59,8 +59,10 @@ A run starts its own appliance in a private network namespace and changes nothin
 | --- | --- | --- | --- | --- | --- |
 | `status-pvs/run.bash RUN_DIR` | The eleven checks C1 to C11 below on one real appliance | `StatusPVs.java`, `PvaServlet.java` or one of the two `DroppedEventsTotals.java` changes | The four WARs (`WAR_SOURCE`, default `target`), `TOMCAT_HOME`, `T1_SOFTIOC`, `PVXS_BIN`, `EPICS_BASE_BIN` | about 30 minutes | `checks 11, passed 11, failed 0, incomplete 0` and `VERDICT Passed`; exit status 0 passed, 1 a check failed, 3 a check is incomplete |
 | `stacked-trend/run.bash RUN_DIR` | The eleven checks C1 to C11 below in Chromium | `draw.js`, `series.js`, `state.js` of the chart, `viewer.js` or `operations.js` changes | The four WARs, `TOMCAT_HOME`, `T1_SOFTIOC`, `PLAYWRIGHT_CORE`, `CHROME_PATH` | about 5 minutes | `declared 11, ran 11, failed 0, incomplete 0, page errors 0` and `VERDICT Passed`; exit status 0, 1 a check failed or a page reported an error, 3 a check is incomplete |
+| `stacked-trend/run.bash RUN_DIR` with `TREND_DRIVER=limits.cjs` | The five checks L1 to L5 below in Chromium | `draw.js`, `series.js`, `state.js` or `widget.js` of the chart, or `viewer.js` changes | as the row above | about 5 minutes | `declared 5, ran 5, failed 0, incomplete 0, page errors 0` and `VERDICT Passed`; the exit status of the row above |
+| `dropped-pages/run.bash RUN_DIR` | The four checks D1 to D4 below in Chromium, with 1040 PVs that drop samples | `operations.js`, `system.js` or `system/judge.js` of mgmt, or one of the two `DroppedEventsTotals.java` changes | The four WARs, `TOMCAT_HOME`, `T1_SOFTIOC`, `PVXS_BIN`, `PLAYWRIGHT_CORE`, `CHROME_PATH` | about 7 minutes | `declared 4, ran 4, failed 0, incomplete 0, page errors 0` and `VERDICT Passed`; the exit status of the row above |
 
-`STATUS_CHECKS` and `TREND_CHECKS` limit a run to the checks they name, separated by spaces.
+`STATUS_CHECKS`, `TREND_CHECKS` and, for `limits.cjs`, `LIMIT_CHECKS` limit a run to the checks they name, separated by spaces.
 
 The checks of `status-pvs`:
 
@@ -94,6 +96,22 @@ The checks of `stacked-trend`:
 - C10: each unit is stacked on its own axis.
 - C11: the Operations page links, beside Samples per second, to the viewer with the event rate PV of each appliance, the stacked drawing and the last 24 hours.
 
+The checks of `stacked-trend` with `TREND_DRIVER=limits.cjs`:
+
+- L1: a fixed range of a unit applies while its signals are stacked, and the axis then need not hold zero.
+- L2: a stacked unit is drawn on a linear scale whatever scale is asked, and a note under the plot says so.
+- L3: on the Analyzer the row Line of the card of the chart options holds the sentence on Stacked areas.
+- L4: on a chart without the tools of the Analyzer, Load of the host of the Operations page, the row holds no such sentence.
+- L5: a stacked drawing of means, over the 24 hours of the History link, stands each layer on the sum of the means below it.
+
+The checks of `dropped-pages`. Its records post, and so drop samples, only while the record `DROP:GATE` is 1; the driver opens the gate until every PV dropped ten
+samples and closes it, so that the numbers stand still while the pages are read:
+
+- D1: 1040 PVs dropped samples, the totals stand still, and a report read with the limit of 1000 ends at 1000 rows; a condition of D3 and D4.
+- D2: while no PV dropped a sample, the Samples lost table of the Operations page reads 0 PVs in every row and the System page reads 0 and Normal.
+- D3: the row Buffer overflow of the Samples lost table reads the 1040 PVs and the sum of the samples of all of them.
+- D4: the row Samples dropped of the System page reads the same two numbers and Problem.
+
 ### The series of mutated copies and when to run them
 
 A series does not test the product. It proves that a check can fail: it runs the check on an unchanged copy, which must pass, and on one copy for each row of a mutation
@@ -101,7 +119,7 @@ table, in which one line of the shipped code is changed, and it compares what fa
 when a row is added; a change of the product code alone calls for the checks above and the tests, not for a series. A row holds `id`, `file` (relative to the `tree` of its
 table), `old` and `new` (the text changed, which occurs once), `intended` and `also` (the names that fail), `mutation` and `reason` (what the change is and why those names
 fail, written before the row first ran). `BUILD_MUTANTS` names the `build-mutants.py` of the test-framework skill, which builds the copies and refuses a row that does not apply.
-Beside it, `status-pvs/series-system.bash` and `stacked-trend/series.bash` need what their `run.bash` needs in the table above, `series-maven.bash` needs JDK 21 and a local Maven
+Beside it, `status-pvs/series-system.bash`, `stacked-trend/series.bash` and `dropped-pages/series.bash` need what their `run.bash` needs in the table above, `series-maven.bash` needs JDK 21 and a local Maven
 repository that holds the dependencies, because it runs Maven offline, and `series-node.bash` needs `node`.
 
 | Table | Runner | Proves | Rows | Time |
@@ -113,6 +131,8 @@ repository that holds the dependencies, because it runs Maven offline, and `seri
 | `status-pvs/mutants-dropped-totals-page.json` | `series-node.bash TABLE OUT [ID...]` | `src/test/js/analyzer/dropped-totals.test.mjs` | 27 | seconds |
 | `stacked-trend/mutants-layers.json` | `series-node.bash TABLE OUT [ID...]` | `src/test/js/analyzer/stack-address.test.mjs` and `stack-layers.test.mjs` | 35 | under a minute |
 | `stacked-trend/mutants.json` | `stacked-trend/series.bash OUT [ID...]` | `stacked-trend/driver.cjs` | 26 | about 5 minutes for each row |
+| `stacked-trend/mutants-limits.json` | `stacked-trend/series.bash OUT [ID...]` with `TREND_DRIVER=limits.cjs` | `stacked-trend/limits.cjs` | 10 | about 5 minutes for each row |
+| `dropped-pages/mutants.json` | `dropped-pages/series.bash OUT [ID...]` | `dropped-pages/driver.cjs` | 9 | about 7 minutes for each row |
 
 Every runner prints `X0 passed`, one line for each row (`failed as named`, `DIFFERS`, `void` or `Incomplete`) and `series: N copies, M failed as named`; its exit status is 0
 when every row failed as named. A row that differs is examined before it runs again: either its prediction was wrong, and the corrected one is derived from the change and
