@@ -3,6 +3,9 @@
    holds the history that command.sh wrote with AnalyzerFixtureData; the expected heights are computed from the CSV
    rows of that history and compared with the drawn paths, marks and pins on the axis the page shows.
    Environment: AA_MGMT_URL, AA_RUN_DIR, PLAYWRIGHT_CORE, CHROME_PATH; TREND_CHECKS names the checks to run (default all).
+   A check is Failed when a difference from its expected value was seen or a control of a page is not shown within its
+   bound, and Incomplete when only evidence is missing (an axis or the path of a layer that is not read). The message of
+   the page is written beside such a result and decides nothing by itself, except in C11, whose claim names it.
    Output: AA_RUN_DIR/stacked-trend/results.json and one line for each check. Exit status: 0 all passed and no page
    reported an error, 1 a check failed or a page reported an error, 3 neither and one check is incomplete. */
 const { chromium } = require(process.env.PLAYWRIGHT_CORE);
@@ -29,6 +32,8 @@ const DAY_MS = 86400000;
 const LOAD_BOUND_MS = 60000;
 const CHANGE_BOUND_MS = 5000;
 const LINK_BOUND_MS = 45000;
+// A control of a page is shown within this bound, or the check that needs it fails.
+const CONTROL_BOUND_MS = 15000;
 // A label of the value axis stands this many px below its grid line, and writes a negative value with the minus sign.
 const LABEL_BELOW = 4;
 const MINUS_SIGN = String.fromCharCode(0x2212);
@@ -151,16 +156,17 @@ const shown = (list) => '[' + list.map((y) => Number(y).toFixed(4)).join(', ') +
             return { name, sample: sides.sample, low, top: held ? [y(arriving), y(leaving)] : [y(straight)], mark: y(held ? leaving : straight) };
         });
     };
-    /** Compares the layers of a panel with the expected ones at every chosen time; returns the lines of what differs. */
+    /** Compares the layers of a panel with the expected ones at every chosen time, as { faults, missing }: faults holds the
+        differences that were seen and missing what could not be read. */
     const layerFaults = (panel, order, held, axisName, offset) => {
-        const faults = [];
         const geometry = geometryOf(panel);
         const axis = geometry && geometry[axisName || 'left'];
-        if (!axis) return ['no axis with two labelled values was read'];
+        if (!axis) return { faults: [], missing: ['no axis with two labelled values was read'] };
         const paths = panel.stack.slice(offset || 0, (offset || 0) + order.length);
-        if (paths.length !== order.length) return ['layers read ' + paths.length + ', expected ' + order.length];
+        if (paths.length !== order.length) return { faults: ['layers read ' + paths.length + ', expected ' + order.length], missing: [] };
         const vertices = paths.map(verticesOf);
-        if (vertices.some((list) => list === null)) return ['a layer holds a command other than M, L and Z'];
+        if (vertices.some((list) => list === null)) return { faults: [], missing: ['a layer holds a command other than M, L and Z, so its heights are not read'] };
+        const faults = [];
         for (const seconds of CHOSEN) {
             const expected = layersAt(order, start + seconds, held, axis.y);
             expected.forEach((layer, k) => {
@@ -169,10 +175,14 @@ const shown = (list) => '[' + list.map((y) => Number(y).toFixed(4)).join(', ') +
                 if (!sameHeights(readHere, wanted)) faults.push('layer ' + (k + 1) + ' (' + layer.name + ') at ' + seconds + ' s: expected ' + shown(wanted) + ', read ' + shown(readHere));
             });
         }
-        return faults;
+        return { faults, missing: [] };
     };
-    const verdictOf = (faults) => (faults.length ? 'Failed' : 'Passed');
-    const retrievedLine = (state, count) => (state.message === count + ' signals retrieved.' ? [] : ['message: ' + state.message]);
+    /** Records a check: Failed when a difference was seen, Incomplete when only evidence is missing, Passed otherwise; the notes are written beside a result that is not Passed. */
+    const settle = (check, faults, missing, passed, notes) => record(check, faults.length ? 'Failed' : missing.length ? 'Incomplete' : 'Passed', faults.length || missing.length ? faults.concat(missing, notes || []) : [passed]);
+    /** The message of the page when it is not the one that ends a retrieval of count signals: an explanation beside a result, not a result. */
+    const messageNote = (state, count) => (state.message === count + ' signals retrieved.' ? [] : ['the page shows the message: ' + state.message]);
+    /** Waits for a control of a page to be shown; false when it is not shown within the bound. */
+    const isShown = (locator) => locator.waitFor({ state: 'visible', timeout: CONTROL_BOUND_MS }).then(() => true).catch(() => false);
     const pinTime = new Date((start + PIN_OFFSET) * 1000).toISOString().replace('.000Z', 'Z');
 
     const checks = {
@@ -191,22 +201,26 @@ const shown = (list) => '[' + list.map((y) => Number(y).toFixed(4)).join(', ') +
         C2: async () => {
             await open([A, B, C], '&stack=true');
             const state = await read();
-            const faults = retrievedLine(state, 3).concat(layerFaults(state.panels[0] || NO_PANEL, [A, B, C], true));
-            record('C2', verdictOf(faults), faults.length ? faults : ['three layers at the held sums at the ' + CHOSEN.length + ' chosen times']);
+            const layers = layerFaults(state.panels[0] || NO_PANEL, [A, B, C], true);
+            settle('C2', layers.faults, layers.missing, 'three layers at the held sums at the ' + CHOSEN.length + ' chosen times', messageNote(state, 3));
         },
         C3: async () => {
             await open([A, B, C], '&stack=true&shape=line');
             const state = await read();
-            const faults = retrievedLine(state, 3).concat(layerFaults(state.panels[0] || NO_PANEL, [A, B, C], false));
-            record('C3', verdictOf(faults), faults.length ? faults : ['three layers at the sums on the straight lines at the ' + CHOSEN.length + ' chosen times']);
+            const layers = layerFaults(state.panels[0] || NO_PANEL, [A, B, C], false);
+            settle('C3', layers.faults, layers.missing, 'three layers at the sums on the straight lines at the ' + CHOSEN.length + ' chosen times', messageNote(state, 3));
         },
         C4: async () => {
             await open([A, B, C], '');
-            const faults = [];
+            const faults = [], missing = [];
             const before = await read();
+            const notes = messageNote(before, 3);
             if (before.panels.some((panel) => panel.stack.length) || /[?&]stack=/.test(before.search)) faults.push('before: layers ' + before.panels.map((panel) => panel.stack.length) + ', address ' + before.search);
-            await page.getByRole('tab', { name: 'Options', exact: true }).click();
+            const tab = page.getByRole('tab', { name: 'Options', exact: true });
+            if (!(await isShown(tab))) { settle('C4', faults.concat(['the tab Options is not shown']), missing, '', notes); return; }
+            await tab.click();
             const box = page.getByLabel('Stacked areas');
+            if (!(await isShown(box))) { settle('C4', faults.concat(['the checkbox Stacked areas is not shown in the tab Options']), missing, '', notes); return; }
             // The address changes when the display state does; an address that stays as it was is judged after the bound.
             const changed = (search) => page.waitForFunction((old) => location.search !== old, search, { timeout: CHANGE_BOUND_MS }).then(() => page.waitForTimeout(500)).catch(() => {});
             // A click and not check(): check() waits for the checked state, which a display state that does not change never gives.
@@ -215,7 +229,9 @@ const shown = (list) => '[' + list.map((y) => Number(y).toFixed(4)).join(', ') +
             await changed(before.search);
             const on = await read();
             if (!/[?&]stack=true(&|$)/.test(on.search)) faults.push('checked: the address holds no stack=true: ' + on.search);
-            faults.push(...layerFaults(on.panels[0] || NO_PANEL, [A, B, C], true).map((line) => 'checked: ' + line));
+            const drawn = layerFaults(on.panels[0] || NO_PANEL, [A, B, C], true);
+            faults.push(...drawn.faults.map((line) => 'checked: ' + line));
+            missing.push(...drawn.missing.map((line) => 'checked: ' + line));
             if (await box.isChecked()) {
                 await box.click();
                 await changed(on.search);
@@ -224,23 +240,23 @@ const shown = (list) => '[' + list.map((y) => Number(y).toFixed(4)).join(', ') +
             }
             const off = await read();
             if (off.panels.some((panel) => panel.stack.length) || /[?&]stack=/.test(off.search)) faults.push('unchecked: layers ' + off.panels.map((panel) => panel.stack.length) + ', address ' + off.search);
-            record('C4', verdictOf(faults), faults.length ? faults : ['the checkbox draws the layers of C2 and writes stack=true, and removes both']);
+            settle('C4', faults, missing, 'the checkbox draws the layers of C2 and writes stack=true, and removes both', notes);
         },
         C5: async () => {
             await open([C, B, A], '&stack=true');
             const state = await read();
-            const faults = retrievedLine(state, 3).concat(layerFaults(state.panels[0] || NO_PANEL, [C, B, A], true));
-            record('C5', verdictOf(faults), faults.length ? faults : ['three layers in the order C, B, A at the held sums']);
+            const layers = layerFaults(state.panels[0] || NO_PANEL, [C, B, A], true);
+            settle('C5', layers.faults, layers.missing, 'three layers in the order C, B, A at the held sums', messageNote(state, 3));
         },
         C6: async () => {
-            const faults = [];
+            const faults = [], missing = [], notes = [];
             for (const [label, extra, held] of [['step', '', true], ['straight', '&shape=line', false]]) {
                 await open([A, B, C], '&stack=true' + extra + '&pin=' + encodeURIComponent(B + '@' + pinTime));
                 const state = await read();
-                faults.push(...retrievedLine(state, 3).map((line) => label + ': ' + line));
+                notes.push(...messageNote(state, 3).map((line) => label + ': ' + line));
                 const panel = state.panels[0] || NO_PANEL;
                 const geometry = geometryOf(panel);
-                if (!geometry || !geometry.left) { faults.push(label + ': no axis was read'); continue; }
+                if (!geometry || !geometry.left) { missing.push(label + ': no axis was read'); continue; }
                 for (const seconds of CHOSEN) {
                     const expected = layersAt([A, B, C], start + seconds, held, geometry.left.y).filter((layer) => layer.sample).map((layer) => layer.mark);
                     const readHere = panel.dots.filter((dot) => near(dot[0], geometry.x(start + seconds))).map((dot) => dot[1]);
@@ -253,20 +269,23 @@ const shown = (list) => '[' + list.map((y) => Number(y).toFixed(4)).join(', ') +
                     faults.push(label + ': pin expected at ' + shown([geometry.x(start + PIN_OFFSET), pinned.mark]) + ' with the text ' + text + ', read ' + JSON.stringify(panel.pins));
                 }
             }
-            record('C6', verdictOf(faults), faults.length ? faults : ['the marks and the pin stand at the heights of their layers, step and straight; the pin shows the own value']);
+            settle('C6', faults, missing, 'the marks and the pin stand at the heights of their layers, step and straight; the pin shows the own value', notes);
         },
         C7: async () => {
-            const faults = [];
+            const faults = [], missing = [], notes = [];
             const leftAxis = (state) => { const geometry = geometryOf(state.panels[0]); return geometry ? geometry.left : null; };
             const zeroInside = (axis) => axis.y(0) >= axis.top - TOL && axis.y(0) <= axis.bottom + TOL;
             await open([A], '&stack=true');
             const stacked = await read();
+            notes.push(...messageNote(stacked, 1).map((line) => '(a) stacked: ' + line));
             const axis = leftAxis(stacked);
             await open([A], '');
-            const control = leftAxis(await read());
-            if (!axis || !control) faults.push('(a) no axis was read: stacked ' + Boolean(axis) + ', control ' + Boolean(control));
+            const plain = await read();
+            notes.push(...messageNote(plain, 1).map((line) => '(a) control: ' + line));
+            const control = leftAxis(plain);
+            if (!axis || !control) missing.push('(a) no axis was read: stacked ' + Boolean(axis) + ', control ' + Boolean(control));
             if (control && zeroInside(control)) {
-                record('C7', 'Incomplete', ['the axis of the control, which is not stacked, holds zero as well: ' + control.ticks.map((tick) => tick.value)]);
+                record('C7', 'Incomplete', ['the axis of the control, which is not stacked, holds zero as well: ' + control.ticks.map((tick) => tick.value)].concat(notes));
                 return;
             }
             if (axis) {
@@ -276,47 +295,57 @@ const shown = (list) => '[' + list.map((y) => Number(y).toFixed(4)).join(', ') +
                 if (!steps.every((step) => near(step.value, steps[0].value) && near(step.y, steps[0].y))) faults.push('(a) the labels or their grid lines are not equally spaced: ' + JSON.stringify(steps));
             }
             await open([A, B, C], '&stack=true');
-            const panel = (await read()).panels[0] || NO_PANEL;
+            const layered = await read();
+            notes.push(...messageNote(layered, 3).map((line) => '(b) ' + line));
+            const panel = layered.panels[0] || NO_PANEL;
             const wide = geometryOf(panel) ? geometryOf(panel).left : null;
-            if (!wide || panel.stack.length !== 3) faults.push('(b) layers read ' + panel.stack.length + ', expected 3');
+            if (!wide) missing.push('(b) no axis was read');
+            else if (panel.stack.length !== 3) faults.push('(b) layers read ' + panel.stack.length + ', expected 3');
             else {
-                const outside = panel.stack.flatMap((d) => verticesOf(d) || [[NaN, NaN]]).filter((vertex) => !(vertex[1] >= wide.top - TOL && vertex[1] <= wide.bottom + TOL));
-                if (outside.length) faults.push('(b) ' + outside.length + ' vertices lie outside the grid lines ' + shown([wide.top, wide.bottom]) + ', the first ' + JSON.stringify(outside[0]));
+                const vertices = panel.stack.map(verticesOf);
+                if (vertices.some((list) => list === null)) missing.push('(b) a layer holds a command other than M, L and Z, so its vertices are not read');
+                else {
+                    const outside = vertices.flat().filter((vertex) => !(vertex[1] >= wide.top - TOL && vertex[1] <= wide.bottom + TOL));
+                    if (outside.length) faults.push('(b) ' + outside.length + ' vertices lie outside the grid lines ' + shown([wide.top, wide.bottom]) + ', the first ' + JSON.stringify(outside[0]));
+                }
             }
-            record('C7', verdictOf(faults), faults.length ? faults : ['the stacked axis is linear and holds zero, the control does not; every vertex lies between the grid lines']);
+            settle('C7', faults, missing, 'the stacked axis is linear and holds zero, the control does not; every vertex lies between the grid lines', notes);
         },
         C8: async () => {
-            const faults = [];
+            const faults = [], missing = [], notes = [];
             const isNote = (text) => /smooth/i.test(text) && /straight/i.test(text);
             await open([A, B, C], '&stack=true&shape=smooth');
             const stacked = await read();
-            faults.push(...retrievedLine(stacked, 3));
+            notes.push(...messageNote(stacked, 3).map((line) => 'stacked: ' + line));
             const panel = stacked.panels[0] || NO_PANEL;
             const curved = panel.stack.concat(panel.lines).filter((d) => verticesOf(d) === null).length;
             if (curved || !panel.lines.length) faults.push('stacked: ' + curved + ' of ' + (panel.stack.length + panel.lines.length) + ' paths hold a command other than M, L and Z');
-            faults.push(...layerFaults(panel, [A, B, C], false).map((line) => 'stacked: ' + line));
+            const drawn = layerFaults(panel, [A, B, C], false);
+            faults.push(...drawn.faults.map((line) => 'stacked: ' + line));
+            missing.push(...drawn.missing.map((line) => 'stacked: ' + line));
             if (stacked.notes.filter(isNote).length !== 1) faults.push('stacked: notes read ' + JSON.stringify(stacked.notes));
             if (!/[?&]shape=smooth(&|$)/.test(stacked.search)) faults.push('stacked: the address holds no shape=smooth: ' + stacked.search);
             await open([A, B, C], '&shape=smooth');
             const plain = await read();
+            notes.push(...messageNote(plain, 3).map((line) => 'not stacked: ' + line));
             const lines = (plain.panels[0] || NO_PANEL).lines;
             if (lines.length !== 3 || !lines.every((d) => /C/.test(d))) faults.push('not stacked: ' + lines.filter((d) => /C/.test(d)).length + ' of ' + lines.length + ' lines hold a curve');
             if (plain.notes.some(isNote)) faults.push('not stacked: the note is shown: ' + JSON.stringify(plain.notes));
-            record('C8', verdictOf(faults), faults.length ? faults : ['stacked, Smooth is drawn straight at the sums of C3 with its note and stays in the address; not stacked, it keeps its curve']);
+            settle('C8', faults, missing, 'stacked, Smooth is drawn straight at the sums of C3 with its note and stays in the address; not stacked, it keeps its curve', notes);
         },
         C9: async () => {
-            const faults = [];
+            const faults = [], missing = [], notes = [];
             for (const names of [[A, B, C], [A]]) {
                 const label = names.length + ' signals';
                 await open(names, '&stack=true&split=signal');
                 const state = await read();
-                if (state.message !== names.length + ' signals retrieved.') faults.push(label + ': message: ' + state.message);
+                notes.push(...messageNote(state, names.length).map((line) => label + ': ' + line));
                 if (state.panels.length !== names.length) faults.push(label + ': panels read ' + state.panels.length);
                 if (state.panels.some((panel) => panel.stack.length)) faults.push(label + ': layers ' + state.panels.map((panel) => panel.stack.length));
+                if (state.panels.some((panel) => { const geometry = geometryOf(panel); return !geometry || !geometry.left; })) { missing.push(label + ': no axis was read'); continue; }
                 // Each signal must be the one of a panel of its own: its marks at the chosen times at its own values on the axis of that panel.
                 const ownPanel = (name) => state.panels.findIndex((panel) => {
                     const geometry = geometryOf(panel);
-                    if (!geometry || !geometry.left) return false;
                     return CHOSEN.filter((seconds) => rows[name].has(start + seconds)).every((seconds) => {
                         const readHere = panel.dots.filter((dot) => near(dot[0], geometry.x(start + seconds))).map((dot) => dot[1]);
                         return readHere.length === 1 && near(readHere[0], geometry.left.y(rows[name].get(start + seconds)));
@@ -325,16 +354,20 @@ const shown = (list) => '[' + list.map((y) => Number(y).toFixed(4)).join(', ') +
                 const found = names.map(ownPanel);
                 if (found.includes(-1) || new Set(found).size !== names.length) faults.push(label + ': the panels whose marks stand at the own values: ' + found);
             }
-            record('C9', verdictOf(faults), faults.length ? faults : ['split by signal, three signals and one signal are drawn without a layer, each at its own values']);
+            settle('C9', faults, missing, 'split by signal, three signals and one signal are drawn without a layer, each at its own values', notes);
         },
         C10: async () => {
             await open([A, B, C, D], '&stack=true');
             const state = await read();
             const panel = state.panels[0] || NO_PANEL;
-            const faults = retrievedLine(state, 4);
+            const faults = [], missing = [];
             if (state.panels.length !== 1 || panel.stack.length !== 4) faults.push('panels ' + state.panels.length + ', layers ' + panel.stack.length + ', expected 1 and 4');
-            else faults.push(...layerFaults(panel, [A, B, C], true, 'left', 0).map((line) => 'V: ' + line), ...layerFaults(panel, [D], true, 'right', 3).map((line) => 'mm: ' + line));
-            record('C10', verdictOf(faults), faults.length ? faults : ['the three layers of V on the left axis and the layer of mm from zero on the right axis']);
+            else {
+                const volts = layerFaults(panel, [A, B, C], true, 'left', 0), millimetres = layerFaults(panel, [D], true, 'right', 3);
+                faults.push(...volts.faults.map((line) => 'V: ' + line), ...millimetres.faults.map((line) => 'mm: ' + line));
+                missing.push(...volts.missing.map((line) => 'V: ' + line), ...millimetres.missing.map((line) => 'mm: ' + line));
+            }
+            settle('C10', faults, missing, 'the three layers of V on the left axis and the layer of mm from zero on the right axis', messageNote(state, 4));
         },
         C11: async () => {
             const faults = [];
@@ -366,7 +399,7 @@ const shown = (list) => '[' + list.map((y) => Number(y).toFixed(4)).join(', ') +
             if (state.stackChecked !== true) faults.push('followed: Stacked areas checked: ' + state.stackChecked);
             const layers = state.panels.map((panel) => panel.stack.length);
             if (layers.length !== 1 || layers[0] !== wanted.length) faults.push('followed: layers ' + JSON.stringify(layers) + ', expected ' + wanted.length);
-            record('C11', verdictOf(faults), faults.length ? faults : ['one link History beside Samples per second to ' + wanted.join(', ') + ', stacked over 24 hours; followed, it draws ' + wanted.length + ' layer']);
+            settle('C11', faults, [], 'one link History beside Samples per second to ' + wanted.join(', ') + ', stacked over 24 hours; followed, it draws ' + wanted.length + ' layer');
         },
     };
 

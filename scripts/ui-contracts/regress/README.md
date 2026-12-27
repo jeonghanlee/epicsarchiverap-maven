@@ -64,6 +64,9 @@ A run starts its own appliance in a private network namespace and changes nothin
 
 `STATUS_CHECKS`, `TREND_CHECKS` and, for `limits.cjs`, `LIMIT_CHECKS` limit a run to the checks they name, separated by spaces.
 
+The three browser drivers of this section (`stacked-trend/driver.cjs`, `stacked-trend/limits.cjs` and `dropped-pages/driver.cjs`) record a check as Failed when a difference
+from its expected value was seen or a control of a page is not shown within its bound, and as Incomplete when the check could not read what it compares.
+
 The checks of `status-pvs`:
 
 - C1: every measure is a PV with the type `epics:nt/NTScalar:1.0`, a double value, a time stamp, an alarm and its unit.

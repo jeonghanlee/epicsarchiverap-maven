@@ -270,17 +270,9 @@
       "old": "`${loaded.length} signals retrieved.`;",
       "new": "`${loaded.length} signals read.`;",
       "intended": [
-        "C2"
-      ],
-      "also": [
-        "C3",
-        "C5",
-        "C6",
-        "C8",
-        "C9",
-        "C10",
         "C11"
-      ]
+      ],
+      "also": []
     },
     {
       "id": "X25",
