@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. M36 is Complete: every JSON answer that carries a sample value writes NaN and infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, and issue #100 is closed. M31 is Complete: `ui-appliance.sh` and `check-type-change.sh` choose their WARs with `scripts/select-build.sh`, the build of the present commit when `target` holds several. M37 is Complete: every operator answers the last sample before a range as a point of its own, from one time-ordered merge of all sources, through every reading and format, and issue #101 is closed. M38 is Complete: `ui-routine-checks.bash` parses every served JavaScript file as the browser loads it and links the imports of every module, and issue #102 is closed. M39 is Complete: the operators keep their answer for an array PV, the book states it for each operator for an array of double values, `RetrievalWaveformOperatorTest` holds them to it, and issue #103 is closed. M40 is Complete: commit 9da7a44f had removed the defect, `RetrievalPvaOptimizedTest` holds the pvAccess action to the statistics that `getData.json` answers for the `optimized` family, and issue #104 is closed. M7 is Complete: the appliance handles a registered alias as the code and the book say on every path, and issue #93 is closed. Its two differences are Backlog rows: M41 (issue #105), a second alias given to `archivePV` is not registered, and M42 (issue #106), the book does not say that an answer carries the name of the request. M8 is Complete: `ExternalArchiverProxyTest` shows on two appliances that the proxy to an external Archiver Appliance answers the data, the name match and the value at a time of a PV that only the external appliance archives, and issue #65 is closed. The test config service of the integration tests leaves the name match empty; that is the Backlog row M43 (issue #107). M9 is Complete: each of the three alert checks mails the alert it prints with `--mail FILE` through `curl`, `emailHandler.py` is removed, and issue #64 is closed. The case `storageSizeCheck-alert` of the real-appliance runner fails the same way on the code before the change; that is the Backlog row M44. M10 is Complete: the Split option of the Trend has the choice By signal (`split=signal`), which draws each selected signal in a canvas of its own in a grid, and issue #79 is closed. The rebuild of the bundle of the Analyzer mockup, which was behind its sources before M10, is the Backlog row M45. M11 is Complete: the engine builds the event of a numeric array in arrays of the exact size and does not parse it between its reception and its write into the file, an appliance whose engine has a heap of 256 MB archives two waveforms of 5,529,600 elements at once, and issue #82 is closed. The limits on such arrays are M16, which is Open until the owner decides. M12 is Complete: six of the seven state-changing sample scripts are Bash scripts that count a change as made only when the appliance answers `status` `ok` and a second read shows it, and that exit 3 when an outcome is not known; `addPostProcessingOperator.py` is removed, the scripting page documents the six in the section Bash scripts that change the appliance, and issue #63 is closed. M13 is Complete: the mgmt of an appliance publishes its status measures as PVA PVs every 60 s, which an operator archives through `pva://`; a component that does not answer shows as severity INVALID on its measures and on no other; the totals of dropped samples of the System and Operations pages count every channel; the Trend draws the signals of a unit as stacked areas with `stack=true`, and the Operations page links to the event rates of the appliances drawn that way; the system checks and the browser contract are `scripts/ui-contracts/regress/status-pvs` and `stacked-trend`, with the mutation tables and series runners that prove them and the tests; the book has the page Status PVs of the appliance; and issue #66 is closed. The PVA services that existed before answer as before, and a stopped appliance leaves no thread of the publisher, which the restart check of `status-pvs` reads in the log of mgmt. M48 is Complete: the four things that M13 left unread in a browser hold kept browser checks under `scripts/ui-contracts/regress`. `dropped-pages` reads the totals of dropped samples on the Operations and on the System page with 1040 PVs dropping, and `stacked-trend` with `TREND_DRIVER=limits.cjs` reads a fixed range and a scale that is not linear in a stacked drawing, the card of the chart options with and without the tools, and a stacked drawing of means; each of their assertions on a claim failed on a mutated copy, 19 rows as named, and a check that cannot read its evidence ends Incomplete. M48 has no GitHub issue. M49, the row in work next by the decision of 2026-12-26, brings `stacked-trend/driver.cjs`, the driver of M13, to the same rule; its plan is a draft that waits for acceptance. The renaming of the committed folders of the regression contracts is M47 in the Backlog. After M49 the order goes on with M14. M46 in the Backlog (the MariaDB client 3.5.11, which four advisories name as the first patched version) has a draft plan that waits for acceptance; by the decision of 2026-12-22 (2026-12-21 PST) the plan of M13 is written first. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. M36 is Complete: every JSON answer that carries a sample value writes NaN and infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, and issue #100 is closed. M31 is Complete: `ui-appliance.sh` and `check-type-change.sh` choose their WARs with `scripts/select-build.sh`, the build of the present commit when `target` holds several. M37 is Complete: every operator answers the last sample before a range as a point of its own, from one time-ordered merge of all sources, through every reading and format, and issue #101 is closed. M38 is Complete: `ui-routine-checks.bash` parses every served JavaScript file as the browser loads it and links the imports of every module, and issue #102 is closed. M39 is Complete: the operators keep their answer for an array PV, the book states it for each operator for an array of double values, `RetrievalWaveformOperatorTest` holds them to it, and issue #103 is closed. M40 is Complete: commit 9da7a44f had removed the defect, `RetrievalPvaOptimizedTest` holds the pvAccess action to the statistics that `getData.json` answers for the `optimized` family, and issue #104 is closed. M7 is Complete: the appliance handles a registered alias as the code and the book say on every path, and issue #93 is closed. Its two differences are Backlog rows: M41 (issue #105), a second alias given to `archivePV` is not registered, and M42 (issue #106), the book does not say that an answer carries the name of the request. M8 is Complete: `ExternalArchiverProxyTest` shows on two appliances that the proxy to an external Archiver Appliance answers the data, the name match and the value at a time of a PV that only the external appliance archives, and issue #65 is closed. The test config service of the integration tests leaves the name match empty; that is the Backlog row M43 (issue #107). M9 is Complete: each of the three alert checks mails the alert it prints with `--mail FILE` through `curl`, `emailHandler.py` is removed, and issue #64 is closed. The case `storageSizeCheck-alert` of the real-appliance runner fails the same way on the code before the change; that is the Backlog row M44. M10 is Complete: the Split option of the Trend has the choice By signal (`split=signal`), which draws each selected signal in a canvas of its own in a grid, and issue #79 is closed. The rebuild of the bundle of the Analyzer mockup, which was behind its sources before M10, is the Backlog row M45. M11 is Complete: the engine builds the event of a numeric array in arrays of the exact size and does not parse it between its reception and its write into the file, an appliance whose engine has a heap of 256 MB archives two waveforms of 5,529,600 elements at once, and issue #82 is closed. The limits on such arrays are M16, which is Open until the owner decides. M12 is Complete: six of the seven state-changing sample scripts are Bash scripts that count a change as made only when the appliance answers `status` `ok` and a second read shows it, and that exit 3 when an outcome is not known; `addPostProcessingOperator.py` is removed, the scripting page documents the six in the section Bash scripts that change the appliance, and issue #63 is closed. M13 is Complete: the mgmt of an appliance publishes its status measures as PVA PVs every 60 s, which an operator archives through `pva://`; a component that does not answer shows as severity INVALID on its measures and on no other; the totals of dropped samples of the System and Operations pages count every channel; the Trend draws the signals of a unit as stacked areas with `stack=true`, and the Operations page links to the event rates of the appliances drawn that way; the system checks and the browser contract are `scripts/ui-contracts/regress/status-pvs` and `stacked-trend`, with the mutation tables and series runners that prove them and the tests; the book has the page Status PVs of the appliance; and issue #66 is closed. The PVA services that existed before answer as before, and a stopped appliance leaves no thread of the publisher, which the restart check of `status-pvs` reads in the log of mgmt. M48 is Complete: the four things that M13 left unread in a browser hold kept browser checks under `scripts/ui-contracts/regress`. `dropped-pages` reads the totals of dropped samples on the Operations and on the System page with 1040 PVs dropping, and `stacked-trend` with `TREND_DRIVER=limits.cjs` reads a fixed range and a scale that is not linear in a stacked drawing, the card of the chart options with and without the tools, and a stacked drawing of means; each of their assertions on a claim failed on a mutated copy, 19 rows as named, and a check that cannot read its evidence ends Incomplete. M48 has no GitHub issue. M49, the row in work next by the decision of 2026-12-26, brings `stacked-trend/driver.cjs`, the driver of M13, to the same rule; its plan is a draft that waits for acceptance. M50 to M54 hold what the Closure Evidence of M13 names as not verified, by the decision of that date that everything that can be verified is verified: the readouts of a stacked chart (M50), the status PVs with stores on two file systems and with a stopped engine and retrieval (M51), the link names with a prefix outside a PV name (M52), the layers of a broken series on a page (M53), and the list of the status PVs, which cannot be read today and is first made readable (M54); the 31 minutes without a log entry are read again by M49. Their plans are drafts, and the owner has not set their order among themselves and with M14. The renaming of the committed folders of the regression contracts is M47 in the Backlog. M49 is worked first. M46 in the Backlog (the MariaDB client 3.5.11, which four advisories name as the first patched version) has a draft plan that waits for acceptance; by the decision of 2026-12-22 (2026-12-21 PST) the plan of M13 is written first. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -56,6 +56,11 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Platform | M29 | Redesign the startup coordination of the four web applications | Milestone | Not started | No | M25 | A comparison of an outside order, a shared cluster state and a readiness state for the startup of the four web applications is recorded and the owner has chosen one; the chosen way replaces the HTTP startup handshake (`webAppReady`, `/postStartup`, the 20 s polling), every startup wait has a timeout, and the default suite and the integration profile pass on Tomcat 11; [detail](#m29---redesign-the-startup-coordination-of-the-four-web-applications) |
 | Interface console | M48 | Check the dropped totals and the stacked chart limits on real pages | Milestone | Complete | No | | Four things that the status PV work recorded as not verified on a page each hold a browser check on a real appliance that passes and that a mutated copy fails: the totals of dropped samples on the System and Operations pages with more than 1000 PVs, a fixed range of a unit and a scale that is not linear in a stacked drawing, the card of the chart options, and a stacked drawing of means; [detail](#m48---check-the-dropped-totals-and-the-stacked-chart-limits-on-real-pages) |
 | Interface console | M49 | Record missing evidence as Incomplete in the stacked-trend driver | Milestone | Not started | Yes | | `scripts/ui-contracts/regress/stacked-trend/driver.cjs` records a check as Incomplete when it cannot read what it compares and as Failed only for a difference it saw, as `limits.cjs` and `dropped-pages/driver.cjs` do; its checks pass on the unchanged tree, and each of the 26 rows of its mutation table fails as named on the changed driver; [detail](#m49---record-missing-evidence-as-incomplete-in-the-stacked-trend-driver) |
+| Interface console | M50 | Check the readouts of a stacked chart on a real page | Milestone | Not started | Yes | | The tooltip, the legend values, the cursor table and the Y projection of a stacked chart each hold a browser check on a real appliance that reads the own value of each signal and not the sum, the statistics hold one against what the owner settles for them, and a mutated copy fails each; [detail](#m50---check-the-readouts-of-a-stacked-chart-on-a-real-page) |
+| Interface console | M51 | Check the status PVs with stores on two file systems and with a stopped engine and retrieval | Milestone | Not started | Yes | | The system checks of the status PVs read the store PVs on an appliance whose stores lie on two file systems, each store against its own, and read the severity INVALID with the engine stopped and with the retrieval stopped, on the measures of that component and on no other; a mutated copy fails each; [detail](#m51---check-the-status-pvs-with-stores-on-two-file-systems-and-with-a-stopped-engine-and-retrieval) |
+| Interface console | M52 | Check the link names of the Operations page with a prefix outside a PV name | Milestone | Not started | Yes | | On an appliance whose status PV prefix holds a character that a PV name cannot hold, the History link of the Operations page names the PVs that the appliance publishes, read in a browser, and a mutated copy fails the check; [detail](#m52---check-the-link-names-of-the-operations-page-with-a-prefix-outside-a-pv-name) |
+| Interface console | M53 | Check the stacked layers of a broken series on a real page | Milestone | Not started | Yes | | A stacked drawing of a history with a lost connection, with a gap and with two samples at one time holds a browser check on a real appliance whose layers stand as the decisions of M13 say, and a mutated copy fails it; [detail](#m53---check-the-stacked-layers-of-a-broken-series-on-a-real-page) |
+| Interface console | M54 | Make the status PVs an appliance serves readable as a list | Milestone | Not started | Yes | | A client outside the appliance reads which PVs the management PVA server serves under the status prefix, and a system check finds exactly the measures of the table and no other PV; [detail](#m54---make-the-status-pvs-an-appliance-serves-readable-as-a-list) |
 
 ### Decisions
 
@@ -3660,6 +3665,7 @@ The browser contract of the stacked drawing, `scripts/ui-contracts/regress/stack
 ##### Scope
 
 - `driver.cjs` records a check as Incomplete when only evidence is missing, as Failed when a difference from the expected value was seen, with the missing evidence named beside it, and as Failed when a control of a page is not shown within its bound.
+- The last series of M13 ended one run with 31 minutes without a log entry, which was not explained and whose log no longer exists. For each run of the series of this row, the time between its last line and its end is read and recorded.
 - The mutation table `stacked-trend/mutants.json` (26 rows): each row still fails as named. A row that failed only through a line that becomes missing evidence gets a change that reaches the claim, or its assertion is listed as not proven with the reason.
 
 Out of scope: a new check; a change of the shipped code; the other drivers of `scripts/ui-contracts/regress`; the renaming of the committed folders, which is M47.
@@ -3670,6 +3676,7 @@ Out of scope: a new check; a change of the shipped code; the other drivers of `s
 - On the unchanged tree the eleven checks pass.
 - Each of the 26 rows fails as named on the changed driver, or is rewritten or listed as the Scope says, with its prediction written before the series.
 - The README of `scripts/ui-contracts/regress` states the rule once for the drivers that follow it.
+- The time between the last line and the end of each of the 27 runs of the series is recorded with T1, with what it shows of the 31 minutes of the last series of M13.
 
 ##### Dependencies And Decisions
 
@@ -3685,7 +3692,7 @@ Superseded Plan Artifacts: none
 1. Read each line of `driver.cjs` that records a result and sort it into the three kinds; write the list into this detail. Closed by T1.
 2. For each of the 26 rows, derive from its change which line it fails through; write into this detail the rows that fail only through a line of missing evidence, each with its rewritten change or the reason it is not proven, before any run. Closed by T1.
 3. Change `driver.cjs` and its header, and the sentence of the README. Closed by T1 and T2.
-4. After the review of the test code, run `stacked-trend/series.bash` once: the unchanged copy and the 26 rows. Closed by T1.
+4. After the review of the test code, run `stacked-trend/series.bash` once: the unchanged copy and the 26 rows; read for each run the time between its last line and its end. Closed by T1.
 
 Size: no new check; one driver changed; 26 rows, of which step 2 names those that change; one rehearsal on the unchanged tree and one series of 27 runs, about 5 minutes a run. A rerun is allowed for a run the environment made Incomplete, once and alone, for a row whose prediction was corrected from the mechanism, and after a change of the test bytes. The size is accepted with the list of step 2.
 
@@ -3702,6 +3709,308 @@ Size: no new check; one driver changed; 26 rows, of which step 2 names those tha
 | --- | --- | --- | --- | --- |
 | T1 | Not run | JDK 21, Tomcat 9.0.124, Chromium with playwright-core, EPICS base 7.0.10 with PVXS 1.5.3 | Pending | none |
 | T2 | Not run | Node; GitHub Actions | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M50 - Check the readouts of a stacked chart on a real page
+
+Origin: 2aecc361 / M50
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+The book says of Stacked areas that the tooltip, the legend and the cursors show the own value of each signal, not the sum, and that the Y projection uses the own values. No check reads any of them on a stacked chart: the browser contract of M13 reads the layers, the marks and the text of a pin.
+
+##### Scope
+
+- On the Analyzer, with the signals of `stacked-trend/command.sh` stacked: the values of the tooltip at a chosen time, the values of the legend, the cursor table and the bars of the Y projection, each against the own values of the signals from the CSV rows of the generated history, as the book says.
+- The statistics table of the same chart. The book has no sentence on the statistics of a stacked chart, so what they must show is settled with the owner in step 2, before a check of them is designed.
+
+Out of scope: the same readouts of a chart that is not stacked; a change of the shipped code, unless a check fails, and then the failure is reported before anything is changed.
+
+##### Completion Criteria
+
+- Each of the five readouts holds a kept browser check on a real appliance, and the check passes.
+- Each assertion of those checks on a claim is shown to fail on a mutated copy of the shipped code, by a row of a tracked table with its prediction; a check that cannot read its evidence ends Incomplete.
+- The README of `scripts/ui-contracts/regress` states what the entry point checks, when it is run and what it needs.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-26. Of the things the Closure Evidence of M13 names as not verified, the owner directed that each one that can be verified is verified, and that one that cannot be verified today becomes a row that first makes it verifiable.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Read from the real page, with a probe that changes nothing, where each of the five readouts is shown on a stacked chart, the state in which it exists (the tool, the tab or the option that shows it) and the form of its numbers. Closed by T1.
+2. Settle with the owner what the statistics of a stacked chart must show, then write the check design table into this detail, with the size of the checks, of the mutated copies and of the runs, for acceptance before a driver is written. Closed by T1.
+3. Write the driver as a further driver of `stacked-trend` chosen by `TREND_DRIVER`, with its mutation table and its entry in the README. Closed by T1 and T2.
+4. After the review of the test code, run its series once. Closed by T1.
+
+Size: stated with the check design of step 2, before the tests are built.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | System, browser | The browser checks of the five readouts on a real appliance of `scripts/ui-appliance.sh`, and the series of their mutated copies | JDK 21, Tomcat 9.0.124, Chromium with playwright-core, EPICS base 7.0.10 with PVXS 1.5.3 | Every check passes on the unchanged tree; every row fails as it names |
+| T2 | Suite | `bash scripts/ui-static-checks.bash`; `bash scripts/ui-routine-checks.bash`; the workflows on the commit | Node; GitHub Actions | Pass |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | JDK 21, Tomcat 9.0.124, Chromium with playwright-core, EPICS base 7.0.10 with PVXS 1.5.3 | Pending | none |
+| T2 | Not run | Node; GitHub Actions | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M51 - Check the status PVs with stores on two file systems and with a stopped engine and retrieval
+
+Origin: 2aecc361 / M51
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+Two claims of the status PVs were read on one arrangement only. Check C5 of `scripts/ui-contracts/regress/status-pvs` compares the two PVs of each store with the file system of its folder, but the three stores of the run lie on one file system, so the three pairs of values are equal and a store paired with the file system of another would pass. Check C9 stops the ETL process and reads the severity INVALID on its measures and on no other; the engine and the retrieval were not stopped.
+
+##### Scope
+
+- A run in which one store lies on another file system than the two others: each store PV equals the size and the usable space of its own file system, and the values of the two file systems differ.
+- A run with the engine process stopped, and one with the retrieval process stopped, as C9 stops the ETL: the measures of that component show the severity INVALID with their values kept, and no other measure does.
+
+Out of scope: a change of the shipped code, unless a check fails, and then the failure is reported before anything is changed; a store on a file system of another kind than the one the probe finds it can mount in the namespace of the launcher.
+
+##### Completion Criteria
+
+- The three arrangements each hold a kept system check on a real appliance, and the check passes.
+- Each assertion of those checks on a claim is shown to fail on a mutated copy of the shipped code, by a row of a tracked table with its prediction.
+- The README states for each entry point what it checks, when it is run and what it needs.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-26. Of the things the Closure Evidence of M13 names as not verified, the owner directed that each one that can be verified is verified, and that one that cannot be verified today becomes a row that first makes it verifiable.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Read, with a probe that changes nothing in the tree: whether a second file system can be mounted over the folder of one store inside the namespace of `scripts/ui-appliance.sh` before the appliance starts, and what the launcher needs for it; what the ETL then reports for each store; and what a stopped engine and a stopped retrieval do to the published PVs and to the checks that read archived samples, because a stopped engine archives nothing. Closed by T1.
+2. Write the check design into this detail, with its size, for acceptance before the checks are written. A change of `status-pvs/command.bash` or `judge.pl` changes the bytes the 42 rows of `mutants-system.json` ran on; the size states which of them run again. Closed by T1.
+3. Write the checks and their rows, and the entries of the README. Closed by T1 and T2.
+4. After the review of the test code, run the series the size names. Closed by T1.
+
+Size: stated with the check design of step 2, before the tests are built.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | System | The system checks of the three arrangements on a real appliance of `scripts/ui-appliance.sh`, and the series of their mutated copies | JDK 21, Tomcat 9.0.124, EPICS base 7.0.10 with PVXS 1.5.3 | Every check passes on the unchanged tree; every row fails as it names |
+| T2 | Suite | `bash scripts/ui-static-checks.bash`; `bash scripts/ui-routine-checks.bash`; the workflows on the commit | Node; GitHub Actions | Pass |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | JDK 21, Tomcat 9.0.124, EPICS base 7.0.10 with PVXS 1.5.3 | Pending | none |
+| T2 | Not run | Node; GitHub Actions | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M52 - Check the link names of the Operations page with a prefix outside a PV name
+
+Origin: 2aecc361 / M52
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+The Operations page builds the PV names of its History link from the prefix of the status PVs and the identity of each appliance, and writes an underscore for every character that a PV name cannot hold (`NOT_OF_A_PV_NAME` in `operations.js`). The publisher holds the same rule under a unit test. No check reads the link on a page with such a character, because the prefix comes from the key `org.epics.archiverappliance.mgmt.pva.StatusPVs.prefix` of `archappl.properties` and `scripts/ui-appliance.sh` has no option that sets a key of that file, and no Node case holds the rule of the page.
+
+##### Scope
+
+- A way for `scripts/ui-appliance.sh` to start its appliance with a given key of `archappl.properties`.
+- A browser check on an appliance whose prefix holds a character that a PV name cannot hold: the names of the link equal the names the appliance publishes, read with a PVA client, and the link opens the viewer with those PVs.
+
+Out of scope: an identity with such a character, unless the probe shows that the launcher can set it by the same way; a change of the rule itself.
+
+##### Completion Criteria
+
+- The launcher starts an appliance with the given key, and its help text names the option.
+- The check holds on a real appliance and passes, and each of its assertions on a claim is shown to fail on a mutated copy of the shipped code, by a row of a tracked table with its prediction.
+- The README states what the entry point checks, when it is run and what it needs.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-26. Of the things the Closure Evidence of M13 names as not verified, the owner directed that each one that can be verified is verified, and that one that cannot be verified today becomes a row that first makes it verifiable.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Read how `scripts/ui-appliance.sh` and the launcher it calls write `archappl.properties`, and choose with the owner the form of the option. Closed by T1.
+2. Write the check design into this detail, with its size, for acceptance before the check is written. Closed by T1.
+3. Write the option, the check with its rows, and the entries of the README. Closed by T1 and T2.
+4. After the review of the test code, run its series once. Closed by T1.
+
+Size: stated with the check design of step 2, before the tests are built.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | System, browser | The browser check of the link on a real appliance started with a prefix that holds a character outside a PV name, and the series of its mutated copies | JDK 21, Tomcat 9.0.124, Chromium with playwright-core, EPICS base 7.0.10 with PVXS 1.5.3 | Every check passes on the unchanged tree; every row fails as it names |
+| T2 | Suite | `bash scripts/ui-static-checks.bash`; `bash scripts/ui-routine-checks.bash`; the workflows on the commit | Node; GitHub Actions | Pass |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | JDK 21, Tomcat 9.0.124, Chromium with playwright-core, EPICS base 7.0.10 with PVXS 1.5.3 | Pending | none |
+| T2 | Not run | Node; GitHub Actions | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M53 - Check the stacked layers of a broken series on a real page
+
+Origin: 2aecc361 / M53
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+The decisions of M13 after the fifth and the sixth review of its step 4 say where a layer stands when a series below it lost its connection, has a gap, or holds two samples at one time. The Node cases of `stack-layers.test.mjs` hold those rules on the function `stackLayers`. No check draws such a history on a page: the generated history of `AnalyzerFixtureData` has a sample at every step of each signal, and none of its kinds writes a lost connection, a gap or two samples at one time.
+
+##### Scope
+
+- A history, written into the store of a real appliance, in which one signal lost its connection, one has a gap longer than the gap of its drawing, and one holds two samples at one time.
+- A browser check of the stacked drawing of that history: the layers at chosen times against the heights the decisions of M13 give, computed from the samples the run wrote.
+
+Out of scope: a change of the rules or of the shipped code, unless a check fails, and then the failure is reported before anything is changed.
+
+##### Completion Criteria
+
+- The history is written by a tracked tool, and the samples in the store are those written.
+- The check holds on a real appliance and passes, and each of its assertions on a claim is shown to fail on a mutated copy of the shipped code, by a row of a tracked table with its prediction.
+- The README states what the entry point checks, when it is run and what it needs.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-26. Of the things the Closure Evidence of M13 names as not verified, the owner directed that each one that can be verified is verified, and that one that cannot be verified today becomes a row that first makes it verifiable.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Read how a stored sample carries a lost connection and how the viewer reads it, how the gap of a drawing is set, and what the retrieval answers for two samples at one time; then choose with the owner how the history is written, a further kind of `AnalyzerFixtureData` or another tracked tool. Closed by T1.
+2. Write the check design into this detail, with its size, for acceptance before the driver is written. Closed by T1.
+3. Write the tool, the driver as a further driver of `stacked-trend` chosen by `TREND_DRIVER`, its mutation table and its entry in the README. Closed by T1 and T2.
+4. After the review of the test code, run its series once. Closed by T1.
+
+Size: stated with the check design of step 2, before the tests are built.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | System, browser | The browser check of the layers of the broken history on a real appliance, and the series of its mutated copies | JDK 21, Tomcat 9.0.124, Chromium with playwright-core, EPICS base 7.0.10 with PVXS 1.5.3 | Every check passes on the unchanged tree; every row fails as it names |
+| T2 | Suite | `bash scripts/ui-static-checks.bash`; `bash scripts/ui-routine-checks.bash`; the workflows on the commit | Node; GitHub Actions | Pass |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | JDK 21, Tomcat 9.0.124, Chromium with playwright-core, EPICS base 7.0.10 with PVXS 1.5.3 | Pending | none |
+| T2 | Not run | Node; GitHub Actions | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M54 - Make the status PVs an appliance serves readable as a list
+
+Origin: 2aecc361 / M54
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+M13 claims that the management PVA server serves the status measures of the table under the prefix. That no other PV carries the prefix cannot be read today: a client can ask for a PV by its name, but the server answers no request for the list of its PVs, and no call of the management names them, although `StatusPVs.names()` holds the names. This row is the one thing of the Closure Evidence of M13 that cannot be verified without a change, so it first makes the list readable and then checks it.
+
+##### Scope
+
+- A way for a client outside the appliance to read the names of the PVs that the management PVA server serves under the status prefix.
+- A system check in `scripts/ui-contracts/regress/status-pvs`: the names read that way are the measures of the table, each once, and no other.
+
+Out of scope: a list of the PVs of the retrieval PVA server; a change of the names or of the measures.
+
+##### Completion Criteria
+
+- The way is in the shipped code, with a unit test, and the book names it on the page of the status PVs.
+- The system check holds on a real appliance and passes, and each of its assertions on a claim is shown to fail on a mutated copy of the shipped code, by a row of a tracked table with its prediction.
+- The default suite and the workflows pass.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-26. Of the things the Closure Evidence of M13 names as not verified, the owner directed that each one that can be verified is verified, and that one that cannot be verified today becomes a row that first makes it verifiable.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Read what the PVA server of `core-pva` answers to a request for its list (`pvxlist` with the address of the server) and whether it can be made to answer, and what a call of the management could return from `StatusPVs.names()`; then choose the way with the owner. Closed by T1.
+2. Write the change and its tests into this plan, with the check design of the system check and its size, for acceptance before the code is written. Closed by T1 and T2.
+3. Write the change, its unit test, the system check with its rows, and the page of the book. Closed by T1, T2 and T3.
+4. After the review, run the series the size names. Closed by T2.
+
+Size: stated with the plan of step 2, before the tests are built.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Unit | The unit test of the way the list is read, by the Maven command the plan of step 2 names | JDK 21 | Pass; every row of its mutation table fails as it names |
+| T2 | System | The system check of the list on a real appliance of `scripts/ui-appliance.sh`, and the series of its mutated copies | JDK 21, Tomcat 9.0.124, EPICS base 7.0.10 with PVXS 1.5.3 | The check passes on the unchanged tree; every row fails as it names |
+| T3 | Suite | `./mvnw -B -ntp clean verify`; `bash scripts/build-book.sh`; the workflows on the commit | JDK 21; GitHub Actions | Pass |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | JDK 21 | Pending | none |
+| T2 | Not run | JDK 21, Tomcat 9.0.124, EPICS base 7.0.10 with PVXS 1.5.3 | Pending | none |
+| T3 | Not run | JDK 21; GitHub Actions | Pending | none |
 
 ##### Closure Evidence
 
