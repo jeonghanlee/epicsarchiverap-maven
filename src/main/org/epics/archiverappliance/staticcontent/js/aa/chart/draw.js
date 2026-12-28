@@ -252,10 +252,9 @@ function drawSeries(host, input) {
     // The value scale of a unit over the signals given: all the drawn signals of the unit, or, split by signal, one of them.
     const scaleOf = (unit, members) => {
         const axis = axisOf(unit);
-        // Stacked, the values are zero and the top of every entry of the layers.
-        const values = stacked
-            ? [0, ...members.flatMap((s) => layers.get(s.name).runs.flatMap((run) => run.map((entry) => entry.high)))]
-            : members.flatMap((s) => s.points.map((p) => p.v));
+        // Stacked, the values are zero, the top of every entry of the layers and the own values, which the Y projection counts on this axis.
+        const own = members.flatMap((s) => s.points.map((p) => p.v));
+        const values = stacked ? [0, ...members.flatMap((s) => layers.get(s.name).runs.flatMap((run) => run.map((entry) => entry.high))), ...own] : own;
         const asked = axis.scale || options.yscale;
         if (stacked && asked !== "linear") {
             scaleNotes.push(`${unit || "no unit"}: a stacked drawing needs a linear scale, so linear is shown.`);

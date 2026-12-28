@@ -1,0 +1,164 @@
+{
+  "mutations": [
+    {
+      "id": "Q1",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "${point ? valueText(s, point.v) : \"no sample\"}",
+      "new": "${point ? valueText(s, drawnValue(s, point)) : \"no sample\"}",
+      "intended": [
+        "R2"
+      ],
+      "also": [],
+      "mutation": "The tooltip writes the value a sample is drawn at.",
+      "reason": "R2 reads the rows of the tooltip at two times: the rows of the second and the third signal then hold the sums of the signals below them and not their own values."
+    },
+    {
+      "id": "Q2",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "legendOptions.values.set(row.name, row.values);",
+      "new": "legendOptions.values.set(row.name, stacked ? layers.get(row.name).runs.flat().map((entry) => entry.high) : row.values);",
+      "intended": [
+        "R3"
+      ],
+      "also": [],
+      "mutation": "The legend is given the tops of the layer of each signal.",
+      "reason": "R3 reads the table of the legend: the statistics of the second and the third signal are then those of the sums. The table Visible range keeps the own values."
+    },
+    {
+      "id": "Q3",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "buildCursorTable(drawn, names, cursors, gapOf,",
+      "new": "buildCursorTable(drawn.map((s) => (stacked ? { ...s, points: s.points.map((p) => ({ ...p, v: drawnValue(s, p) })) } : s)), names, cursors, gapOf,",
+      "intended": [
+        "R4"
+      ],
+      "also": [],
+      "mutation": "The cursor table reads the values the samples are drawn at.",
+      "reason": "R4 reads the value of each cursor: those of the second and the third signal are then the sums."
+    },
+    {
+      "id": "Q4",
+      "file": "staticcontent/js/aa/chart/cursors.js",
+      "old": "valueOf(series, second.v - first.v)",
+      "new": "valueOf(series, second.v + first.v)",
+      "intended": [
+        "R4"
+      ],
+      "also": [],
+      "mutation": "The value difference of the cursors is the sum of the two readings.",
+      "reason": "R4 compares the last column with the second reading less the first."
+    },
+    {
+      "id": "Q5",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "element.append(buildStatistics(statistics, typeof",
+      "new": "element.append(buildStatistics(stacked ? statistics.map((row) => ({ ...row, values: layers.get(row.name).runs.flat().map((entry) => entry.high) })) : statistics, typeof",
+      "intended": [
+        "R5"
+      ],
+      "also": [],
+      "mutation": "The table Visible range is given the tops of the layer of each signal.",
+      "reason": "R5 reads that table: the statistics of the second and the third signal are then those of the sums. The legend keeps the own values."
+    },
+    {
+      "id": "Q6",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "drawProjection(svg, { drawn: panelSeries, all, ranges, inView, yOf,",
+      "new": "drawProjection(svg, { drawn: panelSeries, all, ranges, inView: (s) => inView(s).map((p) => ({ ...p, v: drawnValue(s, p) })), yOf,",
+      "intended": [
+        "R6"
+      ],
+      "also": [
+        "R3",
+        "R5"
+      ],
+      "mutation": "The Y projection is made from the values the samples are drawn at.",
+      "reason": "R6 counts the own values in the interval of each bar: the bars of the second and the third signal then stand at the sums. The legend and the table Visible range are made from the same list, so R3 and R5 fail too."
+    },
+    {
+      "id": "Q7",
+      "file": "staticcontent/js/aa/chart/projection.js",
+      "old": "const mean = d3.mean(values);",
+      "new": "const mean = d3.median(values);",
+      "intended": [
+        "R6"
+      ],
+      "also": [],
+      "mutation": "The line of the Y projection stands at the median.",
+      "reason": "R6 reads the height of the line of each signal against the mean of its own values; the bars are unchanged."
+    },
+    {
+      "id": "Q8",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "const values = stacked ? [0, ...members.flatMap((s) => layers.get(s.name).runs.flatMap((run) => run.map((entry) => entry.high))), ...own] : own;",
+      "new": "const values = stacked ? [0, ...members.flatMap((s) => layers.get(s.name).runs.flatMap((run) => run.map((entry) => entry.high)))] : own;",
+      "intended": [
+        "R6"
+      ],
+      "also": [],
+      "mutation": "The value axis of a stacked unit leaves the own values out.",
+      "reason": "R6 requires every sample of the window in a bar: the axis of V then starts at zero, and the samples of the second signal below zero lie in no bar. The other readouts do not depend on the axis."
+    },
+    {
+      "id": "Q9",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "return { title: formatInZone(when, \"%Y-%m-%d %H:%M:%S\", input.timeZone), rows,",
+      "new": "return { title: formatInZone(new Date(when.getTime() + 60000), \"%Y-%m-%d %H:%M:%S\", input.timeZone), rows,",
+      "intended": [
+        "R2"
+      ],
+      "also": [],
+      "mutation": "The tooltip names a time one minute after the pointer.",
+      "reason": "R2 compares the time the tooltip names with the time the pointer stands at, within 2 s; the values of the rows are unchanged."
+    },
+    {
+      "id": "Q10",
+      "file": "staticcontent/js/aa/chart/cursors.js",
+      "old": "formatInZone(new Date(observation.t), TIME_FORMAT, timeZone)",
+      "new": "formatInZone(new Date(observation.t + 60000), TIME_FORMAT, timeZone)",
+      "intended": [
+        "R4"
+      ],
+      "also": [],
+      "mutation": "A cursor names the time of its observation one minute late.",
+      "reason": "R4 compares the time of each reading with the time of the sample the cursor stands at; the values are unchanged."
+    },
+    {
+      "id": "Q11",
+      "file": "staticcontent/js/aa/chart/cursors.js",
+      "old": "format((second.t - first.t) / 1000, \"s\")",
+      "new": "format((second.t - first.t) / 100, \"s\")",
+      "intended": [
+        "R4"
+      ],
+      "also": [],
+      "mutation": "The time difference of the cursors is ten times too large.",
+      "reason": "R4 compares the time difference with the 240 s between the two cursors; the readings and the value difference are unchanged."
+    },
+    {
+      "id": "Q12",
+      "file": "staticcontent/js/aa/chart/draw.js",
+      "old": "return `${text}${withUnit && s.egu ? ` ${s.egu}` : \"\"}`;",
+      "new": "return text;",
+      "intended": [
+        "R2",
+        "R4"
+      ],
+      "also": [],
+      "mutation": "A value is written without its unit.",
+      "reason": "R2 reads the unit after each value of the tooltip and R4 after each reading and difference of the cursors; the legend writes its values without a unit, and the table Visible range has a column for it."
+    },
+    {
+      "id": "Q13",
+      "file": "staticcontent/js/aa/chart/statistics.js",
+      "old": "unit.textContent = row.egu || \"-\";",
+      "new": "unit.textContent = \"-\";",
+      "intended": [
+        "R5"
+      ],
+      "also": [],
+      "mutation": "The table of statistics writes no unit.",
+      "reason": "R5 compares the column Unit of the table Visible range with the unit of each signal; the statistics are unchanged."
+    }
+  ]
+}

@@ -223,8 +223,8 @@ const iso = (secs) => new Date(secs * 1000).toISOString();
             }
             await open([A, B, C], '&stack=true');
             const control = geometryOf((await read()).panels[0], start, WINDOW_SECONDS);
-            if (!control || control.ticks[0].value !== 0) missing.push('the control without a range reads ' + (control ? control.ticks.map((tick) => tick.value).join(', ') : 'no axis') + ', expected an axis from 0');
-            settle('L1', faults, missing, 'the axis runs from ' + RANGE[0] + ' to ' + RANGE[1] + ' and the three layers hold the held sums on it at the ' + CHOSEN.length + ' chosen times; the control starts at 0');
+            if (!control || !(control.y(0) <= control.lowest + TOL && control.y(0) >= control.highest - TOL)) missing.push('the control without a range reads ' + (control ? control.ticks.map((tick) => tick.value).join(', ') : 'no axis') + ', expected an axis that holds zero');
+            settle('L1', faults, missing, 'the axis runs from ' + RANGE[0] + ' to ' + RANGE[1] + ' and the three layers hold the held sums on it at the ' + CHOSEN.length + ' chosen times; the control holds zero');
         },
         L2: async () => {
             const faults = [], missing = [];

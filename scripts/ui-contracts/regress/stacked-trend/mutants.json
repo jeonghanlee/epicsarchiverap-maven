@@ -72,8 +72,8 @@
     {
       "id": "X7",
       "file": "staticcontent/js/aa/chart/draw.js",
-      "old": "? [0, ...members.flatMap((s) => layers.get(s.name).runs.flatMap((run) => run.map((entry) => entry.high)))]",
-      "new": "? members.flatMap((s) => s.points.map((p) => p.v))",
+      "old": "const values = stacked ? [0, ...members.flatMap((s) => layers.get(s.name).runs.flatMap((run) => run.map((entry) => entry.high))), ...own] : own;",
+      "new": "const values = own;",
       "intended": [
         "C7"
       ],

@@ -10,7 +10,7 @@
       ],
       "also": [],
       "mutation": "A stacked unit ignores its fixed range.",
-      "reason": "L1 opens the stacked drawing with the range 5 to 20: the axis is then made from zero and the tops of the layers, so its lowest label is 0 and not 5. No other check sets a range."
+      "reason": "L1 opens the stacked drawing with the range 5 to 20: the axis is then made from zero, the tops of the layers and the own values, so its lowest label is not 5. No other check sets a range."
     },
     {
       "id": "Y2",

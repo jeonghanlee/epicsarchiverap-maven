@@ -478,12 +478,15 @@ and Plot as SVG write the plots one under another.
 on another in series order, with the first signal at the bottom. The top
 of a layer is the sum of its signal and of the signals below it, so the
 top of the last layer is the total of the unit. The value axis of a
-stacked unit is linear and holds zero unless the unit has a fixed range.
+stacked unit is linear. Unless the unit has a fixed range, the axis
+holds zero, every layer, and the own values of the signals, so a signal
+with values below zero extends the axis below zero.
 With Line **Smooth**, a stacked drawing draws straight lines between the
-samples. The tooltip, the legend, and the cursors show the own value of
-each signal, not the sum. The Y projection also uses the own values, so
-its bars do not line up with the areas. A signal that has no value at a
-time adds nothing there, and the layers above it stand on the rest.
+samples. The tooltip, the legend, the cursors, and the Visible range
+statistics show the own value of each signal, not the sum. The Y
+projection also uses the own values, so its bars do not line up with the
+areas. A signal that has no value at a time adds nothing there, and the
+layers above it stand on the rest.
 While the areas are stacked, the Trend draws no fill between two
 signals, no Min-max band, and no running average or band. With Split
 **By signal** the Trend stacks nothing. Changing Stacked areas retrieves
