@@ -60,7 +60,7 @@ A run starts its own appliance in a private network namespace and changes nothin
 | `status-pvs/run.bash RUN_DIR` | The eleven checks C1 to C11 below on one real appliance | `StatusPVs.java`, `PvaServlet.java` or one of the two `DroppedEventsTotals.java` changes | The four WARs (`WAR_SOURCE`, default `target`), `TOMCAT_HOME`, `T1_SOFTIOC`, `PVXS_BIN`, `EPICS_BASE_BIN` | about 30 minutes | `checks 11, passed 11, failed 0, incomplete 0` and `VERDICT Passed`; exit status 0 passed, 1 a check failed, 3 a check is incomplete |
 | `stacked-trend/run.bash RUN_DIR` | The eleven checks C1 to C11 below in Chromium | `draw.js`, `series.js`, `state.js` of the chart, `viewer.js` or `operations.js` changes | The four WARs, `TOMCAT_HOME`, `T1_SOFTIOC`, `PLAYWRIGHT_CORE`, `CHROME_PATH` | about 5 minutes | `declared 11, ran 11, failed 0, incomplete 0, page errors 0` and `VERDICT Passed`; exit status 0, 1 a check failed or a page reported an error, 3 a check is incomplete |
 | `stacked-trend/run.bash RUN_DIR` with `TREND_DRIVER=limits.cjs` | The five checks L1 to L5 below in Chromium | `draw.js`, `series.js`, `state.js` or `widget.js` of the chart, or `viewer.js` changes | as the row above | about 5 minutes | `declared 5, ran 5, failed 0, incomplete 0, page errors 0` and `VERDICT Passed`; the exit status of the row above |
-| `stacked-trend/run.bash RUN_DIR` with `TREND_DRIVER=readouts.cjs` | The six checks R1 to R6 below in Chromium | `draw.js`, `projection.js`, `cursors.js`, `legend.js`, `statistics.js` or `hover.js` of the chart changes | The four WARs, `TOMCAT_HOME`, `T1_SOFTIOC`, `PLAYWRIGHT_CORE`, `CHROME_PATH` | about 5 minutes | `declared 6, ran 6, failed 0, incomplete 0, page errors 0` and `VERDICT Passed`; exit status 0, 1 a check failed or a page reported an error, 3 a check is incomplete |
+| `stacked-trend/run.bash RUN_DIR` with `TREND_DRIVER=readouts.cjs` | The seven checks R1 to R7 below in Chromium | `draw.js`, `projection.js`, `cursors.js`, `legend.js`, `statistics.js` or `hover.js` of the chart changes | The four WARs, `TOMCAT_HOME`, `T1_SOFTIOC`, `PLAYWRIGHT_CORE`, `CHROME_PATH` | about 5 minutes | `declared 7, ran 7, failed 0, incomplete 0, page errors 0` and `VERDICT Passed`; exit status 0, 1 a check failed or a page reported an error, 3 a check is incomplete |
 | `dropped-pages/run.bash RUN_DIR` | The four checks D1 to D4 below in Chromium, with 1040 PVs that drop samples | `operations.js`, `system.js` or `system/judge.js` of mgmt, or one of the two `DroppedEventsTotals.java` changes | The four WARs, `TOMCAT_HOME`, `T1_SOFTIOC`, `PVXS_BIN`, `PLAYWRIGHT_CORE`, `CHROME_PATH` | about 7 minutes | `declared 4, ran 4, failed 0, incomplete 0, page errors 0` and `VERDICT Passed`; the exit status of the row above |
 
 `STATUS_CHECKS`, `TREND_CHECKS`, for `limits.cjs` `LIMIT_CHECKS` and for `readouts.cjs` `READOUT_CHECKS` limit a run to the checks they name, separated by spaces.
@@ -116,6 +116,7 @@ The checks of `stacked-trend` with `TREND_DRIVER=readouts.cjs`, on a stacked dra
 - R4: each cursor reads the own value of each signal, and the cursor table their differences.
 - R5: the table Visible range holds the statistics of the own values of each signal.
 - R6: the Y projection holds every sample of each signal in a bar, each bar as wide as its share of the own values, with a line at their mean.
+- R7: with a fixed range of a unit, the table Visible range, the table of the legend and the Y projection count the samples inside the range, and a signal with none inside has no bar.
 
 The checks of `dropped-pages`. Its records post, and so drop samples, only while the record `DROP:GATE` is 1; the driver opens the gate until every PV dropped ten
 samples and closes it, so that the numbers stand still while the pages are read:
@@ -145,7 +146,7 @@ repository that holds the dependencies, because it runs Maven offline, and `seri
 | `stacked-trend/mutants-layers.json` | `series-node.bash TABLE OUT [ID...]` | `src/test/js/analyzer/stack-address.test.mjs` and `stack-layers.test.mjs` | 35 | under a minute |
 | `stacked-trend/mutants.json` | `stacked-trend/series.bash OUT [ID...]` | `stacked-trend/driver.cjs` | 26 | about 5 minutes for each row |
 | `stacked-trend/mutants-limits.json` | `stacked-trend/series.bash OUT [ID...]` with `TREND_DRIVER=limits.cjs` | `stacked-trend/limits.cjs` | 10 | about 5 minutes for each row |
-| `stacked-trend/mutants-readouts.json` | `stacked-trend/series.bash OUT [ID...]` with `TREND_DRIVER=readouts.cjs` | `stacked-trend/readouts.cjs` | 13 | about 5 minutes for each row |
+| `stacked-trend/mutants-readouts.json` | `stacked-trend/series.bash OUT [ID...]` with `TREND_DRIVER=readouts.cjs` | `stacked-trend/readouts.cjs` | 14 | about 5 minutes for each row |
 | `dropped-pages/mutants.json` | `dropped-pages/series.bash OUT [ID...]` | `dropped-pages/driver.cjs` | 9 | about 7 minutes for each row |
 
 Every runner prints `X0 passed`, one line for each row (`failed as named`, `DIFFERS`, `void` or `Incomplete`) and `series: N copies, M failed as named`; its exit status is 0

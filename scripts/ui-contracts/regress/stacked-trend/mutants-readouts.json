@@ -20,9 +20,11 @@
       "intended": [
         "R3"
       ],
-      "also": [],
+      "also": [
+        "R7"
+      ],
       "mutation": "The legend is given the tops of the layer of each signal.",
-      "reason": "R3 reads the table of the legend: the statistics of the second and the third signal are then those of the sums. The table Visible range keeps the own values."
+      "reason": "R3 reads the table of the legend: the statistics of the second and the third signal are then those of the sums. The table Visible range keeps the own values. R7 reads the table of the legend with a fixed range and fails too."
     },
     {
       "id": "Q3",
@@ -56,9 +58,11 @@
       "intended": [
         "R5"
       ],
-      "also": [],
+      "also": [
+        "R7"
+      ],
       "mutation": "The table Visible range is given the tops of the layer of each signal.",
-      "reason": "R5 reads that table: the statistics of the second and the third signal are then those of the sums. The legend keeps the own values."
+      "reason": "R5 reads that table: the statistics of the second and the third signal are then those of the sums. The legend keeps the own values. R7 reads the table Visible range with a fixed range and fails too."
     },
     {
       "id": "Q6",
@@ -70,10 +74,11 @@
       ],
       "also": [
         "R3",
-        "R5"
+        "R5",
+        "R7"
       ],
       "mutation": "The Y projection is made from the values the samples are drawn at.",
-      "reason": "R6 counts the own values in the interval of each bar: the bars of the second and the third signal then stand at the sums. The legend and the table Visible range are made from the same list, so R3 and R5 fail too."
+      "reason": "R6 counts the own values in the interval of each bar: the bars of the second and the third signal then stand at the sums. The legend and the table Visible range are made from the same list, so R3 and R5 fail too. R7 reads the same lists with a fixed range: the drawn values of the second signal lie inside the range where its own values do not, so it fails too."
     },
     {
       "id": "Q7",
@@ -83,9 +88,11 @@
       "intended": [
         "R6"
       ],
-      "also": [],
+      "also": [
+        "R7"
+      ],
       "mutation": "The line of the Y projection stands at the median.",
-      "reason": "R6 reads the height of the line of each signal against the mean of its own values; the bars are unchanged."
+      "reason": "R6 reads the height of the line of each signal against the mean of its own values; the bars are unchanged. R7 reads the line of the signals with a sample inside the range and fails too."
     },
     {
       "id": "Q8",
@@ -159,6 +166,18 @@
       "also": [],
       "mutation": "The table of statistics writes no unit.",
       "reason": "R5 compares the column Unit of the table Visible range with the unit of each signal; the statistics are unchanged."
+    },
+    {
+      "id": "Q14",
+      "file": "staticcontent/js/aa/chart/projection.js",
+      "old": ".filter((v) => Number.isFinite(v) && v >= floor && v <= ceiling);",
+      "new": ".filter((v) => Number.isFinite(v));",
+      "intended": [
+        "R7"
+      ],
+      "also": [],
+      "mutation": "The statistics and the Y projection ignore the fixed range of a unit.",
+      "reason": "R7 fixes the range of V from 5 to 20: the two tables then count the 121 samples of the second signal, none of which lies inside the range, and all 121 of the third, one of which lies below it. No other check sets a range."
     }
   ]
 }

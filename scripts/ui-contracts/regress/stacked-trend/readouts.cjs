@@ -1,6 +1,7 @@
-/* Browser contract of the readouts of a stacked drawing of the Trend (checks R1 to R6, listed in the README of
+/* Browser contract of the readouts of a stacked drawing of the Trend (checks R1 to R7, listed in the README of
    scripts/ui-contracts/regress): the tooltip, the values of the legend, the cursor table, the table Visible range and
-   the Y projection, each against the own values of the signals. One appliance of scripts/ui-appliance.sh whose LTS
+   the Y projection, each against the own values of the signals, and with a fixed range of a unit against those of its
+   values inside the range. One appliance of scripts/ui-appliance.sh whose LTS
    store holds the history that command.sh wrote; command.sh runs this file when TREND_DRIVER names it. The expected
    values are computed from the CSV rows of that history.
    Environment: AA_MGMT_URL, AA_RUN_DIR, PLAYWRIGHT_CORE, CHROME_PATH; READOUT_CHECKS names the checks to run (default all).
@@ -16,7 +17,7 @@ const path = require('node:path');
 
 const MGMT = process.env.AA_MGMT_URL;
 const OUT = path.join(process.env.AA_RUN_DIR, 'stacked-trend');
-const ALL_CHECKS = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6'];
+const ALL_CHECKS = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7'];
 const WANTED = (process.env.READOUT_CHECKS || ALL_CHECKS.join(' ')).split(/\s+/).filter(Boolean);
 // The tolerance of a position in px, and of a value at the edge of a bar of the Y projection.
 const TOL = 0.001;
@@ -32,6 +33,10 @@ const A = 'SR:GEN:SLOW', B = 'SR:GEN:SINE', C = 'SR:GEN:NORMAL', D = 'SR:GEN:BAS
 const NAMES = [A, B, C, D];
 const CSV_OF = { [A]: 'generated-slow.csv', [B]: 'generated-sine.csv', [C]: 'generated-normal.csv', [D]: 'generated-basis-1.csv' };
 const UNIT_OF = { [A]: 'V', [B]: 'V', [C]: 'V', [D]: 'mm' };
+// The fixed range of R7: of the unit V one signal lies inside it, one outside it, and one holds a sample below it.
+const RANGE = [5, 20];
+const RANGE_UNIT = 'V';
+const BARS = '#trend-chart svg[data-chart-canvas] rect.proj';
 const LEGEND_COLUMNS = { Min: 'min', Max: 'max', Mean: 'mean', Median: 'median', 'Std dev': 'std', Last: 'last', Samples: 'count' };
 const TABLE_COLUMNS = { Samples: 'count', Min: 'min', Mean: 'mean', Median: 'median', Max: 'max', 'Std dev': 'std' };
 const LOAD_BOUND_MS = 60000;
@@ -129,8 +134,9 @@ const clock = (secs) => iso(secs).slice(0, 19).replace('T', ' ');
     const isShown = (selector) => page.locator(selector).first().waitFor({ state: 'visible', timeout: READOUT_BOUND_MS }).then(() => true).catch(() => false);
     /** The cells of the rows of a table, the header row first. */
     const cellsOf = (selector) => page.locator(selector).first().evaluate((table) => [...table.querySelectorAll('tr')].map((row) => [...row.children].map((cell) => cell.textContent.trim())));
-    /** The faults of a table of statistics: every signal one row, and under each named column the statistic of its own values. */
-    const statisticsFaults = (cells, columns, nameOf) => {
+    /** The faults of a table of statistics: every signal one row, and under each named column the statistic of its values
+        (statistics, by default those of every sample of the window). Of a signal without a value only the count is compared. */
+    const statisticsFaults = (cells, columns, nameOf, statistics = expectedStatistics) => {
         const faults = [];
         const header = cells[0] || [];
         for (const title of Object.keys(columns)) if (!header.includes(title)) faults.push('no column ' + title + ' in ' + JSON.stringify(header));
@@ -139,8 +145,8 @@ const clock = (secs) => iso(secs).slice(0, 19).replace('T', ' ');
             if (row.length !== 1) { faults.push(name + ': rows read ' + row.length); continue; }
             for (const [title, key] of Object.entries(columns)) {
                 const text = row[0][header.indexOf(title)];
-                const expected = expectedStatistics[name][key];
-                if (text === undefined) continue;
+                const expected = statistics[name][key];
+                if (text === undefined || (statistics[name].count === 0 && key !== 'count')) continue;
                 if (key === 'count' ? Number(text) !== expected : !agrees(text, expected)) faults.push(name + ' ' + title + ': expected ' + expected + ', read ' + text);
             }
         }
@@ -166,6 +172,59 @@ const clock = (secs) => iso(secs).slice(0, 19).replace('T', ' ');
         const low = ticks[0], high = ticks[ticks.length - 1];
         const slope = (high.y - low.y) / (high.value - low.value);
         return { y: (value) => low.y + (value - low.value) * slope, value: (y) => low.value + (y - low.y) / slope };
+    };
+
+    /** What differs between the Y projection of the page and the histogram of valuesOf (the values of each signal), as { faults, missing }. */
+    const projectionFaults = async (valuesOf) => {
+        const faults = [], missing = [];
+        const plot = await plotOf();
+        const drawn = await page.evaluate(() => {
+            const svg = document.querySelector('#trend-chart svg[data-chart-canvas]');
+            const number = (element, name) => Number(element.getAttribute(name));
+            return {
+                bars: [...svg.querySelectorAll('rect.proj')].map((bar) => ({ y: number(bar, 'y'), width: number(bar, 'width'), color: bar.style.fill })),
+                means: [...svg.querySelectorAll('line.proj-mean')].map((line) => ({ y: number(line, 'y1'), color: line.style.stroke })),
+                colors: [...document.querySelectorAll('#statistics table[aria-label="Statistics"] tr')].slice(1).map((row) => [row.cells[0].textContent.trim(), (row.cells[0].querySelector('.swatch') || { style: {} }).style.background]),
+            };
+        });
+        const colorOf = new Map(drawn.colors);
+        for (const unit of [...new Set(Object.values(UNIT_OF))]) {
+            const members = NAMES.filter((name) => UNIT_OF[name] === unit);
+            const axis = plot ? axisOf(plot, unit) : null;
+            if (!axis) { missing.push(unit + ': no axis with two labelled values was read'); continue; }
+            if (members.some((name) => !colorOf.get(name))) { missing.push(unit + ': the color of a signal was not read'); continue; }
+            // The bins of a unit are equally high, so the least distance between the tops of two of its bars is the height of a bin.
+            const tops = [...new Set(drawn.bars.filter((bar) => members.some((name) => colorOf.get(name) === bar.color)).map((bar) => bar.y))].sort((a, b) => a - b);
+            const bin = Math.min(...tops.slice(1).map((top, index) => top - tops[index]));
+            if (!(bin > 0 && Number.isFinite(bin))) { missing.push(unit + ': the height of a bin was not read from ' + tops.length + ' bars'); continue; }
+            for (const name of members) {
+                const values = valuesOf[name];
+                // Of each bar its value interval and the least and the most samples it can hold, a sample at an edge counting on either side.
+                const bars = drawn.bars.filter((bar) => bar.color === colorOf.get(name)).map((bar) => {
+                    const low = axis.value(bar.y + bin), high = axis.value(bar.y);
+                    return { low, high, width: bar.width, least: values.filter((value) => value >= low + EDGE && value < high - EDGE).length, most: values.filter((value) => value >= low - EDGE && value <= high + EDGE).length };
+                });
+                const mean = drawn.means.filter((line) => line.color === colorOf.get(name));
+                if (!values.length) {
+                    if (bars.length || mean.length) faults.push(name + ': ' + bars.length + ' bars and ' + mean.length + ' mean lines for a signal without a sample');
+                    continue;
+                }
+                if (!bars.length) { faults.push(name + ': no bar'); continue; }
+                const outside = values.filter((value) => !bars.some((bar) => value >= bar.low - EDGE && value <= bar.high + EDGE));
+                if (outside.length) faults.push(name + ': ' + outside.length + ' of ' + values.length + ' samples lie in no bar, the first ' + outside[0]);
+                const fullest = bars.reduce((best, bar) => (bar.width > best.width ? bar : best));
+                for (const bar of bars) {
+                    let fits = false;
+                    for (let count = bar.least; count <= bar.most && !fits; count += 1) {
+                        for (let top = Math.max(1, fullest.least); top <= fullest.most && !fits; top += 1) fits = Math.abs(bar.width / fullest.width - count / top) <= 1e-6;
+                    }
+                    if (!fits) faults.push(name + ': the bar from ' + bar.low.toFixed(4) + ' to ' + bar.high.toFixed(4) + ' is ' + (bar.width / fullest.width).toFixed(4) + ' of the fullest, expected ' + bar.least + ' to ' + bar.most + ' samples of ' + fullest.least + ' to ' + fullest.most);
+                }
+                const expectedMean = axis.y(statisticsOf(values).mean);
+                if (mean.length !== 1 || !near(mean[0].y, expectedMean)) faults.push(name + ': the mean line expected at ' + expectedMean.toFixed(3) + ' px, read ' + JSON.stringify(mean.map((line) => line.y)));
+            }
+        }
+        return { faults, missing };
     };
 
     const checks = {
@@ -258,52 +317,31 @@ const clock = (secs) => iso(secs).slice(0, 19).replace('T', ' ');
         },
         R6: async () => {
             await open('&yproj=1');
+            const notes = messageNote(await messageOf());
+            if (!(await isShown(BARS))) { settle('R6', ['no bar of the Y projection is shown'], [], '', notes); return; }
+            const projection = await projectionFaults(inWindow);
+            settle('R6', projection.faults, projection.missing, 'every sample of each signal is in a bar of the Y projection, each bar as wide as its share of the samples, and the mean line stands at the mean', notes);
+        },
+        R7: async () => {
+            await open('&yproj=1&legend=table&legendStats=' + Object.values(LEGEND_COLUMNS).join(',') + '&axisMin%5B' + RANGE_UNIT + '%5D=' + RANGE[0] + '&axisMax%5B' + RANGE_UNIT + '%5D=' + RANGE[1]);
             const faults = [], missing = [];
             const notes = messageNote(await messageOf());
-            if (!(await isShown('#trend-chart svg[data-chart-canvas] rect.proj'))) { settle('R6', ['no bar of the Y projection is shown'], [], '', notes); return; }
-            const plot = await plotOf();
-            const drawn = await page.evaluate(() => {
-                const svg = document.querySelector('#trend-chart svg[data-chart-canvas]');
-                const number = (element, name) => Number(element.getAttribute(name));
-                return {
-                    bars: [...svg.querySelectorAll('rect.proj')].map((bar) => ({ y: number(bar, 'y'), width: number(bar, 'width'), color: bar.style.fill })),
-                    means: [...svg.querySelectorAll('line.proj-mean')].map((line) => ({ y: number(line, 'y1'), color: line.style.stroke })),
-                    colors: [...document.querySelectorAll('#statistics table[aria-label="Statistics"] tr')].slice(1).map((row) => [row.cells[0].textContent.trim(), (row.cells[0].querySelector('.swatch') || { style: {} }).style.background]),
-                };
-            });
-            const colorOf = new Map(drawn.colors);
-            for (const unit of [...new Set(Object.values(UNIT_OF))]) {
-                const members = NAMES.filter((name) => UNIT_OF[name] === unit);
-                const axis = plot ? axisOf(plot, unit) : null;
-                if (!axis) { missing.push(unit + ': no axis with two labelled values was read'); continue; }
-                if (members.some((name) => !colorOf.get(name))) { missing.push(unit + ': the color of a signal was not read'); continue; }
-                // The bins of a unit are equally high, so the least distance between the tops of two of its bars is the height of a bin.
-                const tops = [...new Set(drawn.bars.filter((bar) => members.some((name) => colorOf.get(name) === bar.color)).map((bar) => bar.y))].sort((a, b) => a - b);
-                const bin = Math.min(...tops.slice(1).map((top, index) => top - tops[index]));
-                if (!(bin > 0 && Number.isFinite(bin))) { missing.push(unit + ': the height of a bin was not read from ' + tops.length + ' bars'); continue; }
-                for (const name of members) {
-                    const values = inWindow[name];
-                    // Of each bar its value interval and the least and the most samples it can hold, a sample at an edge counting on either side.
-                    const bars = drawn.bars.filter((bar) => bar.color === colorOf.get(name)).map((bar) => {
-                        const low = axis.value(bar.y + bin), high = axis.value(bar.y);
-                        return { low, high, width: bar.width, least: values.filter((value) => value >= low + EDGE && value < high - EDGE).length, most: values.filter((value) => value >= low - EDGE && value <= high + EDGE).length };
-                    });
-                    if (!bars.length) { faults.push(name + ': no bar'); continue; }
-                    const outside = values.filter((value) => !bars.some((bar) => value >= bar.low - EDGE && value <= bar.high + EDGE));
-                    if (outside.length) faults.push(name + ': ' + outside.length + ' of ' + values.length + ' samples lie in no bar, the first ' + outside[0]);
-                    const fullest = bars.reduce((best, bar) => (bar.width > best.width ? bar : best));
-                    for (const bar of bars) {
-                        let fits = false;
-                        for (let count = bar.least; count <= bar.most && !fits; count += 1) {
-                            for (let top = Math.max(1, fullest.least); top <= fullest.most && !fits; top += 1) fits = Math.abs(bar.width / fullest.width - count / top) <= 1e-6;
-                        }
-                        if (!fits) faults.push(name + ': the bar from ' + bar.low.toFixed(4) + ' to ' + bar.high.toFixed(4) + ' is ' + (bar.width / fullest.width).toFixed(4) + ' of the fullest, expected ' + bar.least + ' to ' + bar.most + ' samples of ' + fullest.least + ' to ' + fullest.most);
-                    }
-                    const mean = drawn.means.filter((line) => line.color === colorOf.get(name));
-                    if (mean.length !== 1 || !near(mean[0].y, axis.y(expectedStatistics[name].mean))) faults.push(name + ': the mean line expected at ' + axis.y(expectedStatistics[name].mean).toFixed(3) + ' px, read ' + JSON.stringify(mean.map((line) => line.y)));
-                }
-            }
-            settle('R6', faults, missing, 'every sample of each signal is in a bar of the Y projection, each bar as wide as its share of the samples, and the mean line stands at the mean', notes);
+            const atEnd = NAMES.filter((name) => UNIT_OF[name] === RANGE_UNIT && inWindow[name].some((value) => RANGE.some((end) => Math.abs(value - end) <= EDGE)));
+            if (atEnd.length) { settle('R7', faults, ['a sample of ' + atEnd.join(', ') + ' lies at an end of the range, where the book states no rule'], '', notes); return; }
+            // The values the range leaves a signal: those of its unit from one end of the range to the other, and every value of another unit.
+            const inside = Object.fromEntries(NAMES.map((name) => [name, UNIT_OF[name] === RANGE_UNIT ? inWindow[name].filter((value) => value >= RANGE[0] && value <= RANGE[1]) : inWindow[name]]));
+            const statistics = Object.fromEntries(NAMES.map((name) => [name, statisticsOf(inside[name])]));
+            const table = '#statistics table[aria-label="Statistics"]', legend = '#trend-chart table.legend-table';
+            if (await isShown(table)) faults.push(...statisticsFaults(await cellsOf(table), TABLE_COLUMNS, (text) => text, statistics).map((line) => 'Visible range: ' + line));
+            else faults.push('the table Visible range is not shown');
+            if (await isShown(legend)) faults.push(...statisticsFaults(await cellsOf(legend), LEGEND_COLUMNS, (text) => String(text).split(' ')[0], statistics).map((line) => 'legend: ' + line));
+            else faults.push('the table of the legend is not shown');
+            if (await isShown(BARS)) {
+                const projection = await projectionFaults(inside);
+                faults.push(...projection.faults);
+                missing.push(...projection.missing);
+            } else faults.push('no bar of the Y projection is shown');
+            settle('R7', faults, missing, 'with the range ' + RANGE.join(' to ') + ' of ' + RANGE_UNIT + ' the two tables and the Y projection count the samples inside it, and a signal without one has no bar', notes);
         },
     };
 

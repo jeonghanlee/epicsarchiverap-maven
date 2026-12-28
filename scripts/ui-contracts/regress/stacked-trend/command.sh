@@ -3,7 +3,7 @@
 # event rate status PV of the appliance, writes the generated history of the four into their LTS stores through
 # AnalyzerFixtureData, each with the CSV file of its rows, and runs the browser contract driver.cjs.
 # Environment: AA_MGMT_URL, AA_RUN_DIR (from ui-appliance.sh); JAVA_HOME, GEN_CP, REPO; PLAYWRIGHT_CORE and CHROME_PATH for the driver;
-# TREND_DRIVER, the driver file of this folder to run (default driver.cjs; limits.cjs runs the checks L1 to L5, readouts.cjs the checks R1 to R6).
+# TREND_DRIVER, the driver file of this folder to run (default driver.cjs; limits.cjs runs the checks L1 to L5, readouts.cjs the checks R1 to R7).
 # Exit status: that of the driver; 1 when the PVs are not archived within the bound or a history is not written.
 set -u
 cd "$REPO" || exit 2
