@@ -1,7 +1,7 @@
 #!/bin/bash
-# The system checks of the status PVs (C1 to C11, listed in the README of scripts/ui-contracts/regress), run inside the private network
-# namespace of scripts/ui-appliance.sh on one appliance whose soft IOC is softioc.sh. Each check records Passed, Failed
-# or Incomplete with what it found, and the run goes on.
+# The system checks of the status PVs (C1 to C13, listed in the README of scripts/ui-contracts/regress). run.bash starts this script
+# on one appliance of scripts/ui-appliance.sh whose soft IOC is softioc.sh, in namespaces where the three stores lie on three
+# file systems. Each check records Passed, Failed or Incomplete with what it found, and the run goes on.
 # Environment: AA_MGMT_URL, AA_RUN_DIR, AA_PV_COUNT (from ui-appliance.sh); REPO; TOMCAT_HOME; PVXS_BIN (pvxget);
 # EPICS_BASE_BIN (pvget, pvmonitor); STATUS_CHECKS, the checks to run (default all); STATUS_PREFIX and STATUS_IDENTITY, the two parts
 # of the PV names before the measure (default ArchApp and appliance0).
@@ -15,7 +15,7 @@ readonly STORES='STS MTS LTS'
 readonly FAST_PV='STATUS:FAST'
 readonly READY_BOUND=600
 readonly ARCHIVE_BOUND=300
-readonly ALL_CHECKS='C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11'
+readonly ALL_CHECKS='C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C12 C13'
 # The measures and their units, as the specification of the status PVs states them.
 readonly MEASURES='engine:eventRate events/s
 engine:dataRate bytes/s
@@ -44,12 +44,14 @@ readonly CHECKS="${STATUS_CHECKS:-${ALL_CHECKS}}"
 readonly BASE="${STATUS_PREFIX:-ArchApp}:${STATUS_IDENTITY:-appliance0}"
 readonly OUT="${AA_RUN_DIR}/status-pvs"
 readonly K="${AA_PV_COUNT}"
-mkdir -p "${OUT}/data" || exit 2
+mkdir -p "${OUT}" || exit 2
 
 monitor_pid=''
 sampler_pid=''
 launcher_pid=''
-etl_pid=''
+stopped_pid=''
+# The window of each stop and the state of its process at both ends, by check.
+declare -A stop_from=() stop_to=() state_before=() state_end=()
 
 function log { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 function post { curl -s --noproxy '*' -m 120 -H 'Content-Type: application/json' --data-binary @- "${AA_MGMT_URL}/bpl/$1"; }
@@ -81,7 +83,7 @@ function stop_readers {
 # shellcheck disable=SC2317  # run by the trap below
 function cleanup {
     trap - EXIT
-    [[ -z "${etl_pid}" ]] || kill -CONT "${etl_pid}" 2> /dev/null
+    [[ -z "${stopped_pid}" ]] || kill -CONT "${stopped_pid}" 2> /dev/null
     stop_readers
     if [[ -n "${launcher_pid}" ]]; then kill -TERM "${launcher_pid}" 2> /dev/null; wait "${launcher_pid}" 2> /dev/null; fi
 }
@@ -106,6 +108,57 @@ function wait_updates {
         if [[ -n "${stamp}" && "${stamp}" != "${last}" ]]; then last="${stamp}"; seen=$(( seen + 1 )); fi
     done
     return 0
+}
+
+# Prints the number of rounds of readings that pvmonitor has recorded. host:loadAverage is the last measure the publisher posts in
+# a round; updates of it less than half a period apart belong to one round. A new client is not used here, because a stopped
+# retrieval can hold the UDP port on which it searches for the PV, while the connected pvmonitor goes on.
+function rounds_seen {
+    perl "${JUDGE}" updates "${OUT}/monitor.txt" | awk -v name="${BASE}:host:loadAverage" -v half=$(( PERIOD / 2 )) '$1 == name && $2 - last > half { n++; last = $2 } END { print n + 0 }'
+}
+
+# Waits until COUNT more rounds are recorded; 1 after BOUND seconds: COUNT BOUND
+function wait_rounds {
+    local target deadline
+    target=$(( $(rounds_seen) + $1 ))
+    deadline=$(( $(now) + $2 ))
+    while (( $(rounds_seen) < target )); do
+        (( $(now) < deadline )) || return 1
+        sleep 2
+    done
+    return 0
+}
+
+# Stops the process of a component for three rounds of readings, then lets it go on for two: CHECK COMPONENT
+function stop_component {
+    local check="$1" component="$2"
+    stopped_pid="$(pgrep --ns $$ --nslist net -f "instances/${component}/conf/logging.properties" | head -n 1)"
+    wait_rounds 1 $(( 2 * PERIOD ))
+    kill -STOP "${stopped_pid}"
+    sleep 1
+    # The round just waited for carries a time before this second, and the next one comes a period later.
+    stop_from[${check}]=$(( $(now) + 1 ))
+    state_before[${check}]="$(ps -o stat= -p "${stopped_pid}")"
+    wait_rounds 3 $(( 5 * PERIOD ))
+    state_end[${check}]="$(ps -o stat= -p "${stopped_pid}")"
+    # The end of the present second, so that the window holds an update of that second; the next round comes a period later.
+    stop_to[${check}]=$(( $(now) + 1 ))
+    kill -CONT "${stopped_pid}"
+    log "${component} process ${stopped_pid} stopped from ${stop_from[${check}]} to ${stop_to[${check}]}: state ${state_before[${check}]} then ${state_end[${check}]}"
+    stopped_pid=''
+    wait_rounds 2 $(( 4 * PERIOD ))
+}
+
+# Records the verdict of a stop; PATTERN is the measures of the component: CHECK COMPONENT PATTERN
+function judge_stop {
+    local check="$1" component="$2" pattern="$3"
+    grep -E ":(${pattern})\$" "${OUT}/names.txt" > "${OUT}/${component}-names.txt"
+    if [[ "${state_before[${check}]}" != T* || "${state_end[${check}]}" != T* ]]; then
+        record "${check}" Incomplete "the ${component} process was not in state T: ${state_before[${check}]:-none} then ${state_end[${check}]:-none}"
+    elif (( ! archived )); then record "${check}" Incomplete 'the status PVs were not archived within the bound'
+    else
+        record_judged "${check}" "$(perl "${JUDGE}" stopped "${OUT}/updates.txt" "${OUT}/data" "${stop_from[${check}]}" "${stop_to[${check}]}" "${OUT}/names.txt" "${OUT}/${component}-names.txt")"
+    fi
 }
 
 function names_json {
@@ -141,10 +194,12 @@ function wait_names {
     done
 }
 
+# Writes the archived samples of every status PV into a folder of OUT, one file a PV: FOLDER FROM TO
 function fetch_samples {
-    local from="$1" to="$2" name
+    local folder="${OUT}/$1" from="$2" to="$3" name
+    mkdir -p "${folder}"
     while read -r name; do
-        get "${retrieval}/data/getData.json?pv=${name}&from=$(iso "${from}")&to=$(iso "${to}")" > "${OUT}/data/${name}.json"
+        get "${retrieval}/data/getData.json?pv=${name}&from=$(iso "${from}")&to=$(iso "${to}")" > "${folder}/${name}.json"
     done < "${OUT}/names.txt"
 }
 
@@ -187,7 +242,7 @@ window_to=$(( window_from + 6 * PERIOD ))
 
 archived=0
 counts_at="${window_from}"
-if want_any C3 C4 C8 C9 C11; then
+if want_any C3 C4 C8 C9 C11 C12 C13; then
     names_json 'pva://' < "${OUT}/names.txt" | post archivePV > "${OUT}/archive-status-pvs.json"
     if wait_archived "${OUT}/names.txt" && wait_updates engine:pvCount 2 $(( 3 * PERIOD )); then archived=1; fi
     counts_at="$(now)"
@@ -220,8 +275,10 @@ if want C5; then
     found=''; wrong=0; late=0
     wait_updates store:STS:totalSpace 1 $(( 2 * PERIOD ))
     updated="$(now)"
+    : > "${OUT}/c5-file-systems.txt"
     for store in ${STORES}; do
         read -r size available <<< "$(df -B1 --output=size,avail "${AA_RUN_DIR}/appliance/stores/${store,,}" | sed -n '2p')"
+        printf '%s %s\n' "${size}" "${available}" >> "${OUT}/c5-file-systems.txt"
         total="$(value_of "store:${store}:totalSpace")"
         usable="$(value_of "store:${store}:availableSpace")"
         found+="${store}: totalSpace ${total:-no answer} against ${size}; availableSpace ${usable:-no answer} against ${available}"$'\n'
@@ -229,7 +286,10 @@ if want C5; then
         awk -v v="${usable}" -v e="${available}" 'BEGIN { exit !(v != "" && v >= 0.99 * e && v <= 1.01 * e) }' || wrong=1
     done
     (( $(now) - updated <= COMPONENT_LIMIT )) || late=1
-    if (( late )); then record C5 Incomplete "the file systems were read more than ${COMPONENT_LIMIT} s after the update"$'\n'"${found%$'\n'}"
+    # Two stores with one size, or with available bytes within 1 % of each other, cannot show which of the two a PV follows.
+    alike="$(awk '{ for (i = 1; i < NR; i++) { d = $2 - a[i]; if (d < 0) d = -d; if (size[i] == $1 || d <= 0.01 * ($2 > a[i] ? $2 : a[i])) n++ } size[NR] = $1; a[NR] = $2 } END { print n + 0 }' "${OUT}/c5-file-systems.txt")"
+    if (( alike )); then record C5 Incomplete "the stores do not lie on three file systems that differ in size and in available bytes"$'\n'"${found%$'\n'}"
+    elif (( late )); then record C5 Incomplete "the file systems were read more than ${COMPONENT_LIMIT} s after the update"$'\n'"${found%$'\n'}"
     elif (( wrong )); then record C5 Failed "${found%$'\n'}"
     else record C5 Passed "${found%$'\n'}"; fi
 fi
@@ -262,31 +322,16 @@ if want C8; then
     while (( $(now) < archived_to + COMPONENT_LIMIT )); do sleep 5; done
 fi
 
-stop_from=''; stop_to=''; state_before=''; state_end=''
-if want C9; then
-    etl_pid="$(pgrep --ns $$ --nslist net -f 'instances/etl/conf/logging.properties' | head -n 1)"
-    wait_updates engine:pvCount 1 $(( 2 * PERIOD ))
-    kill -STOP "${etl_pid}"
-    sleep 1
-    # The update just waited for carries a time before this second, and the next one comes a period later.
-    stop_from=$(( $(now) + 1 ))
-    state_before="$(ps -o stat= -p "${etl_pid}")"
-    wait_updates engine:pvCount 3 $(( 5 * PERIOD ))
-    sleep $(( 2 * COMPONENT_LIMIT ))
-    state_end="$(ps -o stat= -p "${etl_pid}")"
-    stop_to="$(now)"
-    kill -CONT "${etl_pid}"
-    log "ETL process ${etl_pid} stopped from ${stop_from} to ${stop_to}: state ${state_before} then ${state_end}"
-    wait_updates engine:pvCount 2 $(( 4 * PERIOD ))
-    sleep $(( 2 * COMPONENT_LIMIT ))
-    etl_pid=''
-fi
+# After C10, because a stop of the engine raises the total of dropped samples that C10 reads.
+if want C9; then stop_component C9 etl; fi
+if want C12; then stop_component C12 retrieval; fi
+if want C13; then stop_component C13 engine; fi
 
 # The engine holds the last samples in its buffers, and retrieval reads them from there.
 sleep $(( 2 * COMPONENT_LIMIT ))
 stop_readers
 perl "${JUDGE}" updates "${OUT}/monitor.txt" > "${OUT}/updates.txt"
-if want_any C8 C9; then fetch_samples "${window_from}" "$(now)"; fi
+if want_any C8 C9 C12 C13; then fetch_samples data "${window_from}" "$(now)"; fi
 
 if want C2; then record_judged C2 "$(perl "${JUDGE}" period "${OUT}/updates.txt" "${window_from}" "${window_to}" "${OUT}/names.txt")"; fi
 if want C6; then record_judged C6 "$(perl "${JUDGE}" load "${OUT}/updates.txt" "${OUT}/loadavg.txt" $(( window_from + PERIOD + 10 )) "${window_to}" "${BASE}:host:loadAverage")"; fi
@@ -297,11 +342,9 @@ if want C8; then
     if (( archived )); then record_judged C8 "$(perl "${JUDGE}" archived "${OUT}/updates.txt" "${OUT}/data" "${archived_from}" "${archived_to}" "${OUT}/names.txt")"
     else record C8 Incomplete 'the status PVs were not archived within the bound'; fi
 fi
-if want C9; then
-    grep -E ':(store:[A-Z]+:[A-Za-z]+|etl:heapUsedPercent)$' "${OUT}/names.txt" > "${OUT}/etl-names.txt"
-    if [[ "${state_before}" != T* || "${state_end}" != T* ]]; then record C9 Incomplete "the ETL process was not in state T: ${state_before:-none} then ${state_end:-none}"
-    else record_judged C9 "$(perl "${JUDGE}" stopped "${OUT}/updates.txt" "${OUT}/data" "${stop_from}" "${stop_to}" "${OUT}/names.txt" "${OUT}/etl-names.txt")"; fi
-fi
+if want C9; then judge_stop C9 etl 'store:[A-Z]+:[A-Za-z]+|etl:heapUsedPercent'; fi
+if want C12; then judge_stop C12 retrieval 'retrieval:heapUsedPercent'; fi
+if want C13; then judge_stop C13 engine 'engine:[A-Za-z]+'; fi
 
 if want C11; then
     get "${AA_MGMT_URL}/bpl/pauseArchivingPV?pv=${FAST_PV}" > "${OUT}/c11-pause.json"
@@ -330,8 +373,8 @@ if want C11; then
     found+="threads of the publisher among the ${threads_left} that Tomcat names as left by mgmt at its stop: ${publisher_left}, expected 0"$'\n'
     (( publisher_left == 0 )) || wrong=1
     sleep $(( 2 * COMPONENT_LIMIT ))
-    fetch_samples "${restarted}" "$(now)"
-    judged="$(perl "${JUDGE}" after "${OUT}/data" "${restarted}" "${OUT}/names.txt")"
+    fetch_samples data-after-restart "${restarted}" "$(now)"
+    judged="$(perl "${JUDGE}" after "${OUT}/data-after-restart" "${restarted}" "${OUT}/names.txt")"
     found+="samples after the start at ${restarted}: $(printf '%s\n' "${judged}" | sed -n '1p'); $(printf '%s\n' "${judged}" | sed '1d' | grep -c ': no sample') names without one"
     [[ "${judged}" == Passed* ]] || wrong=1
     if (( ! again )); then record C11 Incomplete "the status PVs did not answer again within the bound"$'\n'"${found}"

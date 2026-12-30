@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs the system checks of the status PVs on the WARs of a clone of the working tree, which must pass every check, and on
 # the WARs of each mutated copy of mutants-system.json, and compares the checks that failed with those each row names. A
-# copy runs only the checks its row names. Run it when command.bash, judge.pl or the table changes.
+# copy runs only the checks its row names. Run it when run.bash, command.bash, judge.pl or the table changes.
 # Usage: series-system.bash OUT [ID...]
 # OUT is a new folder; ID limits the copies (default all).
 # Environment: BUILD_MUTANTS, the build-mutants.py of the test-framework skill; the environment of run.bash; JDK 21 and the

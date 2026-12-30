@@ -38,7 +38,7 @@ A legacy run uses the static content inside the WARs; the other kinds use the st
   `address-validator.cjs`, the check of a written address against `docs/analyzer-address.openapi.json`, by `m2/t4-driver.cjs` and `grid/grid-driver.cjs`.
 - `m3/softioc-m3.sh`, `m2/softioc-with-fixture.sh`, `m5/step6/softioc-m5.sh`: the soft IOC of a run with the shipped fixtures of `src/resources/test`; the run `grid` uses the one of `m2/`.
 - `status-pvs/`: the system checks of the status PVs that an appliance publishes with pvAccess, which `run-regress.sh` does not run and which use no browser. `run.bash RUN_DIR`
-  starts one appliance with the soft IOC `softioc.sh` and runs `command.bash` inside the namespace; that script reads the PVs with `pvxget` (in the folder `PVXS_BIN`) and with
+  puts the MTS and the LTS on a tmpfs each, starts one appliance with the soft IOC `softioc.sh` and runs `command.bash` inside the namespace; that script reads the PVs with `pvxget` (in the folder `PVXS_BIN`) and with
   `pvget` and `pvmonitor` of EPICS base (in the folder `EPICS_BASE_BIN`) and judges with `judge.pl`. It also needs `TOMCAT_HOME` and `T1_SOFTIOC`.
 - `stacked-trend/`: the browser contract of the stacked drawing of the Trend and of the History link of the Operations page, which `run-regress.sh` does not run.
   `run.bash RUN_DIR [SOURCE_ROOT]` starts one appliance with the soft IOC `m3/softioc-m3.sh` and the static content of the working tree, or of a copy of
@@ -57,7 +57,7 @@ A run starts its own appliance in a private network namespace and changes nothin
 
 | Entry point | Checks | Run it when | Needs | Time | Verdict |
 | --- | --- | --- | --- | --- | --- |
-| `status-pvs/run.bash RUN_DIR` | The eleven checks C1 to C11 below on one real appliance | `StatusPVs.java`, `PvaServlet.java` or one of the two `DroppedEventsTotals.java` changes | The four WARs (`WAR_SOURCE`, default `target`), `TOMCAT_HOME`, `T1_SOFTIOC`, `PVXS_BIN`, `EPICS_BASE_BIN` | about 30 minutes | `checks 11, passed 11, failed 0, incomplete 0` and `VERDICT Passed`; exit status 0 passed, 1 a check failed, 3 a check is incomplete |
+| `status-pvs/run.bash RUN_DIR` | The thirteen checks C1 to C13 below on one real appliance | `StatusPVs.java`, `PvaServlet.java`, one of the two `DroppedEventsTotals.java`, `ETLMetricsForLifetime.java`, `StorageWithLifetime.java` or `PlainPBStoragePlugin.java` changes | The four WARs (`WAR_SOURCE`, default `target`), `TOMCAT_HOME`, `T1_SOFTIOC`, `PVXS_BIN`, `EPICS_BASE_BIN`; a kernel that lets a user mount a tmpfs in a namespace of `unshare -rnm` | about 45 minutes | `checks 13, passed 13, failed 0, incomplete 0` and `VERDICT Passed`; exit status 0 passed, 1 a check failed, 2 no check ran because a setting is missing or the namespaces or a file system were refused, 3 a check is incomplete |
 | `stacked-trend/run.bash RUN_DIR` | The eleven checks C1 to C11 below in Chromium | `draw.js`, `series.js`, `state.js` of the chart, `viewer.js` or `operations.js` changes | The four WARs, `TOMCAT_HOME`, `T1_SOFTIOC`, `PLAYWRIGHT_CORE`, `CHROME_PATH` | about 5 minutes | `declared 11, ran 11, failed 0, incomplete 0, page errors 0` and `VERDICT Passed`; exit status 0, 1 a check failed or a page reported an error, 3 a check is incomplete |
 | `stacked-trend/run.bash RUN_DIR` with `TREND_DRIVER=limits.cjs` | The five checks L1 to L5 below in Chromium | `draw.js`, `series.js`, `state.js` or `widget.js` of the chart, or `viewer.js` changes | as the row above | about 5 minutes | `declared 5, ran 5, failed 0, incomplete 0, page errors 0` and `VERDICT Passed`; the exit status of the row above |
 | `stacked-trend/run.bash RUN_DIR` with `TREND_DRIVER=readouts.cjs` | The seven checks R1 to R7 below in Chromium | `draw.js`, `projection.js`, `cursors.js`, `legend.js`, `statistics.js` or `hover.js` of the chart changes | The four WARs, `TOMCAT_HOME`, `T1_SOFTIOC`, `PLAYWRIGHT_CORE`, `CHROME_PATH` | about 5 minutes | `declared 7, ran 7, failed 0, incomplete 0, page errors 0` and `VERDICT Passed`; exit status 0, 1 a check failed or a page reported an error, 3 a check is incomplete |
@@ -74,17 +74,27 @@ The checks of `status-pvs`:
 - C2: every PV is updated every 60 s.
 - C3: the PV counts of the engine include the archived status PVs.
 - C4: the event rate is that of the archived channels.
-- C5: the PVs of a store are the size and the usable space of its file system.
+- C5: the PVs of a store are the size and the usable space of its file system, with the three stores on three file systems.
 - C6: the load average is that of the host.
 - C7: the heap of each of the four components is published and changes.
 - C8: the archived samples of every status PV are its published updates.
-- C9: a component that does not answer makes its own measures INVALID with their values kept, and no other measure.
+- C9: a component that does not answer makes its own measures INVALID with their values kept, and no other measure, in the PVs and in their archived samples; read with the ETL stopped.
 - C10: the totals of dropped samples are those of the channels.
 - C11: a stopped appliance leaves no thread of the publisher, and after a restart the PVs answer again, the totals start at 0 and the engine archives on.
+- C12: the claim of C9, read with the retrieval stopped.
+- C13: the claim of C9, read with the engine stopped. The engine archives the samples itself and can lose updates of the stop: the samples it did archive carry the severity of their updates,
+  the last update of the stop is archived, and after the stop the engine archives on.
 
 The line of C11 on `engine:droppedBuffer` expects 0 after the restart. A write of the engine that the host holds back for about 20 s fills the sample buffers of the PVs
-of the IOC and fails that line on unchanged code; `RUN_DIR/status-pvs/data/ArchApp:appliance0:engine:writeSeconds.json`, the archived samples the check read after the
+of the IOC and fails that line on unchanged code; `RUN_DIR/status-pvs/data-after-restart/ArchApp:appliance0:engine:writeSeconds.json`, the archived samples the check read after the
 restart, then holds a `val` near 1 where it holds 0.01 to 0.04 otherwise. A run that fails on that line alone, with such a value, is run again once.
+
+The lines of C11 on `engine:pvCount` and `engine:connectedPVCount` expect every archived PV after the restart. A PV whose configuration mgmt could not write to the database
+is archived until the stop and is missing after the start: these lines then read too few PVs, and `RUN_DIR/appliance/instances/mgmt/logs/console.log` holds
+`Exception persisting pvTypeInfo` with the name of each such PV (#111). They read one PV too many when `STATUS:FAST`, which C11 deletes before the restart, is back (#112).
+Both are defects of the appliance and not of the change under test: a run that fails on these lines with one of the two signs is run again once.
+
+The MTS and the LTS of a run lie in memory and end with it: their folders under `RUN_DIR/appliance/stores` are empty afterwards, and only the STS stays.
 
 The checks of `stacked-trend`:
 
@@ -138,7 +148,7 @@ repository that holds the dependencies, because it runs Maven offline, and `seri
 
 | Table | Runner | Proves | Rows | Time |
 | --- | --- | --- | --- | --- |
-| `status-pvs/mutants-system.json` | `status-pvs/series-system.bash OUT [ID...]` | `status-pvs/command.bash` and `judge.pl` | 42 | one WAR build of about a minute and one run of 6 to 30 minutes for each row; `SERIES_JOBS` sets the appliances that run at a time (default 1) |
+| `status-pvs/mutants-system.json` | `status-pvs/series-system.bash OUT [ID...]` | `status-pvs/run.bash`, `command.bash` and `judge.pl` | 47 | one WAR build of about a minute and one run of 6 to 45 minutes for each row; `SERIES_JOBS` sets the appliances that run at a time (default 1) |
 | `status-pvs/mutants-unit.json` | `series-maven.bash TABLE OUT [ID...]` | `mgmt.pva.StatusPVsTest` | 46 | under a minute for each row |
 | `status-pvs/mutants-dropped-totals.json` | `series-maven.bash TABLE OUT [ID...]` | `DroppedEventsTotalsTest` of the engine and of mgmt | 19 | under a minute for each row |
 | `status-pvs/mutants-cluster.json` | `series-maven.bash TABLE OUT [ID...]` | `mgmt.pva.StatusPVsClusterTest`, through `scripts/release-verification/run-integration.sh` | 9 | about 6 minutes for each row; needs `EPICS_BIN`, `PVXS_BIN`, `TOMCAT_HOME` |

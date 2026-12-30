@@ -104,11 +104,13 @@
    "old": "                    entry.getValue()\n                            .alarm\n                            .set(PVAAlarm.AlarmSeverity.INVALID, PVAAlarm.AlarmStatus.DRIVER, name + \" gave no reading\");\n",
    "new": "",
    "intended": [
-    "C9"
+    "C9",
+    "C12",
+    "C13"
    ],
    "also": [],
    "mutation": "the severity is not set when a component gives no reading",
-   "reason": "the 7 measures of the ETL show severities in the stop 0 0 0; the 15 others are found valid"
+   "reason": "the measures of the stopped component, 7 of the ETL, 1 of the retrieval and 12 of the engine, show severities in the stop 0 0 0 and archived 0; the other names are found valid. In C13 updates of the stop can be missing from the archive, which is not counted"
   },
   {
    "id": "m10",
@@ -335,6 +337,42 @@
    "reason": "for each of the three stores availableSpace is half the available bytes of df, below 0.99 times them; totalSpace as expected"
   },
   {
+   "id": "c5t",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "number(store.get(\"totalSpace\")));",
+   "new": "values.isEmpty() ? number(store.get(\"totalSpace\")) : values.values().iterator().next());",
+   "intended": [
+    "C5"
+   ],
+   "also": [],
+   "mutation": "totalSpace of every store is that of the first store of the report",
+   "reason": "the first value read is totalSpace of the STS, so the MTS and the LTS show its size against their own; the STS and availableSpace of each as expected"
+  },
+  {
+   "id": "c5s",
+   "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
+   "old": "number(store.get(\"availableSpace\")));",
+   "new": "values.size() < 2 ? number(store.get(\"availableSpace\")) : values.values().stream().skip(1).findFirst().get());",
+   "intended": [
+    "C5"
+   ],
+   "also": [],
+   "mutation": "availableSpace of every store is that of the first store of the report",
+   "reason": "the second value read is availableSpace of the STS, so the MTS and the LTS show its bytes against their own; the STS and totalSpace of each as expected"
+  },
+  {
+   "id": "c5f",
+   "file": "org/epics/archiverappliance/etl/common/ETLMetricsForLifetime.java",
+   "old": "FileStore fileStore = this.storageMetricsFileStores.get(rootFolder);",
+   "new": "FileStore fileStore = this.storageMetricsFileStores.values().stream().findFirst().orElse(null);",
+   "intended": [
+    "C5"
+   ],
+   "also": [],
+   "mutation": "the file system kept for one root folder is used for every root folder of the transition",
+   "reason": "the STS and the MTS share the object of the first transition, so the one read second shows both values of the other; the LTS, read through the object of the second transition, as expected unless the MTS was read through it first"
+  },
+  {
    "id": "c6l",
    "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
    "old": "values.put(HOST_LOAD, lastProcessMetric(metrics, \"MGMT\", \"systemLoadAverage\"));",
@@ -424,11 +462,13 @@
    "old": "if (owned.stream().anyMatch(entry.getKey()::startsWith)) {",
    "new": "if (owned != null) {",
    "intended": [
-    "C9"
+    "C9",
+    "C12",
+    "C13"
    ],
    "also": [],
    "mutation": "a component without a reading makes every PV INVALID",
-   "reason": "the 15 names that are not of the ETL show severity 3 among their updates in the stop; the 7 measures of the ETL as expected"
+   "reason": "in each stop names that are not of the stopped component show severity 3 among their updates; the measures of the component as expected. In C13 updates of the stop can be missing from the archive, which is not counted"
   },
   {
    "id": "c9v",
@@ -436,23 +476,27 @@
    "old": ".set(PVAAlarm.AlarmSeverity.INVALID, PVAAlarm.AlarmStatus.DRIVER, name + \" gave no reading\");",
    "new": ".set(PVAAlarm.AlarmSeverity.INVALID, PVAAlarm.AlarmStatus.DRIVER, name + \" gave no reading\");\n                    entry.getValue().value.set(-1.0);",
    "intended": [
-    "C9"
+    "C9",
+    "C12",
+    "C13"
    ],
    "also": [],
    "mutation": "a measure without a reading is published as -1",
-   "reason": "the 7 measures of the ETL: the value before the stop, then -1 in the stop; severities and archived samples as expected; the 15 others valid"
+   "reason": "the measures of the stopped component: the value before the stop, then -1 in the stop; severities and archived samples as expected; the other names valid. In C13 updates of the stop can be missing from the archive, which is not counted"
   },
   {
    "id": "c9r",
    "file": "org/epics/archiverappliance/mgmt/pva/StatusPVs.java",
    "old": "target.alarm.set(PVAAlarm.AlarmSeverity.NO_ALARM, PVAAlarm.AlarmStatus.NO_STATUS, \"\");\n                post(target, now);\n            }\n        } catch (Exception ex) {\n            logger.warn(\"No status measures of {} for {}: {}\", name, identity, ex.toString());\n            for (Map.Entry<String, Published> entry : published.entrySet()) {\n                if (owned.stream().anyMatch(entry.getKey()::startsWith)) {\n                    entry.getValue()\n                            .alarm\n                            .set(PVAAlarm.AlarmSeverity.INVALID, PVAAlarm.AlarmStatus.DRIVER, name + \" gave no reading\");",
-   "new": "if (System.getProperty(\"stuck.\" + measure.name()) == null) target.alarm.set(PVAAlarm.AlarmSeverity.NO_ALARM, PVAAlarm.AlarmStatus.NO_STATUS, \"\");\n                post(target, now);\n            }\n        } catch (Exception ex) {\n            logger.warn(\"No status measures of {} for {}: {}\", name, identity, ex.toString());\n            for (Map.Entry<String, Published> entry : published.entrySet()) {\n                if (owned.stream().anyMatch(entry.getKey()::startsWith)) {\n                    entry.getValue()\n                            .alarm\n                            .set(PVAAlarm.AlarmSeverity.INVALID, PVAAlarm.AlarmStatus.DRIVER, name + \" gave no reading\");\n                    if (name.equals(\"etl\")) System.setProperty(\"stuck.\" + entry.getKey(), \"1\");",
+   "new": "if (System.getProperty(\"stuck.\" + measure.name()) == null) target.alarm.set(PVAAlarm.AlarmSeverity.NO_ALARM, PVAAlarm.AlarmStatus.NO_STATUS, \"\");\n                post(target, now);\n            }\n        } catch (Exception ex) {\n            logger.warn(\"No status measures of {} for {}: {}\", name, identity, ex.toString());\n            for (Map.Entry<String, Published> entry : published.entrySet()) {\n                if (owned.stream().anyMatch(entry.getKey()::startsWith)) {\n                    entry.getValue()\n                            .alarm\n                            .set(PVAAlarm.AlarmSeverity.INVALID, PVAAlarm.AlarmStatus.DRIVER, name + \" gave no reading\");\n                    if (ex instanceof java.util.concurrent.TimeoutException) System.setProperty(\"stuck.\" + entry.getKey(), \"1\");",
    "intended": [
-    "C9"
+    "C9",
+    "C12",
+    "C13"
    ],
    "also": [],
-   "mutation": "a measure of the ETL that was INVALID once keeps that severity",
-   "reason": "the 7 measures of the ETL: severities after the stop 3 3; the stop itself and the archived samples as expected; the 15 others valid"
+   "mutation": "a measure that was INVALID once after a time limit keeps that severity",
+   "reason": "the measures of the stopped component: severities after the stop 3 3; the stop itself as expected. The change acts on a time limit only, which a stop gives and the first readings of a start do not. The measures of an earlier stop of the run stay INVALID, so C12 also names those of the ETL and C13 those of the ETL and the retrieval. In C13 updates of the stop can be missing from the archive, which is not counted"
   },
   {
    "id": "c9a",
@@ -460,11 +504,13 @@
    "old": "Integer.toString(evnt.getSeverity())",
    "new": "Integer.toString(0)",
    "intended": [
-    "C9"
+    "C9",
+    "C12",
+    "C13"
    ],
    "also": [],
    "mutation": "the JSON answer of retrieval writes the severity as 0",
-   "reason": "the 7 measures of the ETL: archived severities in the stop 0 for each update; the PV severities and values as expected; the 15 others valid"
+   "reason": "the measures of the stopped component: archived severities in the stop 0 for each update; the PV severities and values as expected; the other names valid. In C13 updates of the stop can be missing from the archive, which is not counted"
   },
   {
    "id": "c9c",
@@ -472,11 +518,41 @@
    "old": "DBRTimeEvent evnt = (DBRTimeEvent)e;",
    "new": "DBRTimeEvent evnt = (DBRTimeEvent)e;\n\t\tif (evnt.getSeverity() == 3) return;",
    "intended": [
-    "C9"
+    "C9",
+    "C12",
+    "C13"
    ],
    "also": [],
    "mutation": "the JSON answer of retrieval leaves out the samples of severity 3",
-   "reason": "the 7 measures of the ETL: no archived sample in the stop for 2 or more updates; the PV severities and values as expected; the 15 others valid"
+   "reason": "the measures of the stopped component: no archived sample in the stop for 2 or more updates, and in C13 the last update of the stop not archived; the PV severities and values as expected; the other names valid"
+  },
+  {
+   "id": "c9o",
+   "file": "org/epics/archiverappliance/retrieval/mimeresponses/JSONResponse.java",
+   "old": "Integer.toString(evnt.getSeverity())",
+   "new": "Integer.toString(3)",
+   "intended": [
+    "C9",
+    "C12",
+    "C13"
+   ],
+   "also": [],
+   "mutation": "the JSON answer of retrieval writes the severity as 3",
+   "reason": "in each stop the names that are not of the stopped component show archived severities 3 with their PV severities 0; the measures of the component as expected. In C13 updates of the stop can be missing from the archive, which is not counted"
+  },
+  {
+   "id": "c9s",
+   "file": "org/epics/archiverappliance/retrieval/mimeresponses/JSONResponse.java",
+   "old": "DBRTimeEvent evnt = (DBRTimeEvent)e;",
+   "new": "DBRTimeEvent evnt = (DBRTimeEvent)e;\n\t\tif (evnt.getSeverity() == 0) return;",
+   "intended": [
+    "C9",
+    "C12",
+    "C13"
+   ],
+   "also": [],
+   "mutation": "the JSON answer of retrieval leaves out the samples of severity 0",
+   "reason": "in each stop the names that are not of the stopped component show no archived sample for 3 or more updates, their PV severities 0; the measures of the component as expected, but in C13 the 2 updates after the stop not archived either"
   },
   {
    "id": "c10b",

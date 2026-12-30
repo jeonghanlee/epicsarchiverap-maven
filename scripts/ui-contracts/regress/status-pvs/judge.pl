@@ -8,7 +8,11 @@
 #        judge.pl heap UPDATES FROM TO NAME...            every value above 0 and at most 100, and not constant
 #        judge.pl archived UPDATES DATA FROM TO NAMES     the samples of DATA/NAME.json equal the updates in the span
 #        judge.pl stopped UPDATES DATA STOP CONT NAMES STOPPED_NAMES
-#                                                            the stopped names are INVALID with the value kept, the others valid
+#                                                            the stopped names are INVALID with the value kept, the others valid,
+#                                                            in the updates and in the samples of DATA/NAME.json. When an
+#                                                            engine measure is a stopped name, the engine that archives was
+#                                                            stopped: a sample of the stop can then be missing, but the last
+#                                                            update of the stop and the two after it are archived
 #        judge.pl sum REPORT                              the sum of eventsDropped of a per-PV report on stdin or in REPORT
 #        judge.pl after DATA SINCE NAMES                  every name has a sample of DATA/NAME.json at or after SINCE
 # FROM, TO, STOP, CONT and SINCE are seconds of the epoch. A judging command prints Passed, Failed or Incomplete on its first
@@ -102,8 +106,8 @@ sub samples_of {
 
 sub verdict {
     my ($incomplete, $failed, $found) = @_;
-    print @{$incomplete} ? 'Incomplete' : @{$failed} ? 'Failed' : 'Passed', "\n";
-    print "$_\n" for @{$incomplete}, @{$failed}, @{$found};
+    print @{$failed} ? 'Failed' : @{$incomplete} ? 'Incomplete' : 'Passed', "\n";
+    print "$_\n" for @{$failed}, @{$incomplete}, @{$found};
     return;
 }
 
@@ -182,19 +186,44 @@ sub judge_archived {
     return;
 }
 
+# What is wrong with the archived samples of one name after a stop of the engine, which archives them itself. It can lose the
+# updates of the stop, because it can make its connection again when it goes on; it then gets the last of them.
+sub wrong_after_engine_stop {
+    my ($samples, $stop, $cont, $during, $after) = @_;
+    my $key = sub { sprintf '%d.%09d', @{ $_[0] }{qw(secs nanos)} };
+    my %archived = map { $key->($_) => 1 } @{$samples};
+    my %severity = map { $key->($_) => $_->{severity} } @{$during};
+    my @theirs = grep { $_->{time} >= $stop && $_->{time} <= $cont } @{$samples};
+    my @differ = grep { !defined $severity{ $key->($_) } || $severity{ $key->($_) } != $_->{severity} } @theirs;
+    my $later = grep { $archived{ $key->($_) } } @{$after}[ 0, 1 ];
+    my @wrong;
+    push @wrong, sprintf '%d of %d archived samples of the stop differ from their update', scalar @differ, scalar @theirs if @differ;
+    push @wrong, 'the last update of the stop is not archived' if !$archived{ $key->($during->[-1]) };
+    push @wrong, "$later of the 2 updates after the stop are archived" if $later != 2;
+    return @wrong;
+}
+
 sub judge_stopped {
     my ($path, $dir, $stop, $cont, $names, $stopped_names) = @_;
     my @updates = read_updates($path);
     my %stopped = map { $_ => 1 } lines_of($stopped_names);
+    my $engine_stopped = grep { /:engine:/ } keys %stopped;
     my (@incomplete, @failed, @found);
     for my $name (lines_of($names)) {
         my @during = of_name($name, $stop, $cont, @updates);
         my @after = of_name($name, $cont, 9e18, @updates);
         my $severities = join ' ', map { $_->{severity} } @during;
         if (@during < 3) { push @incomplete, sprintf '%s: %d updates in the stop, 3 are needed', $name, scalar @during; next }
+        my $samples = samples_of($dir, $name);
+        if ($engine_stopped && @after < 2) { push @incomplete, sprintf '%s: %d updates after the stop, 2 are needed', $name, scalar @after; next }
+        my @engine_wrong = $engine_stopped && $samples ? wrong_after_engine_stop($samples, $stop, $cont, \@during, \@after) : ();
         if (!$stopped{$name}) {
-            if (grep { $_->{severity} != 0 } @during) { push @failed, "$name: severities in the stop $severities" }
-            else { push @found, "$name: severities in the stop $severities" }
+            my @archived = $samples ? grep { $_->{time} >= $stop && $_->{time} <= $cont } @{$samples} : ();
+            my $line = sprintf '%s: severities in the stop %s, archived %s', $name, $severities, $samples ? join(' ', map { $_->{severity} } @archived) : 'not read';
+            if (@engine_wrong) { push @failed, join('; ', $line, @engine_wrong) }
+            elsif (grep({ $_->{severity} != 0 } @during, @archived) || $samples && !$engine_stopped && @archived != @during) { push @failed, $line }
+            elsif (!$samples) { push @incomplete, "$line, retrieval gave no data" }
+            else { push @found, $line }
             next;
         }
         my @before = of_name($name, 0, $stop, @updates);
@@ -205,11 +234,12 @@ sub judge_stopped {
         push @wrong, "severities in the stop $severities" if grep { $_->{severity} != INVALID } @held;
         push @wrong, "value $before[-1]{value} before the stop, then @{[ map { $_->{value} } @held ]}" if grep { !same_value($_->{value}, $before[-1]{value}) } @held;
         push @wrong, "severities after the stop $after[0]{severity} $after[1]{severity}" if $after[1]{severity} != 0;
-        my $samples = samples_of($dir, $name);
         my @theirs = $samples ? grep { $_->{time} >= $held[0]{time} && $_->{time} <= $held[-1]{time} } @{$samples} : ();
         push @wrong, sprintf 'archived severities in the stop: %s for %d updates', join(' ', map { $_->{severity} } @theirs), scalar @held
-            if @theirs != @held || grep { $_->{severity} != INVALID } @theirs;
+            if $samples && !$engine_stopped && (@theirs != @held || grep { $_->{severity} != INVALID } @theirs);
+        push @wrong, @engine_wrong;
         if (@wrong) { push @failed, "$name: " . join('; ', @wrong) }
+        elsif (!$samples) { push @incomplete, "$name: severities in the stop $severities, archived not read, retrieval gave no data" }
         else { push @found, sprintf '%s: severities in the stop %s, value kept at %s, %d archived samples INVALID, valid again after it', $name, $severities, $before[-1]{value}, scalar @theirs }
     }
     verdict(\@incomplete, \@failed, \@found);
