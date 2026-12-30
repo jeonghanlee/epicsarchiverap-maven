@@ -8,7 +8,7 @@ Git upstream: origin/master
 Remote tracker: jeonghanlee/epicsarchiverap-maven (aa-maven); GitHub issues per row, no GitHub milestone
 Peer register: aa-env at jeonghanlee/epicsarchiverap-env, `docs/milestone-2.0.1.md` on branch release-2.0.1 (cross-referenced per decisions D2 and D3 of the previous document, commit bfb0dc71)
 
-Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 (issue #109) in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. M36 is Complete: every JSON answer that carries a sample value writes NaN and infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, and issue #100 is closed. M31 is Complete: `ui-appliance.sh` and `check-type-change.sh` choose their WARs with `scripts/select-build.sh`, the build of the present commit when `target` holds several. M37 is Complete: every operator answers the last sample before a range as a point of its own, from one time-ordered merge of all sources, through every reading and format, and issue #101 is closed. M38 is Complete: `ui-routine-checks.bash` parses every served JavaScript file as the browser loads it and links the imports of every module, and issue #102 is closed. M39 is Complete: the operators keep their answer for an array PV, the book states it for each operator for an array of double values, `RetrievalWaveformOperatorTest` holds them to it, and issue #103 is closed. M40 is Complete: commit 9da7a44f had removed the defect, `RetrievalPvaOptimizedTest` holds the pvAccess action to the statistics that `getData.json` answers for the `optimized` family, and issue #104 is closed. M7 is Complete: the appliance handles a registered alias as the code and the book say on every path, and issue #93 is closed. Its two differences are Backlog rows: M41 (issue #105), a second alias given to `archivePV` is not registered, and M42 (issue #106), the book does not say that an answer carries the name of the request. M8 is Complete: `ExternalArchiverProxyTest` shows on two appliances that the proxy to an external Archiver Appliance answers the data, the name match and the value at a time of a PV that only the external appliance archives, and issue #65 is closed. The test config service of the integration tests leaves the name match empty; that is the Backlog row M43 (issue #107). M9 is Complete: each of the three alert checks mails the alert it prints with `--mail FILE` through `curl`, `emailHandler.py` is removed, and issue #64 is closed. The case `storageSizeCheck-alert` of the real-appliance runner fails the same way on the code before the change; that is the Backlog row M44. M10 is Complete: the Split option of the Trend has the choice By signal (`split=signal`), which draws each selected signal in a canvas of its own in a grid, and issue #79 is closed. The rebuild of the bundle of the Analyzer mockup, which was behind its sources before M10, is the Backlog row M45. M11 is Complete: the engine builds the event of a numeric array in arrays of the exact size and does not parse it between its reception and its write into the file, an appliance whose engine has a heap of 256 MB archives two waveforms of 5,529,600 elements at once, and issue #82 is closed. The limits on such arrays are M16, which is Open until the owner decides. M12 is Complete: six of the seven state-changing sample scripts are Bash scripts that count a change as made only when the appliance answers `status` `ok` and a second read shows it, and that exit 3 when an outcome is not known; `addPostProcessingOperator.py` is removed, the scripting page documents the six in the section Bash scripts that change the appliance, and issue #63 is closed. M13 is Complete: the mgmt of an appliance publishes its status measures as PVA PVs every 60 s, which an operator archives through `pva://`; a component that does not answer shows as severity INVALID on its measures and on no other; the totals of dropped samples of the System and Operations pages count every channel; the Trend draws the signals of a unit as stacked areas with `stack=true`, and the Operations page links to the event rates of the appliances drawn that way; the system checks and the browser contract are `scripts/ui-contracts/regress/status-pvs` and `stacked-trend`, with the mutation tables and series runners that prove them and the tests; the book has the page Status PVs of the appliance; and issue #66 is closed. The PVA services that existed before answer as before, and a stopped appliance leaves no thread of the publisher, which the restart check of `status-pvs` reads in the log of mgmt. M48 is Complete: the four things that M13 left unread in a browser hold kept browser checks under `scripts/ui-contracts/regress`. `dropped-pages` reads the totals of dropped samples on the Operations and on the System page with 1040 PVs dropping, and `stacked-trend` with `TREND_DRIVER=limits.cjs` reads a fixed range and a scale that is not linear in a stacked drawing, the card of the chart options with and without the tools, and a stacked drawing of means; each of their assertions on a claim failed on a mutated copy, 19 rows as named, and a check that cannot read its evidence ends Incomplete. M48 has no GitHub issue. M49 is Complete: `stacked-trend/driver.cjs`, the driver of M13, records a check as Failed only for a difference it saw or a control that is not shown, and as Incomplete when it cannot read what it compares, as the two drivers of M48 do; the eleven checks pass and each of the 26 rows of its mutation table fails as named. M49 has no GitHub issue. M50 to M54 hold what the Closure Evidence of M13 names as not verified, by the decision of that date that everything that can be verified is verified: the readouts of a stacked chart (M50), the status PVs with stores on two file systems and with a stopped engine and retrieval (M51), the link names with a prefix outside a PV name (M52), the layers of a broken series on a page (M53), and the list of the status PVs, which cannot be read today and is first made readable (M54, issue #110); the series of M49 showed no such wait as the 31 minutes without a log entry of M13, whose cause stays unread. The owner set their order on 2026-12-28 (2026-12-27 PST): M50 to M54 in number order, then M14. M50 is Complete: `stacked-trend/readouts.cjs` reads the tooltip, the legend, the cursors, the table Visible range and the Y projection of a stacked drawing against the own values of the signals, and with a fixed range of a unit against the values inside it; each of the 14 rows of its table fails as named (T1); the value axis of a stacked unit holds the own values of its signals, which the owner chose after the Y projection was found to leave samples below zero out, and the book says so. M50 has no GitHub issue; M51 is the next row. The plans of M51 to M54 are drafts. The renaming of the committed folders of the regression contracts is M47 in the Backlog. M46 (issue #108) in the Backlog (the MariaDB client 3.5.11, which four advisories name as the first patched version) has a draft plan that waits for acceptance; by the decision of 2026-12-22 (2026-12-21 PST) the plan of M13 is written first. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
+Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M27 and M28 are Complete; issue #95 is closed. M3 (ValveConcurrencyTest) is Complete: its second test, which `RetrievalProtectedValveNetworkTest` repeats, was removed, and issue #85 is closed; the startup defect of mgmt under load is M24. M24 is Complete: the post startup runs on the executor of the component, mgmt records only `STARTUP_COMPLETE`, and issue #97 is closed. M30 is Complete: `run-integration.sh` ends the Channel Access repeaters of its namespace; selecting one build for `check-type-change.sh` is M31 in the Backlog. M4 is Complete: the pvAccess servers of mgmt and retrieval start with IPv6 disabled, and issue #91 is closed. M5 is Complete: the reports read `limit` by one rule and refuse a value that is not an integer of at least 1 with HTTP 400, and issue #83 is closed. M32 is Complete: a pvAccess request for several PVs returns every PV whose stream holds one event, and issue #98 is closed. M33 is Complete: an HTTP answer written completely is no longer ended by a later check of the memory pressure. M21 is Complete: the scan tests of `PVAccessMetadataTest` wait for the monitor of the scan channel, and whether the race found in `core-pva` affects the appliance is M35 (issue #109) in the Backlog. M6 is Complete: a raw retrieval of large arrays whose declared size exceeds the request budget is refused before an event is read, and issue #81 is closed. M34 is Complete: every retrieval operator is computed from the raw files, no cached post-processor file is read or written, and issue #99 is closed. M36 is Complete: every JSON answer that carries a sample value writes NaN and infinity as the strings `"NaN"`, `"Infinity"` and `"-Infinity"`, and issue #100 is closed. M31 is Complete: `ui-appliance.sh` and `check-type-change.sh` choose their WARs with `scripts/select-build.sh`, the build of the present commit when `target` holds several. M37 is Complete: every operator answers the last sample before a range as a point of its own, from one time-ordered merge of all sources, through every reading and format, and issue #101 is closed. M38 is Complete: `ui-routine-checks.bash` parses every served JavaScript file as the browser loads it and links the imports of every module, and issue #102 is closed. M39 is Complete: the operators keep their answer for an array PV, the book states it for each operator for an array of double values, `RetrievalWaveformOperatorTest` holds them to it, and issue #103 is closed. M40 is Complete: commit 9da7a44f had removed the defect, `RetrievalPvaOptimizedTest` holds the pvAccess action to the statistics that `getData.json` answers for the `optimized` family, and issue #104 is closed. M7 is Complete: the appliance handles a registered alias as the code and the book say on every path, and issue #93 is closed. Its two differences are Backlog rows: M41 (issue #105), a second alias given to `archivePV` is not registered, and M42 (issue #106), the book does not say that an answer carries the name of the request. M8 is Complete: `ExternalArchiverProxyTest` shows on two appliances that the proxy to an external Archiver Appliance answers the data, the name match and the value at a time of a PV that only the external appliance archives, and issue #65 is closed. The test config service of the integration tests leaves the name match empty; that is the Backlog row M43 (issue #107). M9 is Complete: each of the three alert checks mails the alert it prints with `--mail FILE` through `curl`, `emailHandler.py` is removed, and issue #64 is closed. The case `storageSizeCheck-alert` of the real-appliance runner fails the same way on the code before the change; that is the Backlog row M44. M10 is Complete: the Split option of the Trend has the choice By signal (`split=signal`), which draws each selected signal in a canvas of its own in a grid, and issue #79 is closed. The rebuild of the bundle of the Analyzer mockup, which was behind its sources before M10, is the Backlog row M45. M11 is Complete: the engine builds the event of a numeric array in arrays of the exact size and does not parse it between its reception and its write into the file, an appliance whose engine has a heap of 256 MB archives two waveforms of 5,529,600 elements at once, and issue #82 is closed. The limits on such arrays are M16, which is Open until the owner decides. M12 is Complete: six of the seven state-changing sample scripts are Bash scripts that count a change as made only when the appliance answers `status` `ok` and a second read shows it, and that exit 3 when an outcome is not known; `addPostProcessingOperator.py` is removed, the scripting page documents the six in the section Bash scripts that change the appliance, and issue #63 is closed. M13 is Complete: the mgmt of an appliance publishes its status measures as PVA PVs every 60 s, which an operator archives through `pva://`; a component that does not answer shows as severity INVALID on its measures and on no other; the totals of dropped samples of the System and Operations pages count every channel; the Trend draws the signals of a unit as stacked areas with `stack=true`, and the Operations page links to the event rates of the appliances drawn that way; the system checks and the browser contract are `scripts/ui-contracts/regress/status-pvs` and `stacked-trend`, with the mutation tables and series runners that prove them and the tests; the book has the page Status PVs of the appliance; and issue #66 is closed. The PVA services that existed before answer as before, and a stopped appliance leaves no thread of the publisher, which the restart check of `status-pvs` reads in the log of mgmt. M48 is Complete: the four things that M13 left unread in a browser hold kept browser checks under `scripts/ui-contracts/regress`. `dropped-pages` reads the totals of dropped samples on the Operations and on the System page with 1040 PVs dropping, and `stacked-trend` with `TREND_DRIVER=limits.cjs` reads a fixed range and a scale that is not linear in a stacked drawing, the card of the chart options with and without the tools, and a stacked drawing of means; each of their assertions on a claim failed on a mutated copy, 19 rows as named, and a check that cannot read its evidence ends Incomplete. M48 has no GitHub issue. M49 is Complete: `stacked-trend/driver.cjs`, the driver of M13, records a check as Failed only for a difference it saw or a control that is not shown, and as Incomplete when it cannot read what it compares, as the two drivers of M48 do; the eleven checks pass and each of the 26 rows of its mutation table fails as named. M49 has no GitHub issue. M50 to M54 hold what the Closure Evidence of M13 names as not verified, by the decision of that date that everything that can be verified is verified: the readouts of a stacked chart (M50), the status PVs with each store on its own file system and with a stopped engine and retrieval (M51), the link names with a prefix outside a PV name (M52), the layers of a broken series on a page (M53), and the list of the status PVs, which cannot be read today and is first made readable (M54, issue #110); the series of M49 showed no such wait as the 31 minutes without a log entry of M13, whose cause stays unread. The owner set their order on 2026-12-28 (2026-12-27 PST): M50 to M54 in number order, then M14; and on 2026-12-29 put M55 (issues #111 and #112, the changes of a PV that a restart loses) after M51 and before M52. M50 is Complete: `stacked-trend/readouts.cjs` reads the tooltip, the legend, the cursors, the table Visible range and the Y projection of a stacked drawing against the own values of the signals, and with a fixed range of a unit against the values inside it; each of the 14 rows of its table fails as named (T1); the value axis of a stacked unit holds the own values of its signals, which the owner chose after the Y projection was found to leave samples below zero out, and the book says so. M50 has no GitHub issue; M51 is In progress: its checks are written and reviewed and each of the 47 rows failed as named, and the last runs on the unchanged product pass; it is to be committed, and closed after the workflows of the commit. The plans of M52 to M54 are drafts. The renaming of the committed folders of the regression contracts is M47 in the Backlog. M46 (issue #108) in the Backlog (the MariaDB client 3.5.11, which four advisories name as the first patched version) has a draft plan that waits for acceptance; by the decision of 2026-12-22 (2026-12-21 PST) the plan of M13 is written first. The startup coordination as a whole is redesigned after Tomcat 11 by M29. M1 and M2 are Complete. The rows are worked from M3 in order, on master, one at a time; the order runs from the easiest row to the largest.
 
 ## Milestone
 
@@ -57,10 +57,11 @@ Next session entry point: `docs/milestone-2aecc361.md`, M26 (Tomcat 9.0.124), M2
 | Interface console | M48 | Check the dropped totals and the stacked chart limits on real pages | Milestone | Complete | No | | Four things that the status PV work recorded as not verified on a page each hold a browser check on a real appliance that passes and that a mutated copy fails: the totals of dropped samples on the System and Operations pages with more than 1000 PVs, a fixed range of a unit and a scale that is not linear in a stacked drawing, the card of the chart options, and a stacked drawing of means; [detail](#m48---check-the-dropped-totals-and-the-stacked-chart-limits-on-real-pages) |
 | Interface console | M49 | Record missing evidence as Incomplete in the stacked-trend driver | Milestone | Complete | No | | `scripts/ui-contracts/regress/stacked-trend/driver.cjs` records a check as Incomplete when it cannot read what it compares and as Failed only for a difference it saw, as `limits.cjs` and `dropped-pages/driver.cjs` do; its checks pass on the unchanged tree, and each of the 26 rows of its mutation table fails as named on the changed driver; [detail](#m49---record-missing-evidence-as-incomplete-in-the-stacked-trend-driver) |
 | Interface console | M50 | Check the readouts of a stacked chart on a real page | Milestone | Complete | No | | The tooltip, the legend values, the cursor table, the Y projection and the statistics of a stacked chart each hold a browser check on a real appliance that reads the own value of each signal and not the sum, a mutated copy fails each, and the book names the statistics among those readouts; [detail](#m50---check-the-readouts-of-a-stacked-chart-on-a-real-page) |
-| Interface console | M51 | Check the status PVs with stores on two file systems and with a stopped engine and retrieval | Milestone | Not started | Yes | | The system checks of the status PVs read the store PVs on an appliance whose stores lie on two file systems, each store against its own, and read the severity INVALID with the engine stopped and with the retrieval stopped, on the measures of that component and on no other; a mutated copy fails each; [detail](#m51---check-the-status-pvs-with-stores-on-two-file-systems-and-with-a-stopped-engine-and-retrieval) |
+| Interface console | M51 | Check the status PVs with each store on its own file system and with a stopped engine and retrieval | Milestone | In progress | No | | The system checks of the status PVs read the store PVs on an appliance whose three stores lie on three file systems of different sizes, each store against its own, and read the severity INVALID with the engine stopped and with the retrieval stopped, on the measures of that component and on no other; a mutated copy fails each; [detail](#m51---check-the-status-pvs-with-each-store-on-its-own-file-system-and-with-a-stopped-engine-and-retrieval) |
 | Interface console | M52 | Check the link names of the Operations page with a prefix outside a PV name | Milestone | Not started | Yes | | On an appliance whose status PV prefix holds a character that a PV name cannot hold, the History link of the Operations page names the PVs that the appliance publishes, read in a browser, and a mutated copy fails the check; [detail](#m52---check-the-link-names-of-the-operations-page-with-a-prefix-outside-a-pv-name) |
 | Interface console | M53 | Check the stacked layers of a broken series on a real page | Milestone | Not started | Yes | | A stacked drawing of a history with a lost connection, with a gap and with two samples at one time holds a browser check on a real appliance whose layers stand as the decisions of M13 say, and a mutated copy fails it; [detail](#m53---check-the-stacked-layers-of-a-broken-series-on-a-real-page) |
 | Interface console | M54 | Make the status PVs an appliance serves readable as a list | Milestone | Not started | Yes | | A client outside the appliance reads which PVs the management PVA server serves under the status prefix, and a system check finds exactly the measures of the table and no other PV; [detail](#m54---make-the-status-pvs-an-appliance-serves-readable-as-a-list) |
+| Appliance defects | M55 | Keep every acknowledged change of a PV over a restart | Milestone | In progress | No | | A change of the configuration of a PV that the management answers with `ok` is in the database, a write that cannot be made is answered or reported as a failure, and a normal stop loses no change; [detail](#m55---keep-every-acknowledged-change-of-a-pv-over-a-restart) |
 
 ### Decisions
 
@@ -3877,12 +3878,12 @@ The same copies gave the same lines for R1 to R6 on the driver before R7, 07:55 
 - The completion criteria: each of the five readouts holds a kept check that passes (R2 the tooltip, R3 the legend, R4 the cursors, R5 the table Visible range, R6 the Y projection), and R7 holds the fixed range; each condition of those checks failed on a mutated copy, 14 rows as named, and a check that cannot read its evidence ends Incomplete, which the runs on changed copies show for R1, R2, R6 and R7; the README states what the entry point checks, when it is run and what it needs; the book names the Visible range statistics among the readouts that show the own value of each signal. The value axis of a stacked unit holds the own values of its signals, and the row Q8, which takes them out, fails R6. Every line of `readouts.cjs` that records a result was reached by a run on the driver as it stands, but for one: the line of a sample at an end of the range, which a copy of the driver with the range from 8 to 20 reached. This row has no GitHub issue.
 - Read once more on the real page, by one probe run on 2026-12-28, 21:03 to 21:07 UTC (13:03 to 13:07 PST), whose readings were compared with the CSV rows of that run; no kept check holds these three. With the tooltip of the nearest line: one row with the own value of its signal, at three heights of the pointer. With the tooltip order ascending and descending: the four rows in that order of their own values. With two cursors between two samples, 245 s and 485 s after the start: each reading of the four signals is the own value of the sample whose time it names, at 240 s and 480 s. With a range dragged on the axis of V from 6 to 19: the address holds it as 6.000005 to 19.000001, within the 0.215 V of a pixel, and the table Visible range counts 21, 0, 118 and 121 samples, those of the CSV rows inside that range. The readouts of a chart that is not stacked are read by the contracts of `m2`, `m3` and `grid`, and passed the seven checks in one run of a copy of the driver.
 
-#### M51 - Check the status PVs with stores on two file systems and with a stopped engine and retrieval
+#### M51 - Check the status PVs with each store on its own file system and with a stopped engine and retrieval
 
 Origin: 2aecc361 / M51
-Identity History: none
+Identity History: title changed on 2026-12-29 (2026-12-28 PST) from "Check the status PVs with stores on two file systems and with a stopped engine and retrieval"
 GitHub Issue: none
-Status: Not started
+Status: In progress
 
 ##### Summary
 
@@ -3890,10 +3891,10 @@ Two claims of the status PVs were read on one arrangement only. Check C5 of `scr
 
 ##### Scope
 
-- A run in which one store lies on another file system than the two others: each store PV equals the size and the usable space of its own file system, and the values of the two file systems differ.
-- A run with the engine process stopped, and one with the retrieval process stopped, as C9 stops the ETL: the measures of that component show the severity INVALID with their values kept, and no other measure does.
+- A run in which the three stores lie on three file systems of different sizes: each store PV equals the size and the usable space of its own file system, and no two of the three sizes are equal.
+- A stop of the engine process and a stop of the retrieval process, each as C9 stops the ETL: the measures of that component show the severity INVALID with their values kept, and no other measure does.
 
-Out of scope: a change of the shipped code, unless a check fails, and then the failure is reported before anything is changed; a store on a file system of another kind than the one the probe finds it can mount in the namespace of the launcher.
+Out of scope: a change of the shipped code, unless a check fails, and then the failure is reported before anything is changed; a change of `scripts/ui-appliance.sh`, and when the probe finds that the wrapper needs one, that is reported before anything is changed; a store on a file system of another kind than the one the probe mounts; a stop of the mgmt process, which publishes the status PVs and reads its own measures inside its process (`StatusPVs.java`), so that a stopped mgmt publishes nothing: the unit test `StatusPVsTest` reads the severity INVALID on the measures of the mgmt.
 
 ##### Completion Criteria
 
@@ -3904,20 +3905,143 @@ Out of scope: a change of the shipped code, unless a check fails, and then the f
 ##### Dependencies And Decisions
 
 - Decision Date: 2026-12-26. Of the things the Closure Evidence of M13 names as not verified, the owner directed that each one that can be verified is verified, and that one that cannot be verified today becomes a row that first makes it verifiable.
+- Decision Date: 2026-12-29 (2026-12-28 PST), after the review of this plan. The owner chose three file systems of different sizes, one for each store, over one store on a second file system: with two, the two stores that share a file system give equal values, and no changed copy can fail a check that pairs one of them with the other.
+- Decision Date: 2026-12-29 (2026-12-28 PST). The owner chose that a wrapper of `status-pvs` enters the namespace and mounts the file systems before it starts the launcher, over an option of `scripts/ui-appliance.sh`: every contract runs on the bytes of the launcher.
+- Decision Date: 2026-12-29 (2026-12-28 PST), after the probe. The owner accepted the check design of T1 with its size and chose `command.bash` and `run.bash` as the place of the checks, over a driver of its own: the C5 of every run reads three file systems, and all rows of `mutants-system.json` run again.
+- Decision Date: 2026-12-29. The owner accepted the findings above the floor of the third-person and the second-person review of the test code, among them a 47th row for the number of archived samples of the other PVs; and after the runs on the corrected bytes the correction of the window and of the rounds of `stop_component`, and a folder of its own for the samples of C11.
+- Decision Date: 2026-12-29. The owner decided what C13 requires of the archive when the engine itself was stopped, in place of the check design: updates of the stop can be missing; a sample that was archived carries the severity of its update; and when the engine goes on, it archives on. C9 and C12 require every sample as before.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-29 (2026-12-28 PST)
+Implementation Authorization: 2026-12-29 (2026-12-28 PST), for the probe of step 1, and after the check design for the checks, the table, the README and the rehearsal; the series follows the review of the test code
 Superseded Plan Artifacts: none
 
-1. Read, with a probe that changes nothing in the tree: whether a second file system can be mounted over the folder of one store inside the namespace of `scripts/ui-appliance.sh` before the appliance starts, and what the launcher needs for it; what the ETL then reports for each store; and what a stopped engine and a stopped retrieval do to the published PVs and to the checks that read archived samples, because a stopped engine archives nothing. Closed by T1.
-2. Write the check design into this detail, with its size, for acceptance before the checks are written. A change of `status-pvs/command.bash` or `judge.pl` changes the bytes the 42 rows of `mutants-system.json` ran on; the size states which of them run again. Closed by T1.
-3. Write the checks and their rows, and the entries of the README. Closed by T1 and T2.
-4. After the review of the test code, run the series the size names. Closed by T1.
+Test contract of T1, written before the probe. What it is to show: that the store PVs follow the file system of their own store, and that a component that does not answer is INVALID on its own measures only, for the two components that C9 does not stop. The expected values come from `docs/book/src/status-pvs.md` and the Completion Criteria of M13; a reading of the probe is not a source of them.
 
-Size: stated with the check design of step 2, before the tests are built.
+| Claim | Clause | Arrangement, and the reading that shows it is in place | Passed when |
+| --- | --- | --- | --- |
+| Stores | The two PVs of a store are the size and the usable space of the file system of that store | the three store folders on three file systems; `df` in the namespace reads three sizes of which no two are equal, and three values of available bytes of which no two lie within 1 % | for each store, `totalSpace` equals the size and `availableSpace` lies within 1 % of the available bytes, the comparison accepted for C5 in M13 |
+| Stopped retrieval | A component gives no reading when it does not answer within 5 s; its measures keep their last value and are INVALID, the others are not affected, and the next reading it answers returns them to no alarm; an archived sample carries the severity the PV had | `SIGSTOP` to the process for three update periods, then `SIGCONT`; its state reads `T` after the stop and before the end of it | `retrieval:heapUsedPercent` is INVALID with its value kept from the second update of the stop, every other PV has no alarm, the archived samples of the stop carry the severity of the updates, and no alarm returns within two updates |
+| Stopped engine | as above | as above, on the engine | the twelve measures `engine:` as above, and every other PV has no alarm; each archived sample whose time lies in the stop carries the severity of the update of that time |
+
+A claim is Failed when a difference from these values was seen, and Incomplete when its arrangement was not shown to be in place or a reading is missing. The book does not say whether the updates of a stop reach the archive when the engine itself was stopped; M13 took it that they do not. If the probe finds samples missing, the owner decides the rule before the check is designed.
+
+Not covered here: a component that refuses the connection, answers other text or answers another status than 200, which `StatusPVsTest` reads.
+
+| Safeguard of the test-framework skill | What applies |
+| --- | --- |
+| Evidence volume | Not a risk of its own: the files are those of C8 and C9, for a run of the same length |
+| Expected results | The table above |
+| Time comparison | An update and its archived sample are compared by seconds and nanoseconds, as `judge.pl` does; the window of a stop opens one second after the stop and closes before the process continues |
+| Fault exposure | The readings of the arrangement in the table above, kept with the run and read before the verdict |
+| Measurement meaning | The usable space moves while the run writes: `df` is read within 5 s of an update. The file system of the run folder is shared with the host; the two others are not |
+| Source identity | The SHA-256 of the WARs and of the test files of each run, and for a copy the `mutated_sha256` of its row |
+| Case coverage | Three stores by two values; two components by their own and the other measures, in the PV and in the archive, in the stop and after it |
+
+1. Read, with a probe that changes nothing in the tree: one appliance in one run of about 30 minutes, with its scripts and files under `work/tmp`, and its readings written into this detail. It is run once more, alone, only if it failed on the environment. It reads:
+   - whether a wrapper that enters a user, a network and a mount namespace, mounts two file systems for the folders of the MTS and the LTS and sets `AA_UI_APPLIANCE_INNER` starts the appliance of the unchanged `scripts/ui-appliance.sh`. Read before this plan, at 2026-12-28T23:52Z (2026-12-28 15:52 PST): on this host a tmpfs mounts inside a namespace of `unshare -rnm` and is not seen outside it. The launcher enters a namespace of its own only when `AA_UI_APPLIANCE_INNER` is not set, and `scripts/run-local-appliance.bash`, which it starts, keeps a store folder that exists;
+   - what the ETL reports for each store against `df`, and how far the usable space of each moves within one period. A tmpfs that is nearly empty has an available space within 1 % of its size, so that a PV with the one value in place of the other would pass on it: the probe mounts each tmpfs beside the store, fills a part of it, and binds a folder of it to the store, and reads whether the ETL reports the file system through that binding;
+   - for a stop of the retrieval and then of the engine: the severity and the value of every PV, whether the engine keeps its connections to the status PVs over the stop or makes them again, which updates of the stop are archived and with which severity, and what the PV counts and the dropped totals read afterwards;
+   - whether a new update of `host:loadAverage` is a sign that a round of readings has ended, because `StatusPVs.update` reads the mgmt last.
+
+   It stops, and is reported before anything else is done, when the launcher would need a change or when a reading contradicts the book. Closed by T1.
+2. Write the check design into this detail, in the form of the table of T3 in M13, with its size, for acceptance before the checks are written. It holds the rule for the archived samples of a stopped engine and one of two places for the checks, which the owner chooses with it:
+   - in `status-pvs/command.bash` and `run.bash`: C5 reads three file systems in every run and the two stops are checks beside C9. The bytes that the 42 rows of `mutants-system.json` ran on change, so the whole series runs again; its last whole run, 41 rows with three appliances at a time, took 4 h 25 min (2026-12-25 10:41 to 15:06 UTC, 02:41 to 07:06 PST);
+   - in a driver of its own beside them, with `judge.pl` unchanged: only the new rows run, the helpers of `command.bash` are written twice, and the C5 of the regular run stays as weak as it is.
+
+   A row for each assertion, its failing check derived from the change before it runs. Among them for the stores: `totalSpace` from another store, `availableSpace` from another store, and the `FileStore` that `ETLMetricsForLifetime` keeps for each root folder kept for all folders alike, which the STS and the MTS share. The predictions of the rows of C5 and C9 that exist are derived again for the new arrangement. Closed by T1.
+3. Write the checks, their rows and the entries of the README. Closed by T1 and T2.
+4. Rehearse on the unchanged tree: every check passes, and each line that gives Incomplete is reached by a real run in which its arrangement is not in place (one file system for all stores, a process that was not stopped). Closed by T1.
+5. After the review of the test code, run the series once on the final bytes, after the unchanged copy has passed every check. Closed by T1.
+
+Size: the probe is one run, as step 1 states. The size of the checks, the rehearsal and the series is stated with the check design of step 2, before the tests are built.
+
+Step 1, read on 2026-12-29 03:35 to 04:05 UTC (2026-12-28 19:35 to 20:05 PST) in one run on one appliance: the WARs `aa-20261225-155ca1d8` (SHA-256 mgmt b3cc9fc52774d17c, engine 71ece94ae642cdfc, etl ceda51575ee110eb, retrieval 67c0d76fdb72b36f; `src/main` differs from that commit in `draw.js` only), 20 PVs of the IOC and the 22 status PVs archived.
+
+- The unchanged `scripts/ui-appliance.sh` starts its appliance in a namespace that a wrapper entered with `unshare -rnm`. The STS lay on the ext4 of the run folder, 1967844524032 bytes; the MTS on a tmpfs of 256 MiB of which 64 MiB were filled, the LTS on one of 512 MiB of which 192 MiB were filled, each through a bound folder. No process was left after the run.
+- The ETL reports the file system of each store through the binding. In three rounds every `totalSpace` equalled the size of `df`, and every `availableSpace` lay within 0.001 % of the available bytes. In the 225 reports of the ETL that named the stores, read every 5 s, no total differed and the available bytes differed by at most 0.0363 % (STS). The available bytes moved within 62 s by at most 0.17 % on the STS, 0.33 % on the MTS and not at all on the LTS.
+- The retrieval stopped for three rounds: `retrieval:heapUsedPercent` INVALID in each with its value kept, the 21 other PVs without an alarm, no alarm in the second update after it.
+- The engine stopped for three rounds: its twelve measures INVALID in each with their values kept, the ten other PVs without an alarm, no alarm in the second update after it. All 66 updates of that stop were in the archive afterwards, with their time, value and severity, as were the 66 of the stop of the retrieval and the 352 others since the PVs were archived. The engine kept its one connection to the status PVs: the details of the two PVs read count 0 losses, and its log closes the channels only at its shutdown. In this run the updates of the stop reached the archive; the series below shows that they do not always.
+- The stop of the engine raised `engine:droppedBuffer` from 0 to 3360, the samples of the 20 PVs of the IOC that its buffers could not take; the PV counts stayed at 42.
+- `host:loadAverage` was the last of the 22 updates in each of the 22 rounds read whole, also in the stops; a round lasted at most 0.02 s, and 5.01 s when the retrieval was stopped.
+
+The connections were also read with `ss`, which gave no line; the counts of the details and the log of the engine answer that question.
+
+Check design of T1, written on 2026-12-29 (2026-12-28 PST) before its code, for acceptance with its size. It takes the first of the two places of step 2, `command.bash` and `run.bash`, which is proposed; the owner decides it. `run.bash` enters the namespaces, mounts the two file systems of step 1 and starts the unchanged launcher, so that every run of the checks has the three file systems. The checks run in the order C1 to C8 and C10 as they are, then C9, C12, C13 and C11: a stop of the engine raises the dropped total that C10 reads, and C11 starts the appliance again. The three stops wait for rounds, each ended by an update of `host:loadAverage`; the other checks wait as before.
+
+| Check | Claim and its clause | Input | State read, and the step that sets it | Expected value and its source |
+| --- | --- | --- | --- | --- |
+| C5, changed | The PVs of a store are the size and the usable space of its file system (book, the measures) | `df -B1` of each store folder, read within 5 s of an update | three sizes of which no two are equal, and three values of available bytes of which no two lie within 1 %; set by `run.bash`, read by the check. Without it the check is Incomplete | as now: `totalSpace` equals the size, `availableSpace` lies within 1 % of the available bytes of the same store; source: `df`. The nearest two values of the arrangement differ by a factor of 1.67; the reports of the probe lay within 0.04 % of `df` |
+| C9, changed | A component that does not answer is INVALID on its measures only, and an archived sample carries the severity the PV had (book, When a value is INVALID; M13, Completion Criteria) | `SIGSTOP` to the ETL for three rounds, then `SIGCONT` | state `T` after the stop and before its end; set by the check. Without it the check is Incomplete | as now, and the archived samples of the other PVs in the stop are the updates with severity 0; source: the book |
+| C12, new | as C9 | the same on the retrieval | as C9 | as C9, with `retrieval:heapUsedPercent` as the measure of the component |
+| C13, new | as C9 | the same on the engine | as C9 | as C9, with the twelve measures `engine:` as those of the component |
+
+The rows, each with the check it fails derived from the change:
+
+| Row | Change | Fails |
+| --- | --- | --- |
+| `m9`, `c9n`, `c9v`, `c9a`, `c9c`, existing | the severity not set; every PV INVALID; the value lost; the archived severity 0; the archived samples of severity 3 left out: all in code that the three components share | C9, C12 and C13, each with the message of the row |
+| `c9r`, existing, its change widened from the ETL to every component | a measure that was INVALID once keeps that severity | C9, C12 and C13 |
+| new | the JSON answer of retrieval writes the severity as 3 | C9, C12 and C13, on the archived samples of the other PVs |
+| new, added after the review of 2026-12-29 | the JSON answer of retrieval leaves out the samples of severity 0 | C9, C12 and C13, on the number of archived samples of the other PVs |
+| new | `totalSpace` of every store is that of the first | C5, on the MTS and the LTS |
+| new | `availableSpace` of every store is that of the first | C5, on the MTS and the LTS |
+| new | `ETLMetricsForLifetime` returns the `FileStore` it holds for any root folder | C5, on the STS or the MTS, which share one such object; the one that asked first is right |
+
+The predictions of `m5`, `c5u` and `c5l` stay: with the filled file systems the size and the available bytes of each store differ by a quarter or more.
+
+Size: two new checks and two changed, 13 in all; a table of 46 rows, the 42 with 6 of them changed and 4 new, and a 47th added after the review, so that the series has 48 runs. One rehearsal of the 13 checks on the unchanged tree, about 45 minutes, and up to four short runs that reach the lines that give Incomplete. One series of 47 runs with three appliances at a time, estimated at 5.5 hours from the 4 h 25 min of the last one. A rerun is allowed for a run the environment made Incomplete, once and alone, for a row whose prediction was corrected from the mechanism, and after a change of the test bytes. In a driver of its own the size would be three new checks and about 10 rows, and the C5 of the regular run would stay as it is.
+
+Step 3, written on 2026-12-29 07:09 to 07:10 UTC (2026-12-28 23:09 to 23:10 PST): `status-pvs/run.bash` (613231b7c46c552d), `command.bash` (62bb52810bfd0bf5), `judge.pl` (393d8f2de1e8eb1a), `mutants-system.json` (71b6d3444d6c4bed, 46 rows) and the entries of the README. The new rows are `c5t`, `c5s` and `c5f` for C5 and `c9o` for the archived samples of the other PVs. `c9r` differs from the design in one point: it keeps the severity only after a time limit, because the first readings of a start answer HTTP 500 and would have made the measures of every component stay INVALID before any stop. `build-mutants.py` built the 46 copies, and the sources of `m9`, `c9n`, `c9r`, `c9o`, `c5t`, `c5s` and `c5f` compile.
+
+Step 4, on the bytes of step 3 and the WARs of step 1:
+
+- Rehearsal on the unchanged tree, 2026-12-29 07:10 to 07:51 UTC (2026-12-28 23:10 to 23:51 PST), 41 minutes: `checks 13, passed 13, failed 0, incomplete 0`, `VERDICT Passed`. C11 passed after the three stops, with `engine:droppedBuffer` 0 after the restart. No process was left.
+- A copy of `run.bash` that mounts nothing: C5 Incomplete, `the stores do not lie on three file systems that differ in size and in available bytes`, with the three stores equal to `df`. This is the arrangement on which C5 passed before.
+- A copy of `command.bash` that sends no `SIGSTOP` and waits 6 s before `df`: C5 Incomplete, read more than 5 s after the update; C9, C12 and C13 Incomplete, each process in state `Sl`.
+- A copy of `run.bash` with a wrong size: `the file system of the store mts was not mounted`, exit status 2.
+- `judge.pl stopped` on the records of the probe: both stops Passed; the records cut to end with the stop, to begin with it, and a window of two updates, Incomplete each with its line; the samples of one other PV with one severity set to 3, and with one sample left out, Failed on that PV.
+
+Static checks 566 passed, routine checks 295 passed, on the same tree.
+
+Check before the review, 2026-12-29 08:06 to 08:18 UTC (00:06 to 00:18 PST): the WARs of the row `c5f`, built from a clone, gave C5 Failed on the bytes of step 3, with the STS at the size of the MTS, and C5 Passed on the bytes of the commit before. A `SIGTERM` to `command.bash` while the ETL was stopped ended the run with status 143 and left no process.
+
+After the review of 2026-12-29: `judge.pl` (a29568c6dfff6490) gives Failed when a difference was seen beside a missing reading, and Incomplete when retrieval gave no readable answer; `command.bash` (bf6712234ce428cf) gives C9, C12 and C13 Incomplete when the status PVs were not archived; `run.bash` (ee936f3a703bcdc4) ends with status 2 when the namespaces are refused; `mutants-system.json` (a8f291ece0ac2440) holds the row `c9s`. Each of these was reached: the first two on the records of the probe, the third with an archive bound of 0 s, the fourth in a namespace that allows no other, and `c9s` failed C12 on every other PV whose three updates lay in the window.
+
+Those runs showed two defects of `stop_component`:
+
+- The end of the window was a whole second read after the third round, so an update of the same second lay after it. In the run of `c9s` the third update of `host:loadAverage` at 1798533817.489 fell outside a window that ended at 1798533817, which gives Incomplete on an unchanged tree.
+- The rounds were counted with a new `pvget` each time. While the retrieval is stopped its PVA server can hold the UDP port 5076 on which a client searches: `ss` showed 213120 bytes waiting on its socket, `pvget` of `host:loadAverage` gave Timeout after 5 s, and answered at once when the process went on. The stop then lasted 1055 s in place of 182 s. The connected `pvmonitor` received every update over the same time.
+
+Corrected by the decision of 2026-12-29, `command.bash` fd50589a0d4cfa9e: the window ends with the end of its last second; the rounds are counted in the record of the connected `pvmonitor`; and the samples of C11 go to `data-after-restart`, because they replaced those of C8, C9, C12 and C13. Runs of 2026-12-29 09:02 to 09:57 UTC (01:02 to 01:57 PST), four at a time and the last one alone:
+
+- C9, C12 and C13 in one run: Passed, and `judge.pl` gives the same three verdicts again on the samples the run kept.
+- C12 in two runs of its own: Passed, the stops 183 s and 184 s, with 169920 bytes waiting on the port of the stopped retrieval in each, the condition of the second defect.
+- The row `c9n`: C9, C12 and C13 Failed on the measures of the other components, as it names; there `host:loadAverage` is posted twice in a round and is counted once.
+- C11 in the first of these runs: Failed, `engine:pvCount 41.0, expected 42`, because the appliance had lost a PV, as the next paragraph states. C11 alone, once more: Passed.
+
+Observed, and outside this row: mgmt can lose the configuration of a PV when the SQLite database is slow. The pool of the database holds one connection, as `persistence.md` of the book sets it (`maxActive` 1, `maxWait` 10000). When it is busy for more than 10 s, the listener of `DefaultConfigService` that writes a new `PVTypeInfo` logs `Exception persisting pvTypeInfo` with a `PoolExhaustedException` and does not try again. The engine archives the PV until the appliance stops, and it is gone after the next start. With four appliances writing to one disk this happened to one PV in one run and to three in another; their databases held 41 and 39 of 42 PVs. It is issue #111.
+
+Series, 2026-12-29 10:07 to 15:37 UTC (02:07 to 07:37 PST), three appliances at a time, on `run.bash` ee936f3a703bcdc4, `command.bash` fd50589a0d4cfa9e, `judge.pl` a29568c6dfff6490 and `mutants-system.json` a8f291ece0ac2440, unchanged from its start to its end: `X0 passed: checks 13, passed 13, failed 0, incomplete 0`; `series: 47 copies, 47 failed as named`; none void or Incomplete. The lines of every row were compared with its prediction. Each row shows the difference it predicts. Six show more, for three causes that are not the change of the row:
+
+- C13 of `m9`, `c9n`, `c9a` and `c9o`: one or two of the three updates of the stop of the engine are not in the archive. When the engine continues, the `TCP Alive Timer` of its pvAccess client can act before the updates that wait on the connection are read; the client then makes the connection again and gets the present value only. The log of the engine shows the timer and the new connection in each of the four. Of the 13 runs with a stopped engine so far, 4 lost updates, so C13 as it is can fail on an unchanged tree. In each of the 13, every PV whose samples the answer of retrieval showed had at least one sample of the stop; the rows `c9c` and `c9s` hide a part of them, and `c9a` and `c9o` rewrite their severity.
+- C11 of `r5`: `STATUS:FAST`, which C11 deletes before the restart, was archived again after it (43 PVs, `engine:droppedBuffer` 2693). `deletePV` answered `ok`, the appliance stopped before mgmt handled the removal in its listener, and the database kept the PV; the log names no error. The pause before it, also answered `ok`, had not reached the database either. This is issue #112.
+- C11 of `r6`: 7 PVs were lost at the start as issue #111 describes, 35 in place of 42. The row `m4` lost 7 as well, which its check does not read.
+
+Length of the stop, asked by the owner and measured on 2026-12-29 20:20 to 21:41 UTC (12:20 to 13:41 PST) on the WARs of step 1: the engine stopped for 10, 20 and 40 s and for 1 to 8 min, each length once on each of three appliances, 33 stops, 27 of them with updates of the status PVs.
+
+- The client library of pvAccess (`core-pva` 5.0.5) and that of Channel Access (CAJ in `jca` 2.4.12) take 30 s without a sign of life as a lost connection by default (`EPICS_PVA_CONN_TMO`, `EPICS_CA_CONN_TMO`). The connection to the status PVs was kept in each stop of 10 s and made again in 19 of the 30 longer ones, from 20 s to 8 min; two of the three stops of 8 min kept it. The time before the stop without a message counts too.
+- With the connection kept, every update of the stop was archived. With a new one the updates before the last can be missing, up to 6 of 7.
+- In each of the 27 stops the last update was archived for every status PV, with its severity. After each of the 33 stops the next two updates of every status PV were archived.
+- The 20 PVs of the IOC at 1 Hz kept all samples of a stop of 10 s. Of a stop of 40 s and more a PV kept 14 to 59 samples in the mean of a run, whatever the length of the stop; the sample buffer of the engine holds 20. After each stop the first sample came within 1.0 s and the next minute held all 60.
+
+`judge.pl` 4a6cd7b65c93b3ee reads the decision of 2026-12-29 on the stopped engine as: every archived sample of the stop is an update with its severity, the last update of the stop is archived, and so are the two updates after it. C9 and C12 require every sample as before.
+
+The new verdict was read on the kept evidence, with no new run of the series: each of the 35 stops of the series and of three runs before it gives the verdict it had, with the reason its row names and without the lines of lost updates; of the 18 stops of 3 to 8 min on the unchanged product it passes all, where the verdict before it failed 13; the other verdicts of `judge.pl` on the evidence of the 48 runs are the same bytes, 194 of 194. In `mutants-system.json` 57120082f4cd00f2 the reasons of 8 rows name C13 as it is judged; no change of a row is different.
+
+Last runs on the unchanged product, 2026-12-29 21:43 to 22:33 UTC (13:43 to 14:33 PST), three appliances at a time, on `run.bash` ee936f3a703bcdc4, `command.bash` fd50589a0d4cfa9e and `judge.pl` 4a6cd7b65c93b3ee: the 13 checks in one run, `checks 13, passed 13, failed 0, incomplete 0`; and C13 in six runs of its own, all Passed. In five of the six the engine had lost updates of the stop.
 
 ##### Test Plan
 
@@ -3930,7 +4054,7 @@ Size: stated with the check design of step 2, before the tests are built.
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | JDK 21, Tomcat 9.0.124, EPICS base 7.0.10 with PVXS 1.5.3 | Pending | none |
+| T1 | 2026-12-29 10:07 to 22:33 UTC (02:07 to 14:33 PST) | OpenJDK 21, Tomcat 9.0.124, EPICS base 7.0.10 with PVXS 1.5.3; WARs `aa-20261225-155ca1d8`, and those the series built | Passed | The 13 checks pass on the unchanged product on the final bytes, and C13 in six more runs. Each of the 47 rows failed the checks it names for the reason it names: the series on the judge before the decision on C13, and the final `judge.pl` on the evidence that series kept. The runs, the files and their SHA-256 are in the Implementation Plan above. Recheck: `status-pvs/run.bash` and `status-pvs/series-system.bash`, as the README of `scripts/ui-contracts/regress` states |
 | T2 | Not run | Node; GitHub Actions | Pending | none |
 
 ##### Closure Evidence
@@ -4128,6 +4252,134 @@ Observed State: OPEN (2026-12-28)
 Observed Labels: enhancement
 Observed Milestone: none
 Last Compared: 2026-12-28 23:41 UTC (15:41 PST); `gh issue view 110` read #110 OPEN after its creation under Issue authority: title The status PVs of an appliance cannot be read as a list, label enhancement, assignee jeonghanlee, milestone none, body equal to the prepared text
+
+#### M55 - Keep every acknowledged change of a PV over a restart
+
+Origin: 2aecc361 / M55
+Identity History: none
+GitHub Issue: #111 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/111) and #112 (https://github.com/jeonghanlee/epicsarchiverap-maven/issues/112)
+Status: In progress
+
+##### Summary
+
+The management can tell an operator that a PV is archived, paused or deleted, and lose that change at the next start. Two causes were found by the runs of M51 on 2026-12-29. A write of the configuration that fails is logged and given up (#111): four runs lost 1, 3, 7 and 7 of 42 PVs. And a request answers `ok` before the write, so that a stop right after it loses the change (#112): a pause and a removal were both lost, and the PV was archived again. Both lie between `DefaultConfigService`, which changes the `TYPEINFO` map, and the listeners of that map, which write the database.
+
+##### Scope
+
+- A change that a request answers with `ok` is in the database: the start, the pause, the resume, the removal, the rename and the change of the sampling of a PV, and the requests and aliases that `DefaultConfigService` writes itself.
+- A write that fails is tried again, and when it cannot be made the operator is told: by the answer of the request, or, for a change no request waits for, in the reports of the management.
+- A normal stop of the management writes the changes that still wait.
+
+Out of scope: a loss of power or a kill of the process; the number of connections for MariaDB; the loss of samples while the engine is stopped.
+
+##### Completion Criteria
+
+- For each kind of change of the Scope a test holds the database connection, and the present code fails it: the request does not answer `ok` before the write, and the change is in the database once the connection is free or the request names the failure.
+- On a real appliance a pause and a removal, each followed at once by a stop and a start, leave the PV as the request made it, and 42 PVs archived while the database is held for more than 10 s are all there after a restart.
+- The book states what the answer `ok` means and what an operator does when a write cannot be made.
+- The default suite, the integration tests and the workflows pass; #111 and #112 are closed.
+
+##### Dependencies And Decisions
+
+- Decision Date: 2026-12-29. The owner directed that both defects are bugs and are repaired, each with its issue.
+- Decision Date: 2026-12-29. The owner set this row before M52, after M51: a PV can be lost in operation. Its step 1, which changes no shipped code, is authorized.
+- Decision Date: 2026-12-29, after step 1. The owner chose one writer that keeps a change until it is in the database, over a write in the request.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: 2026-12-30 (2026-12-29 PST), with the design of step 3, the 30 s a request waits and the row on the System page
+Implementation Authorization: 2026-12-30 (2026-12-29 PST)
+Superseded Plan Artifacts: none
+
+1. Read, without a change of the shipped code: what holds the one SQLite connection for more than 10 s when several PVs are archived on a busy disk; which changes reach the map from the engine and not from a request (`ArchiveEngine`, `MetaInfo`); which appliance of a cluster writes a change; how a request that waits behaves in the workflow that starts PVs; and whether the change can be read with MariaDB, for which the repository has no test. Closed by T1.
+2. Choose the design with the owner from what step 1 read. Two are known now:
+   - the management writes the database in the request, before the map changes, and answers the failure; the listeners write only what comes from the engine;
+   - one writer keeps the latest state of each PV until it is in the database, tries again after a failure, and is emptied at a stop; a request waits for it for a bounded time and answers the failure after that.
+
+   The first is the smaller change. The second also covers a change that no request waits for. Step 1 speaks for the second: the PVs of #111 are lost in the workflow, where no request can be answered with a failure. Closed by T1.
+3. Write the change, the check design of its tests and their size into this plan, for acceptance before the code is written. Closed by T1 and T2.
+4. Write the tests first and see them fail on the present code, then the change, then the page of the book. Closed by T1, T2 and T3.
+
+Size: with the design of step 3 below.
+
+Step 1, read on 2026-12-29 22:33 to 22:55 UTC (14:33 to 14:55 PST), with the shipped code unchanged (WARs `aa-20261225-155ca1d8`), on seven appliances that each archived 20 PVs of an IOC and the 22 status PVs. `strace` read the time of each sync of the files of mgmt, and `jstack` once a second the threads that held or awaited the connection.
+
+| Appliances | Sync of the write-ahead log | PVs in the database |
+| --- | --- | --- |
+| four, started together | median 0.02 s; 0.45 to 0.96 s while the requests were written; one of 4.05 s | 42 of 42 in each |
+| one, each sync delayed by 1 s | 1.0 s | 42 of 42 |
+| one, each sync delayed by 2 s | 2.0 s | 42 of 42 |
+| one, the first sync of each thread delayed by 12 s | 12.0 s once a thread, else 0.02 s | 23 of 42 |
+
+- What holds the connection is one write whose sync the disk does not finish. A write that is only slow loses nothing at 2 s: at most five threads wait at a time, the threads that run the listeners among them. One sync longer than the 10 s of `maxWait` loses the change of every other thread that waits then, four at a time in this run.
+- The appliance that lost 19 PVs reported all 42 as archived, and the check of its counts passed. Nothing but the log names the loss.
+- Three kinds of change have no request that waits for them: `archivePV` answers when the request is noted, and the workflow of mgmt adds the PV later; the engine pauses a PV on its own decision (`ArchiveEngine.pauseArchivingPV` with a reason); and the engine changes the metadata of a PV (`MetaInfo`). The engine has no database of its own: its changes reach it through the listeners of mgmt only.
+- The delay makes the loss repeatable without a load on the disk, so T2 can use it.
+- Not read yet: which appliance of a cluster writes a change, and a run with MariaDB.
+- A stop can end the event threads of Hazelcast before a listener has run: on a `SIGTERM` Hazelcast shuts down in a JVM shutdown hook of its own, beside the stop of Tomcat. In the run of #112 the listener never ran. A change must not depend on its listener to be written.
+
+Design of step 3, written on 2026-12-29 for acceptance, on the choice of one writer.
+
+The writer, a new class of `config/persistence` in mgmt with one thread:
+
+- It holds the changes that are not in the database: for each PV the latest configuration, or its removal, as it was when the change was made; for each archive request and each alias the same. A newer change of a key takes the place of the older one.
+- It writes them in the order in which they came. A write that fails stays, is logged when it first fails and once a minute after that, and is tried again after 1 s, then at growing distances of at most 10 s. Another key is not held back by it.
+- It tells whether a change is in the database, how many are not and how old the oldest is.
+- At a stop it writes until nothing is left, for at most 30 s, before the cluster is left, and then logs each change it could not write as an error with its name.
+
+`DefaultConfigService` of mgmt gives the writer its own changes at once, in `updateTypeInfoForPV`, `removePVFromCluster`, `addToArchiveRequests`, `updateArchiveRequest`, `archiveRequestWorkflowCompleted`, `addAlias` and `removeAlias`. The listeners give it the changes that came from the engine or from another appliance: an event that is the echo of an own change is dropped, and an event that came before a later own change is dropped too, so that an old state never replaces a new one.
+
+The requests: pause, resume, removal, rename, the change of the sampling, of the store and of the metadata fields, the import and the change of the type wait for the writer before they answer, for at most 30 s. When the change is not in the database by then, the answer holds no `ok` but names the PV and says that the change is in effect, is not saved and is tried again. `archivePV` answers as now, because its PV is added later; the writer keeps that change.
+
+The operator reads the number of changes that are not saved, and the age of the oldest, in the report of the management and in a row of the System page.
+
+Files: the new writer; `DefaultConfigService.java`; `ConfigService.java` for the wait; the actions of `mgmt/bpl` named above; the report and the System page; `persistence.md`, `operating.md` and the pages of the calls in the book.
+
+Tests, written first and seen failing on the present code:
+
+| Check | Claim | How the write is held | Expected |
+| --- | --- | --- | --- |
+| Unit, one case for each kind of change: a new PV, a changed one, a removal, an archive request, an alias | A change whose first write fails is in the database later | the one connection of a real `tomcat-jdbc` pool on a real SQLite file, taken by the test for longer than the `maxWait` of the pool | the row is as the change made it, after the connection is free |
+| Unit | A later change of a PV wins, also over a late event of an older one | as above | the last state is in the database |
+| Unit | A change that cannot be written does not hold back another PV | a persistence that refuses one key | the other is written |
+| Unit | A stop writes what is left, and names what it cannot write | the connection freed during the stop; then never | the rows are there; the log names each change |
+| Unit, for a pause, a resume and a removal | No `ok` before the change is in the database | the connection held for longer than the wait | no `ok`, the PV named; `ok` when the connection is free in time |
+| System | 42 PVs archived while the database is slow are there after a restart | `strace` delays the first sync of each thread of mgmt by 12 s, as in step 1 | 42 PVs in the database and in the engine; the present code gave 23 |
+| System | A pause and a removal, each answered `ok` and followed at once by a stop and a start, last | `strace` delays each sync by 2 s | the paused PV is paused, the removed PV is gone |
+| System | The number of changes not saved is shown | a delay of 12 s | above 0 during it, 0 after it |
+
+Size: about 14 unit cases with a table of about 14 mutated copies, under a minute each; three system checks in one new contract, one run on the present code and one on the changed code, about 25 minutes each, and a table of 3 mutated copies; the default suite, the book and the workflows. A rerun is allowed for a run the environment made Incomplete, once and alone, for a row whose prediction was corrected from the mechanism, and after a change of the test bytes. Before the code is written, one probe with two appliances of a cluster reads which of them writes a change.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Unit | The shipped `DefaultConfigService` and `MySQLPersistence` on a real SQLite file whose one connection the test holds, for each kind of change of the Scope | JDK 21 | Fail on the present code, pass with the change |
+| T2 | System | On a real appliance of `scripts/ui-appliance.sh`: a pause and a removal followed at once by a stop and a start, and 42 PVs archived while the database is held | JDK 21, Tomcat 9.0.124, SQLite, EPICS base 7.0.10 with PVXS 1.5.3 | Every PV is after the start as its request made it |
+| T3 | Suite | `./mvnw -B -ntp clean verify`; `bash scripts/build-book.sh`; the integration tests; the workflows on the commit | JDK 21; GitHub Actions | Pass |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | JDK 21 | Pending | none |
+| T2 | Not run | JDK 21, Tomcat 9.0.124, SQLite, EPICS base 7.0.10 with PVXS 1.5.3 | Pending | none |
+| T3 | Not run | JDK 21; GitHub Actions | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: A PV can disappear after a restart when its configuration was not written to the database (#111); A pause or a removal of a PV answered with ok is lost when the appliance stops right after it (#112)
+Labels: bug
+GitHub Milestone: none
+Observed State: OPEN (2026-12-29), both
+Observed Labels: bug, both
+Observed Milestone: none
+Last Compared: 2026-12-29 21:56 UTC (13:56 PST); `gh issue view` read both OPEN after the creation of #112 and the edit of #111 under Issue authority, assignee jeonghanlee, each body equal to the prepared text
 
 ## Backlog
 
