@@ -99,7 +99,8 @@ public class FailoverETLTest {
 
 		RawDataRetrievalAsEventStream rawDataRetrieval = new RawDataRetrievalAsEventStream(applURL + "/retrieval/data/getData.raw");
 		long rtvlEventCount = 0;
-		try(EventStream stream = rawDataRetrieval.getDataForPVS(new String[] { pvName }, TimeUtils.minusDays(TimeUtils.now(), 90), TimeUtils.plusDays(TimeUtils.now(), 31), null)) {
+		// The request begins one second before the generated month, so that it holds the whole month on any date.
+		try(EventStream stream = rawDataRetrieval.getDataForPVS(new String[] { pvName }, TimeUtils.getPreviousPartitionLastSecond(lastMonth, PartitionGranularity.PARTITION_MONTH), TimeUtils.plusDays(TimeUtils.now(), 31), null)) {
 			long lastEvEpoch = 0;
 			if(stream != null) {
 				for(Event e : stream) {

@@ -116,9 +116,10 @@ public class FailoverRetrievalTest {
         RawDataRetrievalAsEventStream rawDataRetrieval =
                 new RawDataRetrievalAsEventStream(applURL + "/retrieval/data/getData.raw");
         long rtvlEventCount = 0;
+        // The request begins one second before the generated month, so that it holds the whole month on any date.
         try (EventStream stream = rawDataRetrieval.getDataForPVS(
                 new String[] {pvName},
-                TimeUtils.minusDays(TimeUtils.now(), 90),
+                TimeUtils.getPreviousPartitionLastSecond(lastMonth, PartitionGranularity.PARTITION_MONTH),
                 TimeUtils.plusDays(TimeUtils.now(), 31),
                 null)) {
             long lastEvEpoch = 0;
@@ -171,13 +172,14 @@ public class FailoverRetrievalTest {
         logger.info("Changed " + pvName + " to a merge dedup plugin");
     }
 
-    private void testMergedRetrieval() throws Exception {
+    private void testMergedRetrieval(Instant lastMonth) throws Exception {
         RawDataRetrievalAsEventStream rawDataRetrieval =
                 new RawDataRetrievalAsEventStream("http://localhost:17665/retrieval/data/getData.raw");
         long rtvlEventCount = 0;
+        // The request begins one second before the generated month, so that it holds the whole month on any date.
         try (EventStream stream = rawDataRetrieval.getDataForPVS(
                 new String[] {pvName},
-                TimeUtils.minusDays(TimeUtils.now(), 90),
+                TimeUtils.getPreviousPartitionLastSecond(lastMonth, PartitionGranularity.PARTITION_MONTH),
                 TimeUtils.plusDays(TimeUtils.now(), 31),
                 null)) {
             long lastEvEpoch = 0;
@@ -219,6 +221,6 @@ public class FailoverRetrievalTest {
         tCount = dCount + oCount;
 
         changeMTSForDest();
-        testMergedRetrieval();
+        testMergedRetrieval(lastMonth);
     }
 }
