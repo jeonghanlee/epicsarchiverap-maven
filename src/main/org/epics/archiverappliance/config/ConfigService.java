@@ -9,6 +9,7 @@ package org.epics.archiverappliance.config;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -319,6 +320,41 @@ public interface ConfigService {
 	 * @param pvName The name of PV. 
 	 */
 	public void removePVFromCluster(String pvName);
+
+	/**
+	 * Wait until the changes of the configuration of the names are in the configuration database: those of a PV, of its archive
+	 * request and of an alias, a removal among them.
+	 * @param names The names of PVs and aliases.
+	 * @param limit The longest time to wait.
+	 * @return the names with a change that is not in the database, empty when every change is.
+	 */
+	default List<String> awaitConfigurationWritten(Collection<String> names, Duration limit) {
+		return List.of();
+	}
+
+	/**
+	 * Whether a change of the configuration that is not in the configuration database now is lost, because the appliance stops.
+	 * @return true from the end of the writing on
+	 */
+	default boolean areUnwrittenChangesLost() {
+		return false;
+	}
+
+	/**
+	 * The changes of the configuration that are not in the configuration database yet.
+	 * @return their number
+	 */
+	default int getUnwrittenChangeCount() {
+		return 0;
+	}
+
+	/**
+	 * The age of the oldest change of the configuration that is not in the configuration database yet.
+	 * @return the age in seconds, 0 without such a change
+	 */
+	default long getOldestUnwrittenChangeSeconds() {
+		return 0;
+	}
 
 	
 	/**

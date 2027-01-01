@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.URLEncoder;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -98,6 +100,9 @@ public class ChangeArchivalParamsAction implements BPLAction {
 						+ "&useDBEProperties=" + Boolean.toString(typeInfo.isUseDBEProperties());
 				JSONObject pvStatus = GetUrlContent.getURLContentAsJSONObject(pvStatusURLStr);
 				if(pvStatus != null && !pvStatus.equals("")) {
+					@SuppressWarnings("unchecked")
+					Map<String, Object> answer = pvStatus;
+					ConfigurationAnswer.confirm(configService, List.of(pvName), answer);
 					try(PrintWriter out = resp.getWriter()) {
 						out.println(JSONValue.toJSONString(pvStatus));
 					}
@@ -105,6 +110,13 @@ public class ChangeArchivalParamsAction implements BPLAction {
 					try(PrintWriter out = resp.getWriter()) {
 						infoValues.put("validation", "Unable to change the archival parameters for " + pvName);
 						out.println(JSONValue.toJSONString(infoValues));
+					}
+				}
+			} else {
+				Map<String, String> unsaved = ConfigurationAnswer.unlessWritten(configService, List.of(pvName));
+				if(unsaved != null) {
+					try(PrintWriter out = resp.getWriter()) {
+						out.println(JSONValue.toJSONString(unsaved));
 					}
 				}
 			}

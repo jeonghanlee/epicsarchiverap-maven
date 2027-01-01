@@ -8,6 +8,7 @@ import {
     daysText,
     droppedTotals,
     etlTiers,
+    judgeConfiguration,
     judgeConnections,
     judgeDropped,
     judgeEtl,
@@ -51,6 +52,7 @@ function rowsFor(appliance, data) {
     const dropped = judgeDropped(data.droppedTotals);
     const write = judgeWrite(measures);
     const etl = judgeEtl(etlTiers(measures));
+    const configuration = judgeConfiguration(appliance);
     const bytesPerSecond = number(appliance.dataRate);
     const storage = judgeStorage(data.storage, bytesPerSecond);
     const total = number(appliance.pvCount);
@@ -248,6 +250,28 @@ function rowsFor(appliance, data) {
             ],
             link: "Processes",
             href: "operations.html#processes",
+        },
+        {
+            item: "Configuration saved",
+            now: configuration.changes === null ? "?" : configuration.changes ? `${count(configuration.changes, "change")} waiting` : "all changes",
+            kind: configuration.kind,
+            detail:
+                configuration.text ||
+                (configuration.changes
+                    ? `${count(configuration.changes, "change")} ${configuration.changes === 1 ? "is" : "are"} being written to the database.`
+                    : "Every change of a PV is in the configuration database."),
+            card: [
+                "Configuration saved: does the database hold every change?",
+                [
+                    ["In short", "The management keeps the settings of every PV in its database and reads them at its start; a change that is not there is lost at a stop."],
+                    ["What it shows", "The changes, such as a new PV, a pause or a removal, that are not in the database yet. Each is tried again until it is written."],
+                    ["Normal", `No change waits, or none has waited for ${THRESHOLDS.unsavedAttentionSeconds} s.`],
+                    ["Attention", `A change has waited for ${THRESHOLDS.unsavedAttentionSeconds} s or longer.`],
+                    ["What to do", "Do not stop the management. Check that the database runs and that its disk has space and answers; the log of the management names the change and the reason."],
+                ],
+            ],
+            link: "Configuration in effect",
+            href: "operations.html#configuration",
         },
     ];
     return { rows, connection, dropped, write, etl, storage, retrievalDown, stopped };

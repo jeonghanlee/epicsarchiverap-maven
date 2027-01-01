@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.URLEncoder;
 import java.util.HashMap;
+import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -150,6 +151,7 @@ public class RenamePVAction implements BPLAction {
 			}
 			infoValues.put("status", "ok");
 			infoValues.put("desc", "Successfully renamed PV " + currentPVName + " to " + newPVName);
+			ConfigurationAnswer.confirm(configService, List.of(newPVName), infoValues);
 			out.println(JSONValue.toJSONString(infoValues));
 		} catch(Exception ex) { 
 			String msg = "Exception while renaming PV  " + currentPVName + " to " + newPVName + " " + ex.getMessage();

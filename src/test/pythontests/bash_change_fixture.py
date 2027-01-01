@@ -53,6 +53,12 @@ def validation(text):
     return {"validation": text}
 
 
+def unsaved(answer):
+    """The answer of a change that is in effect and not in the configuration database yet, in place of its ok."""
+    answer = {name: value for name, value in answer.items() if name != "status"}
+    return {**answer, "saved": "no", "validation": "The change is in effect, but it is not in the configuration database after 30 s."}
+
+
 def pending(pv, age=None):
     """One row of getNeverConnectedPVs; age in seconds, or None for a row without the epoch field."""
     row = {"requestTime": "Dec/20/2026 20:59:02 PST", "reason": "", "appliance": "appliance0", "pvName": pv,

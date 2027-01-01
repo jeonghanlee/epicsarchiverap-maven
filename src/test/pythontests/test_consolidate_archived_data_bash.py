@@ -2,7 +2,7 @@
 
 import unittest
 
-from bash_change_fixture import Answer, ChangeScriptCase, NO_STATUS, consolidate_ok, pause_ok, resume_ok, state, validation
+from bash_change_fixture import Answer, ChangeScriptCase, NO_STATUS, consolidate_ok, pause_ok, resume_ok, state, unsaved, validation
 
 
 class Test(ChangeScriptCase):
@@ -21,6 +21,14 @@ class Test(ChangeScriptCase):
         self.assertEqual(self.actions(), ["getPVStatus", "pauseArchivingPV", "getPVStatus", "consolidateDataForPV",
                                           "resumeArchivingPV", "getPVStatus"])
         self.assertEqual(self.requests[3][2], {"pv": "T:a", "storage": "MTS"})
+
+    def test_a_change_that_is_not_saved_yet_is_in_effect_and_warned_of(self):
+        self.serve([state("T:a", "Being archived"), state("T:a", "Paused"), state("T:a", "Being archived")],
+                   pause=Answer(unsaved(pause_ok("T:a"))), resume=Answer(unsaved(resume_ok("T:a"))))
+        result = self.cli(self.url, "MTS", "--pv", "T:a")
+        self.assertEqual((result.returncode, result.stdout), (0, "T:a: consolidated into MTS\n"), result.stderr)
+        self.assertEqual(result.stderr, "".join(f"warning: {action}: The change is in effect, but it is not in the configuration database after 30 s.\n"
+                                                for action in ("pauseArchivingPV", "resumeArchivingPV")))
 
     def test_a_pv_that_was_paused_is_not_resumed(self):
         self.serve([state("T:a", "Paused")])

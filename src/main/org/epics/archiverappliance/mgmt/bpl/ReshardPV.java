@@ -311,7 +311,7 @@ public class ReshardPV implements BPLAction {
 		String deleteURL = srcApplianceInfo.getMgmtURL() + "/deletePV?pv=" + URLEncoder.encode(srcPVName, "UTF-8") + "&deleteData=true";
 		logger.info("Deleting original PV from system using " + deleteURL);
 		JSONObject deleteStatus =  GetUrlContent.getURLContentAsJSONObject(deleteURL);
-		if(deleteStatus == null || deleteStatus.equals("") || !deleteStatus.containsKey("status") || !((String)deleteStatus.get("status")).equalsIgnoreCase("ok")) {
+		if(!ConfigurationAnswer.inEffect(deleteStatus)) {
 			logger.error("Invalid status deleting original PV from system using " + deleteURL);
 			infoValues.put("deleteOriginal", "failed");
 		} else { 
@@ -325,7 +325,7 @@ public class ReshardPV implements BPLAction {
 				+ URLEncoder.encode(srcPVName, "UTF-8");
 		logger.info("Renaming temporary PV from system using " + renameURL);
 		JSONObject renameStatus =  GetUrlContent.getURLContentAsJSONObject(renameURL);
-		if(renameStatus == null || renameStatus.equals("") || !renameStatus.containsKey("status") || !((String)renameStatus.get("status")).equalsIgnoreCase("ok")) {
+		if(!ConfigurationAnswer.inEffect(renameStatus)) {
 			logger.error("Invalid status renaming temporary PV using " + renameURL);
 			try(PrintWriter out = resp.getWriter()) {
 				infoValues.put("status", "Rename failed");
@@ -341,6 +341,7 @@ public class ReshardPV implements BPLAction {
 				infoValues.put("status", "ok");
 				infoValues.put("desc", "Successfully assigned " + srcPVName + " to appliance " + destApplianceIdentity);
 				infoValues.put("renameTemporary", "ok");
+				ConfigurationAnswer.confirm(configService, List.of(srcPVName, destPVName), infoValues);
 				out.println(JSONValue.toJSONString(infoValues));
 				return;
 			}

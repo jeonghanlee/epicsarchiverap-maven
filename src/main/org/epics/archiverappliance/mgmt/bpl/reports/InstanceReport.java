@@ -41,6 +41,8 @@ public class InstanceReport implements BPLAction {
                         "MGMT_uptime",((String) mgmtMetrics.get("uptime")).substring(2)
                         .replaceAll("(\\d[HMS])(?!$)", "$1 ")
                         .toLowerCase());
+                applianceInfo.put("MGMT_unsavedChanges", (String) mgmtMetrics.get("unsavedChanges"));
+                applianceInfo.put("MGMT_oldestUnsavedSeconds", (String) mgmtMetrics.get("oldestUnsavedSeconds"));
 
                 // The getApplianceMetrics here is not a typo. We redisplay some of the appliance metrics in this page.
                 JSONObject engineMetrics =

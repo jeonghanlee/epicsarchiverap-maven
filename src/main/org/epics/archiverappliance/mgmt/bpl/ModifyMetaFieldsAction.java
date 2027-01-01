@@ -5,6 +5,7 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -127,6 +128,7 @@ public class ModifyMetaFieldsAction implements BPLAction {
 			HashMap<String, String> ret = new HashMap<String, String>();
 			ret.put("pvName", pvName);
 			ret.put("fields", typeInfo.obtainArchiveFieldsAsString());
+			ConfigurationAnswer.confirm(configService, List.of(pvName), ret);
 			JSONValue.writeJSONString(ret, out);
 		}		
 	}

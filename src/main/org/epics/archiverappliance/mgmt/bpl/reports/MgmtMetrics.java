@@ -40,6 +40,8 @@ public class MgmtMetrics implements Metrics {
         // The uptime of the JVM is an elapsed time, read from the runtime and not as the difference of two wall clock readings.
         Duration vmInterval = Duration.ofMillis(ManagementFactory.getRuntimeMXBean().getUptime());
         result.put("uptime", vmInterval.toString());
+        result.put("unsavedChanges", Integer.toString(configService.getUnwrittenChangeCount()));
+        result.put("oldestUnsavedSeconds", Long.toString(configService.getOldestUnwrittenChangeSeconds()));
         return result;
     }
 }

@@ -63,7 +63,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url", type=bpl_url, help="explicit management URL ending in /bpl")
     parser.add_argument("--timeout", type=positive_timeout, default=DEFAULT_TIMEOUT,
-                        help="connect/read timeout, greater than 0 and at most 86400 seconds (default: 30)")
+                        help="connect/read timeout, greater than 0 and at most 86400 seconds (default: 60)")
     parser.add_argument("--onlyNA", action="store_true", help="include only literal connectionLostAt=N/A")
     parser.add_argument("--noNA", action="store_true", help="exclude literal connectionLostAt=N/A")
     args = parser.parse_args(argv)

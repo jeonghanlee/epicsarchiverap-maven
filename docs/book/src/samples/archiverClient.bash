@@ -14,7 +14,8 @@ readonly ARC_EXIT_OK=0
 readonly ARC_EXIT_FAILED=1
 readonly ARC_EXIT_USAGE=2
 readonly ARC_EXIT_INCOMPLETE=3
-readonly ARC_DEFAULT_TIMEOUT=30
+# A change waits up to 30 s for the configuration database before the appliance answers.
+readonly ARC_DEFAULT_TIMEOUT=60
 readonly ARC_MAX_TIMEOUT=86400
 readonly ARC_JSON_TYPE="application/json"
 
@@ -44,11 +45,19 @@ length == 1 and (.[0]
     and (.starttls | . == null or type == "boolean")
     and (.netrc_file | . == null or (type == "string" and length > 0)))'
 
-# Prints one diagnostic line on stderr with bytes outside printable ASCII shown as "?".
-arc_error() {
+# Prints one line with its label on stderr, with bytes outside printable ASCII shown as "?".
+arc_diagnostic() {
     local LC_ALL=C
-    local message="$*"
-    printf 'error: %s\n' "${message//[^[:print:]]/?}" >&2
+    local label="$1" message="$2"
+    printf '%s: %s\n' "$label" "${message//[^[:print:]]/?}" >&2
+}
+
+arc_error() {
+    arc_diagnostic error "$*"
+}
+
+arc_warning() {
+    arc_diagnostic warning "$*"
 }
 
 # Fails unless every external tool the clients use is on PATH.
@@ -241,7 +250,9 @@ arc_unanswered() {
 
 # Sends one change request with GET and reads its answer.
 # Usage: arc_change <timeout> <outfile> <base> <action> [name=value...]
-# Returns 0 when the answer is one JSON object whose "status" is "ok". Returns 1 when the
+# Returns 0 when the answer is one JSON object whose "status" is "ok", or whose "saved" is "no":
+# that change is in effect and not in the configuration database yet, which stderr says with the
+# text of the appliance. Returns 1 when the
 # appliance refused the change: HTTP 400, 404 or 500, a "validation" text or another
 # "status"; the reason goes to stderr. Returns 3 when the outcome is not known: a request that
 # was sent and not answered (a timeout or a broken connection), or an HTTP 200 answer that says
@@ -255,11 +266,16 @@ arc_change() {
     fi
     kind="$(jq -r -s 'if length != 1 or (.[0] | type) != "object" then "unknown"
         elif .[0].status == "ok" then "ok"
+        elif .[0].saved == "no" then "unsaved: \(.[0].validation)"
         elif (.[0].validation | type) == "string" then "refused: " + .[0].validation
         elif (.[0].status | type) == "string" then "refused: status " + .[0].status
         else "unknown" end' "$outfile" 2>/dev/null)" || kind=unknown
     case "$kind" in
         ok)
+            return 0
+            ;;
+        unsaved:*)
+            arc_warning "$action: ${kind#unsaved: }"
             return 0
             ;;
         refused:*)
@@ -300,18 +316,22 @@ arc_same_json() {
 
 # Posts a complete PVTypeInfo with override=true and confirms it: the answer and a second read
 # must both equal the document sent, so that only the fields the caller changed differ from
-# the document it read. A change made by someone else between the read and the post is overwritten.
+# the document it read. HTTP 503 is the answer to a change that is in effect and not in the
+# configuration database yet: the second read alone confirms it, and stderr says so. A change made by someone else between the read and the post is overwritten.
 # Usage: arc_typeinfo_put <timeout> <base> <pv> <jsonfile>
 # The work files are written beside <jsonfile>. Returns 0 when stored and confirmed, 1 when the
 # appliance refused with HTTP 400, 404 or 500, 3 when the outcome is not known,
 # 4 when the post was not sent because no connection could be made.
 arc_typeinfo_put() {
-    local timeout="$1" base="$2" pv="$3" jsonfile="$4"
-    if ! arc_post_json "$timeout" "$jsonfile.answer" "$base" putPVTypeInfo "$jsonfile" "pv=$pv" override=true; then
-        arc_unanswered putPVTypeInfo
-        return $?
-    fi
-    if ! arc_same_json "$jsonfile" "$jsonfile.answer"; then
+    local timeout="$1" base="$2" pv="$3" jsonfile="$4" unsaved=0
+    if ! arc_post_json "$timeout" "$jsonfile.answer" "$base" putPVTypeInfo "$jsonfile" "pv=$pv" override=true 2>"$jsonfile.err"; then
+        if [[ "$ARC_HTTP_STATUS" != 503 ]]; then
+            cat "$jsonfile.err" >&2
+            arc_unanswered putPVTypeInfo
+            return $?
+        fi
+        unsaved=1
+    elif ! arc_same_json "$jsonfile" "$jsonfile.answer"; then
         arc_error "the answer of putPVTypeInfo differs from the document sent; its outcome is not known"
         return 3
     fi
@@ -319,6 +339,9 @@ arc_typeinfo_put() {
         || ! arc_same_json "$jsonfile" "$jsonfile.readback"; then
         arc_error "the PVTypeInfo read back differs from the document sent; its outcome is not known"
         return 3
+    fi
+    if (( unsaved )); then
+        arc_warning "putPVTypeInfo: the change of $pv is in effect, but it is not in the configuration database yet"
     fi
 }
 

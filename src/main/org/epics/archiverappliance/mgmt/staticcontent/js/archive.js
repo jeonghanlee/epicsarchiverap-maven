@@ -435,10 +435,25 @@ function afterAction() {
     poll();
 }
 
-/** One sentence for the answers of a call on several PVs; a PV that did not answer ok is counted as left. */
+/** The answers of a call on several PVs: ok counts the changes in effect, notSaved is a sentence on those not in the database yet, left the others. */
 function counted(results) {
-    const ok = results.filter((item) => item && item.status === "ok").length;
-    return { ok, left: results.length - ok };
+    const unsaved = results.filter(api.isUnsaved).length;
+    const ok = results.filter((item) => item && item.status === "ok").length + unsaved;
+    const notSaved = unsaved ? ` ${unsaved === 1 ? "1 change is" : `${unsaved} changes are`} not in the configuration database yet.` : "";
+    return { ok, notSaved, left: results.length - ok };
+}
+
+/** Cancels the request of a row; a request that is cancelled and not saved yet is cancelled, and its note says the rest. */
+async function cancelRequest(row) {
+    row.note = "The request was cancelled.";
+    try {
+        await api.pvAction("../bpl/abortArchivingPV", row.name);
+    } catch (error) {
+        row.note = error.inEffect ? error.message : "";
+        if (!error.inEffect) {
+            throw error;
+        }
+    }
 }
 
 /** Resumes held requests: the engine searches for the names again. */
@@ -463,8 +478,7 @@ async function cancel(list) {
     const failed = [];
     for (const row of list) {
         try {
-            await api.pvAction("../bpl/abortArchivingPV", row.name);
-            row.note = "The request was cancelled.";
+            await cancelRequest(row);
             done += 1;
         } catch (error) {
             failed.push(`${row.name}: ${error.message}`);
@@ -484,8 +498,10 @@ async function pauseOrResume(list, kind) {
     }
     try {
         const results = await api.bulk(kind === "pause" ? "../bpl/pauseArchivingPV" : "../bpl/resumeArchivingPV", wanted.map((row) => row.name));
-        const { ok, left } = counted(results);
-        say(`${verb} ${ok}.${left + skipped ? ` Left ${left + skipped} unchanged.` : ""}`, ok === 0);
+        const { ok, notSaved } = counted(results);
+        const failed = results.filter((row) => row.status !== "ok" && !api.isUnsaved(row));
+        const why = failed.length ? ` ${failed.length} failed (first: ${failed[0].pvName}: ${api.reasonOf(failed[0]) || "no reason given"}).` : "";
+        say(`${verb} ${ok}.${why}${skipped ? ` Left ${skipped} unchanged.` : ""}${notSaved}`, ok === 0 || why !== "" || notSaved !== "");
     } catch (error) {
         say(`${kind === "pause" ? "Pause" : "Resume"} failed: ${error.message}`, true);
     }
@@ -508,6 +524,7 @@ async function stopSelected() {
     const other = stopTargets.length - pending.length - running.length - paused.length;
     $("stopDialog").close();
     const parts = [];
+    let unsaved = "";
     let isError = false;
     try {
         if (running.length) {
@@ -516,7 +533,8 @@ async function stopSelected() {
         const removable = running.concat(paused);
         if (removable.length) {
             const results = await api.bulk("../bpl/deletePV", removable.map((row) => row.name), { deleteData });
-            const { ok, left } = counted(results);
+            const { ok, notSaved, left } = counted(results);
+            unsaved = notSaved;
             parts.push(`Stopped ${ok} PV${ok === 1 ? "" : "s"}${deleteData === "true" && ok ? " and deleted their stored data" : ""}`);
             if (left) {
                 parts.push(`${left} could not be stopped`);
@@ -535,8 +553,7 @@ async function stopSelected() {
         let cancelled = 0;
         for (const row of pending) {
             try {
-                await api.pvAction("../bpl/abortArchivingPV", row.name);
-                row.note = "The request was cancelled.";
+                await cancelRequest(row);
                 cancelled += 1;
             } catch (error) {
                 parts.push(`${row.name} could not be cancelled: ${error.message}`);
@@ -550,7 +567,7 @@ async function stopSelected() {
     if (other) {
         parts.push(`left ${other} that ${other === 1 ? "is" : "are"} not archived`);
     }
-    say(`${parts.join("; ")}.`, isError);
+    say(`${parts.join("; ")}.${unsaved}`, isError || unsaved !== "");
     afterAction();
 }
 

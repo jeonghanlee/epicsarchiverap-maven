@@ -5,6 +5,7 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.net.URLEncoder;
 import java.util.HashMap;
+import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -76,6 +77,7 @@ public class SkipAliasCheckAction implements BPLAction {
 
 		HashMap<String, String> status = new HashMap<String, String>();
 		status.put("status", "ok");
+		ConfigurationAnswer.confirm(configService, List.of(pvName), status);
 		try(PrintWriter out = resp.getWriter()) {
 			out.println(JSONValue.toJSONString(status));
 		}

@@ -10,6 +10,7 @@ package org.epics.archiverappliance.mgmt.bpl;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.HashMap;
+import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -51,6 +52,7 @@ public class AbortArchiveRequestForAppliance implements BPLAction {
 			boolean abortedPVWorkflow = configService.getMgmtRuntimeState().abortPVWorkflow(pvName);
 			infoValues.put("status", abortedPVWorkflow ? "ok" : "no");
 			infoValues.put("desc", "Aborted request for archiving PV " + pvName);
+			if(abortedPVWorkflow) ConfigurationAnswer.confirm(configService, List.of(pvName), infoValues);
 			out.println(JSONValue.toJSONString(infoValues));
 		}
 	}

@@ -14,7 +14,8 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 from listArchivedPVs import bpl_url, positive_timeout
 
-DEFAULT_TIMEOUT = 30.0
+# A change waits up to 30 s for the configuration database before the appliance answers.
+DEFAULT_TIMEOUT = 60.0
 FIELD_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 STATUS_VALUES = {
     "Not being archived", "Initial sampling", "Appliance assigned",
@@ -35,7 +36,7 @@ def parser_for(description, file_help="UTF-8 file with one explicit PV per line"
     parser.add_argument("bpl_url", type=bpl_url, help="explicit management base URL ending in /bpl")
     parser.add_argument("file", type=Path, help=file_help)
     parser.add_argument("--timeout", type=positive_timeout, default=DEFAULT_TIMEOUT,
-                        help="connect/read timeout, greater than 0 and at most 86400 seconds (default: 30)")
+                        help="connect/read timeout, greater than 0 and at most 86400 seconds (default: 60)")
     return parser
 
 
@@ -116,6 +117,11 @@ def result_row(body):
     return row
 
 
+def unsaved(row):
+    """The sentence of a change that is in effect and not in the configuration database yet, or None."""
+    return row.get("validation") if row.get("saved") == "no" else None
+
+
 def normalized(name):
     for prefix in ("ca://", "pva://"):
         if name.startswith(prefix):
@@ -136,10 +142,10 @@ def check_disjoint(parser, records, roles=None):
         seen[key] = location if roles else line
 
 
-def diagnostic(message):
+def diagnostic(message, label="error"):
     safe = str(message).encode("ascii", "backslashreplace").decode("ascii")
     safe = "".join(c if 32 <= ord(c) <= 126 else f"\\x{ord(c):02x}" for c in safe)
-    print(f"error: {safe}", file=sys.stderr)
+    print(f"{label}: {safe}", file=sys.stderr)
 
 
 def print_results(rows, failures, headers=("PV Name", "Status")):
@@ -227,23 +233,37 @@ def pause_resume_result(body, target, pause):
     if row["pvName"] != target:
         raise ClientError("response identifies another PV")
     for key, value in row.items():
-        if key.endswith("validation") and not isinstance(value, str):
+        if key.endswith("validation") and value is not None and not isinstance(value, str):
             raise ClientError(f"expected a string {key}")
         if key.endswith("status"):
             text_field(value, key)
-    if row.get("validation"):
+    if row.get("validation") and not unsaved(row):
         if "status" in row or any(key.startswith(("engine_", "etl_")) for key in row):
             raise ClientError(f"contradictory rejection: {row['validation']}")
         return row["validation"]
     for component in ("", "engine_", "etl_") if pause else ("", "engine_"):
         if row.get(component + "pvName") != target:
             raise ClientError(f"missing or wrong {component}pvName")
+        if not component and unsaved(row):
+            continue
+        if not component and "status" not in row and isinstance(row.get("desc"), str):
+            reasons = (row["desc"], row.get("engine_validation"), row.get("etl_validation"))
+            raise ClientError("; ".join(filter(None, reasons)))
         if row.get(component + "validation"):
             raise ClientError(row[component + "validation"])
         if row.get(component + "status") != "ok":
             raise ClientError(f"{component}status did not confirm success: {row.get(component + 'status')}; "
                               f"{row.get(component + 'desc', '')}")
     return None
+
+
+def accepted_status(status, name, row):
+    """The status of an accepted change; one that is not saved yet is named on stderr and in the status."""
+    sentence = unsaved(row)
+    if sentence is None:
+        return status
+    diagnostic(f"{name}: {sentence}", "warning")
+    return status + ", not saved yet"
 
 
 def pause_resume_main(pause, argv=None):
@@ -271,7 +291,7 @@ def pause_resume_main(pause, argv=None):
             if rejection:
                 status = "Rejected"
                 raise ClientError(rejection)
-            status = verb.capitalize() + " accepted"
+            status = accepted_status(verb.capitalize() + " accepted", original, result_row(body))
         except ClientError as exc:
             failures += 1
             diagnostic(f"{original}: {status}: {exc}; check actual status before retrying")

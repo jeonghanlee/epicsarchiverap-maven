@@ -217,6 +217,12 @@ When a store runs full, ETL follows the `OutOfSpaceHandling` key
   and the space of each store as PVs over PVAccess, which a control system
   client reads and the appliance can archive
   ([Status PVs of the appliance](status-pvs.md)).
+- **Configuration not saved**, from the row Configuration saved of the System
+  Overview. While a change waits for 30 s or longer the row asks for
+  attention: do not stop mgmt, check that the database runs and that its disk
+  has space and answers, and read the reason in the log of mgmt. The row
+  returns to Normal when the change is written
+  ([Persistence](persistence.md#when-a-change-is-in-the-database)).
 - **Disconnected PVs**, from the **Disconnected now** selection of the
   Show list or the `getCurrentlyDisconnectedPVs` call. Pausing PVs that
   stay disconnected, and resuming paused PVs that are alive again,

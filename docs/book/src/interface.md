@@ -299,7 +299,8 @@ with the rows of the last pass and the rows over time, and the rates
 measured at the archive requests of this appliance with their change
 since the capacity plan. Processes shows the heap now and the floor of
 each process, the heap charts and the load of the host. Configuration in
-effect lists the settings and the thresholds; the basis of the thresholds
+effect lists the changes that are not in the configuration database, the
+settings and the thresholds; the basis of the thresholds
 is in its card. The Samples lost section lists the four reports of dropped
 samples with the cause, the number of PVs, the worst PV, the sum and the
 remedy of each: a wrong time stamp asks for the clock of the IOC; a buffer
@@ -328,6 +329,7 @@ reported and is never shown as Normal.
 | An ETL pass | Overran its interval, late, or a failed job | Busy for 200 % of its interval | The measures the ETL reports |
 | Dropped samples | None | Any PV in the four dropped-event reports | A dropped sample is lost data |
 | Components | Different versions | A component is not running | The appliance status and version reports |
+| Configuration saved | A change of a PV waits for the database for 30 s or longer | None | The time a call waits for the database before it answers without `ok` |
 
 The cards name no setting; where a remedy is one, they name the
 administrator. The seconds of write delay a sample buffer absorbs are

@@ -1,0 +1,54 @@
+{
+ "about": "One row for each system check of the configuration database (command.bash). intended and also name the checks that fail; every row runs all three.",
+ "tree": "src/main",
+ "mutations": [
+  {
+   "id": "some-not-written",
+   "file": "org/epics/archiverappliance/config/DefaultConfigService.java",
+   "old": "persistanceLayer::putTypeInfo",
+   "new": "(name, value) -> {\n            if (!name.endsWith(\"7\")) persistanceLayer.putTypeInfo(name, value);\n        }",
+   "intended": [
+    "W1"
+   ],
+   "also": [],
+   "mutation": "the PVs whose name ends in 7 are not written",
+   "reason": "SAVED:07, SAVED:17, SAVED:27 and SAVED:37 are missing in the database and after the restart; the other PVs queue behind the held sync, and SAVED:01 and SAVED:02 are written"
+  },
+  {
+   "id": "paused-not-written-at-first",
+   "file": "org/epics/archiverappliance/config/DefaultConfigService.java",
+   "old": "persistanceLayer::putTypeInfo",
+   "new": "(name, value) -> {\n            if (!name.equals(\"SAVED:01\") || value.isPaused()) persistanceLayer.putTypeInfo(name, value);\n        }",
+   "intended": [
+    "W1"
+   ],
+   "also": [],
+   "mutation": "the PV that is paused later is not written when it is archived",
+   "reason": "SAVED:01 is missing in the database before the stop; its pause writes it, so it is paused after the restart as W2 expects"
+  },
+  {
+   "id": "removal-not-written",
+   "file": "org/epics/archiverappliance/config/DefaultConfigService.java",
+   "old": "() -> persistanceLayer.deleteTypeInfo(pvName)",
+   "new": "() -> {}",
+   "intended": [
+    "W2"
+   ],
+   "also": [],
+   "mutation": "a removal does not reach the database",
+   "reason": "after the restart SAVED:02 is back, paused as before its removal"
+  },
+  {
+   "id": "number-not-reported",
+   "file": "org/epics/archiverappliance/mgmt/bpl/reports/MgmtMetrics.java",
+   "old": "Integer.toString(configService.getUnwrittenChangeCount())",
+   "new": "\"0\"",
+   "intended": [
+    "W3"
+   ],
+   "also": [],
+   "mutation": "the management reports no change that waits",
+   "reason": "the most changes read while a sync is held are 0"
+  }
+ ]
+}

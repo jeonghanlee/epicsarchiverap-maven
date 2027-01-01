@@ -150,6 +150,18 @@ class RenameClientTest(unittest.TestCase):
         self.assertEqual([(r["method"], r["params"], r["payload"]) for r in self.mutations()], [
             ("GET", {"pv": [a], "newname": [b]}, None) for a, b in (("TEST:A", "TEST:X"), ("TEST:B", "TEST:Y"))])
 
+    def test_a_change_that_is_not_saved_yet_is_accepted_and_warned_of(self):
+        sentence = "The change of TEST:A is in effect, but it is not in the configuration database after 30 s."
+        self.responses["TEST:A"] = {"desc": "Copied", "saved": "no", "validation": sentence}
+        result = self.cli()
+        self.check(result, 0, f"warning: TEST:A -> TEST:X: {sentence}")
+        self.assertIn("Rename accepted, not saved yet", result.stdout)
+        self.file.write_text("TEST:A\nTEST:B\n")
+        self.responses["TEST:A"] = [{"pvName": "TEST:A", "status": "Already submitted", "saved": "no", "validation": sentence}]
+        result = self.cli(script="archivePVList.bash")
+        self.check(result, 0, f"warning: TEST:A: {sentence}")
+        self.assertIn("Already submitted", result.stdout)
+
     def test_canonical_aliases_and_literal_hash_encoding(self):
         self.aliases = [{"aliasName": "TEST:alias", "srcPVName": "TEST:A"},
                         {"aliasName": "TEST:dest", "srcPVName": "TEST:X"}]

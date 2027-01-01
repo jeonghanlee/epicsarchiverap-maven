@@ -43,7 +43,7 @@ public class SQLitePersistenceTest {
     private static final String APPLIANCE = "appliance0";
 
     private static Path dbFile;
-    static String jdbcUrl;
+    public static String jdbcUrl;
 
     @BeforeAll
     public static void setupDatabase() throws Exception {

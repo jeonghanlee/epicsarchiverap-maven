@@ -373,7 +373,7 @@ public class AppendAndAliasPV implements BPLAction {
 			String deleteURL = newerApplianceInfo.getMgmtURL() + "/deletePV?pv=" + URLEncoder.encode(newerPVName, "UTF-8") + "&deleteData=true";
 			logger.info("Deleting newer PV from system using " + deleteURL);
 			JSONObject deleteStatus =  GetUrlContent.getURLContentAsJSONObject(deleteURL);
-			if(deleteStatus == null || deleteStatus.equals("") || !deleteStatus.containsKey("status") || !((String)deleteStatus.get("status")).equalsIgnoreCase("ok")) {
+			if(!ConfigurationAnswer.inEffect(deleteStatus)) {
 				logger.error("Invalid status deleting newer PV from system using " + deleteURL);
 				infoValues.put("deleteNewer", "failed");
 			} else { 
@@ -387,7 +387,7 @@ public class AppendAndAliasPV implements BPLAction {
 					+ URLEncoder.encode(newerPVName, "UTF-8");
 			logger.info("Renaming temporary PV from system using " + renameURL);
 			JSONObject renameStatus =  GetUrlContent.getURLContentAsJSONObject(renameURL);
-			if(renameStatus == null || renameStatus.equals("") || !renameStatus.containsKey("status") || !((String)renameStatus.get("status")).equalsIgnoreCase("ok")) {
+			if(!ConfigurationAnswer.inEffect(renameStatus)) {
 				logger.error("Invalid status renaming temporary PV using " + renameURL);
 				try(PrintWriter out = resp.getWriter()) {
 					infoValues.put("status", "Rename failed");
@@ -407,7 +407,7 @@ public class AppendAndAliasPV implements BPLAction {
 			String deleteURL = olderApplianceInfo.getMgmtURL() + "/deletePV?pv=" + URLEncoder.encode(olderPVName, "UTF-8") + "&deleteData=true";
 			logger.info("Deleting older PV from system using " + deleteURL);
 			JSONObject deleteStatus =  GetUrlContent.getURLContentAsJSONObject(deleteURL);
-			if(deleteStatus == null || deleteStatus.equals("") || !deleteStatus.containsKey("status") || !((String)deleteStatus.get("status")).equalsIgnoreCase("ok")) {
+			if(!ConfigurationAnswer.inEffect(deleteStatus)) {
 				logger.error("Invalid status deleting older PV from system using " + deleteURL);
 				infoValues.put("deleteOlder", "failed");
 			} else { 
@@ -419,7 +419,7 @@ public class AppendAndAliasPV implements BPLAction {
 			String addAliasURL = newerApplianceInfo.getMgmtURL() + "/addAlias?pv=" + URLEncoder.encode(newerPVName, "UTF-8") + "&aliasname=" + URLEncoder.encode(olderPVName, "UTF-8");
 			logger.info("Deleting newer PV from system using " + addAliasURL);
 			JSONObject allAliasStatus =  GetUrlContent.getURLContentAsJSONObject(addAliasURL);
-			if(allAliasStatus == null || allAliasStatus.equals("") || !allAliasStatus.containsKey("status") || !((String)allAliasStatus.get("status")).equalsIgnoreCase("ok")) {
+			if(!ConfigurationAnswer.inEffect(allAliasStatus)) {
 				logger.error("Invalid status adding alias for older PV from system using " + addAliasURL);
 				infoValues.put("addAlias", "failed");
 			} else { 
@@ -431,6 +431,7 @@ public class AppendAndAliasPV implements BPLAction {
 		
 		try(PrintWriter out = resp.getWriter()) {
 			infoValues.put("status", "ok");
+			ConfigurationAnswer.confirm(configService, List.of(olderPVName, newerPVName, destPVName), infoValues);
 			out.println(JSONValue.toJSONString(infoValues));
 			return;
 		}

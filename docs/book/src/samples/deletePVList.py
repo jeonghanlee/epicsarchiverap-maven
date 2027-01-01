@@ -4,8 +4,8 @@
 import sys
 
 from archiverClient import (
-    ClientError, _request, diagnostic, operation_name, parser_for, print_results,
-    read_pvs, resolve_inputs,
+    ClientError, _request, accepted_status, diagnostic, operation_name, parser_for, print_results,
+    read_pvs, resolve_inputs, unsaved,
 )
 
 
@@ -16,6 +16,8 @@ def accepted(body):
     for field in ("validation", "desc", "description"):
         if field in body and not isinstance(body[field], str):
             raise ClientError(f"expected a string {field}")
+    if unsaved(body):
+        return
     if body.get("validation"):
         raise ClientError(body["validation"])
     if body.get("status") != "ok":
@@ -45,7 +47,7 @@ def main(argv=None):
             body = _request(args.bpl_url, "deletePV", args.timeout,
                             params={"pv": target, "deleteData": str(args.delete_data).lower()}, mutation=True)
             accepted(body)
-            status = "Delete accepted"
+            status = accepted_status("Delete accepted", original, body)
         except ClientError as exc:
             failures += 1
             diagnostic(f"{original}: Outcome unknown: {exc}; "

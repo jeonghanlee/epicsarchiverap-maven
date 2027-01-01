@@ -33,6 +33,7 @@ import java.io.InputStreamReader;
 import java.io.LineNumberReader;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -157,6 +158,7 @@ public class ArchivePVAction implements BPLAction {
 
         resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
         try (PrintWriter out = resp.getWriter()) {
+            long answerBy = System.nanoTime() + ConfigurationAnswer.LIMIT.toNanos();
             out.println("[");
             boolean isFirst = true;
             for (String pv : pvs) {
@@ -177,7 +179,8 @@ public class ArchivePVAction implements BPLAction {
                         null,
                         skipCapacityPlanning,
                         configService,
-                        fieldsAsPartOfStream);
+                        fieldsAsPartOfStream,
+                        answerBy);
             }
             out.println("]");
         }
@@ -221,6 +224,35 @@ public class ArchivePVAction implements BPLAction {
         return false;
     }
 
+    /** {@link #archivePV} with an answer that waits for the configuration database as long as that of any other request. */
+    public static void archivePV(
+            PrintWriter out,
+            String pvName,
+            boolean overridePolicyParams,
+            SamplingMethod overriddenSamplingMethod,
+            float overRiddenSamplingPeriod,
+            String controllingPV,
+            String policyName,
+            String alias,
+            boolean skipCapacityPlanning,
+            ConfigService configService,
+            List<String> fieldsArchivedAsPartOfStream)
+            throws IOException {
+        archivePV(
+                out,
+                pvName,
+                overridePolicyParams,
+                overriddenSamplingMethod,
+                overRiddenSamplingPeriod,
+                controllingPV,
+                policyName,
+                alias,
+                skipCapacityPlanning,
+                configService,
+                fieldsArchivedAsPartOfStream,
+                System.nanoTime() + ConfigurationAnswer.LIMIT.toNanos());
+    }
+
     /**
      * This is the main method for adding PVs into the archiver. All other entry points should eventually call this method.
      * @param out PrintWriter
@@ -234,6 +266,7 @@ public class ArchivePVAction implements BPLAction {
      * @param skipCapacityPlanning  By default false. However, if you want to skip capacity planning and assign to this appliance, set this to true.
      * @param configService ConfigService
      * @param fieldsArchivedAsPartOfStream  &emsp;
+     * @param answerBy The {@link System#nanoTime} until which the answer for a PV that is archived already waits for the configuration database.
      * @throws IOException  &emsp;
      */
     public static void archivePV(
@@ -247,7 +280,8 @@ public class ArchivePVAction implements BPLAction {
             String alias,
             boolean skipCapacityPlanning,
             ConfigService configService,
-            List<String> fieldsArchivedAsPartOfStream)
+            List<String> fieldsArchivedAsPartOfStream,
+            long answerBy)
             throws IOException {
         String fieldName = PVNames.getFieldName(pvName);
         boolean isStandardFieldName = false;
@@ -281,6 +315,7 @@ public class ArchivePVAction implements BPLAction {
         PVTypeInfo typeInfo = configService.getTypeInfoForPV(pvName);
         if (typeInfo != null) {
             logger.debug("We are already archiving this pv " + pvName + " and have a typeInfo");
+            List<String> changedNames = new LinkedList<String>();
             if (fieldName != null && !fieldName.isEmpty()) {
                 if (isStandardFieldName) {
                     logger.debug("Checking to see if field " + fieldName + " is being archived");
@@ -291,6 +326,7 @@ public class ArchivePVAction implements BPLAction {
                         typeInfo.addArchiveField(fieldName);
                         typeInfo.setModificationTime(TimeUtils.now());
                         configService.updateTypeInfoForPV(pvName, typeInfo);
+                        changedNames.add(pvName);
                         // If we determine we need to kick off a pause/resume; here's where we need to do it.
                     }
                 }
@@ -298,9 +334,15 @@ public class ArchivePVAction implements BPLAction {
 
             if (alias != null) {
                 configService.addAlias(alias, pvName);
+                changedNames.add(alias);
             }
 
-            out.println("{ \"pvName\": \"" + pvName + "\", \"status\": \"Already submitted\" }");
+            Duration left = Duration.ofNanos(Math.max(0, answerBy - System.nanoTime()));
+            List<String> unwritten = configService.awaitConfigurationWritten(changedNames, left);
+            out.println("{ \"pvName\": \"" + pvName + "\", \"status\": \"Already submitted\""
+                    + (unwritten.isEmpty() || configService.areUnwrittenChangesLost() ? "" : ", \"saved\": \"no\"")
+                    + (unwritten.isEmpty() ? "" : ", \"validation\": " + JSONValue.toJSONString(ConfigurationAnswer.message(configService, unwritten)))
+                    + " }");
             return;
         }
 
@@ -420,6 +462,7 @@ public class ArchivePVAction implements BPLAction {
 
             resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
             try (PrintWriter out = resp.getWriter()) {
+                long answerBy = System.nanoTime() + ConfigurationAnswer.LIMIT.toNanos();
                 out.println("[");
 
                 boolean isFirst = true;
@@ -466,7 +509,8 @@ public class ArchivePVAction implements BPLAction {
                             (String) pvArchiveParam.get("alias"),
                             skipCapacityPlanning,
                             configService,
-                            fieldsAsPartOfStream);
+                            fieldsAsPartOfStream,
+                            answerBy);
                 }
 
                 out.println("]");

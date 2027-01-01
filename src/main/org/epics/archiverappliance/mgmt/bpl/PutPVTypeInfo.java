@@ -6,6 +6,7 @@ import java.io.InputStreamReader;
 import java.io.LineNumberReader;
 import java.io.PrintWriter;
 import java.net.URLEncoder;
+import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -153,6 +154,12 @@ public class PutPVTypeInfo implements BPLAction {
 				}
 			} else { 
 				configService.updateTypeInfoForPV(pvName, updatedTypeInfo.typeInfo);			
+			}
+			if(!configService.awaitConfigurationWritten(List.of(pvName), ConfigurationAnswer.LIMIT).isEmpty()) {
+				resp.sendError(
+						configService.areUnwrittenChangesLost() ? HttpServletResponse.SC_INTERNAL_SERVER_ERROR : HttpServletResponse.SC_SERVICE_UNAVAILABLE,
+						ConfigurationAnswer.message(configService, List.of(pvName)));
+				return;
 			}
 		}
 

@@ -45,6 +45,7 @@ import org.epics.archiverappliance.common.TimeUtils;
 import org.epics.archiverappliance.config.PVTypeInfoEvent.ChangeType;
 import org.epics.archiverappliance.config.exception.AlreadyRegisteredException;
 import org.epics.archiverappliance.config.exception.ConfigException;
+import org.epics.archiverappliance.config.persistence.ConfigChangeWriter;
 import org.epics.archiverappliance.config.persistence.MySQLPersistence;
 import org.epics.archiverappliance.config.pubsub.PubSubEvent;
 import org.epics.archiverappliance.engine.ArchiveEngine;
@@ -77,6 +78,7 @@ import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -100,6 +102,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import javax.servlet.ServletContext;
 
 /**
@@ -170,6 +173,14 @@ public class DefaultConfigService implements ConfigService {
     protected Properties archapplproperties = new Properties();
     protected PVNameToKeyMapping pvName2KeyConverter = null;
     protected ConfigPersistence persistanceLayer;
+    /** The time a stop of mgmt gives the changes that are not in the database yet. */
+    private static final Duration WRITE_LIMIT_AT_STOP = Duration.ofSeconds(30);
+    /** The time a stop of mgmt gives the pass of the archive requests that runs. */
+    private static final Duration WORKFLOW_LIMIT_AT_STOP = Duration.ofSeconds(5);
+    /** Writes the changes of the configuration to the database in mgmt; null in the other components. */
+    protected ConfigChangeWriter changeWriter = null;
+    /** Held while the present state of a key is read and handed to the writer, so that no older state follows a newer one. */
+    private final Object saveLock = new Object();
     protected ConcurrentHashMap<String, LoadingCache<String, Boolean>> failoverPVs =
             new ConcurrentHashMap<String, LoadingCache<String, Boolean>>();
 
@@ -723,6 +734,7 @@ public class DefaultConfigService implements ConfigService {
             pausedPVsForThisAppliance = new ConcurrentSkipListSet<String>();
 
             initializePersistenceLayer();
+            startChangeWriter();
 
             loadTypeInfosFromPersistence();
 
@@ -742,57 +754,7 @@ public class DefaultConfigService implements ConfigService {
 
         // Register for changes to the typeinfo map.
         logger.info("Registering for changes to typeinfos");
-        hzinstance
-                .getMap(TYPEINFO)
-                .addEntryListener(
-                        (EntryAddedListener<Object, Object>) entryEvent -> {
-                            logger.debug(() -> "Received entryAdded for pvTypeInfo");
-                            PVTypeInfo typeInfo = (PVTypeInfo) entryEvent.getValue();
-                            String pvName = typeInfo.getPvName();
-                            eventBus.post(new PVTypeInfoEvent(pvName, typeInfo, ChangeType.TYPEINFO_ADDED));
-                            if (persistanceLayer != null) {
-                                try {
-                                    persistanceLayer.putTypeInfo(pvName, typeInfo);
-                                } catch (Exception ex) {
-                                    logger.error("Exception persisting pvTypeInfo for pv " + pvName, ex);
-                                }
-                            }
-                        },
-                        true);
-        hzinstance
-                .getMap(TYPEINFO)
-                .addEntryListener(
-                        (EntryRemovedListener<Object, Object>) entryEvent -> {
-                            PVTypeInfo typeInfo = (PVTypeInfo) entryEvent.getOldValue();
-                            String pvName = typeInfo.getPvName();
-                            logger.info("Received entryRemoved for pvTypeInfo " + pvName);
-                            eventBus.post(new PVTypeInfoEvent(pvName, typeInfo, ChangeType.TYPEINFO_DELETED));
-                            if (persistanceLayer != null) {
-                                try {
-                                    persistanceLayer.deleteTypeInfo(pvName);
-                                } catch (Exception ex) {
-                                    logger.error("Exception deleting pvTypeInfo for pv " + pvName, ex);
-                                }
-                            }
-                        },
-                        true);
-        hzinstance
-                .getMap(TYPEINFO)
-                .addEntryListener(
-                        (EntryUpdatedListener<Object, Object>) entryEvent -> {
-                            PVTypeInfo typeInfo = (PVTypeInfo) entryEvent.getValue();
-                            String pvName = typeInfo.getPvName();
-                            eventBus.post(new PVTypeInfoEvent(pvName, typeInfo, ChangeType.TYPEINFO_MODIFIED));
-                            logger.debug(() -> "Received entryUpdated for pvTypeInfo");
-                            if (persistanceLayer != null) {
-                                try {
-                                    persistanceLayer.putTypeInfo(pvName, typeInfo);
-                                } catch (Exception ex) {
-                                    logger.error("Exception persisting pvTypeInfo for pv " + pvName, ex);
-                                }
-                            }
-                        },
-                        true);
+        listenToTypeInfos(hzinstance.getMap(TYPEINFO));
 
         eventBus.register(this);
 
@@ -1042,7 +1004,9 @@ public class DefaultConfigService implements ConfigService {
     @Override
     public ApplianceInfo getApplianceForPV(String pvName) {
         ApplianceInfo applianceInfo = pv2appliancemapping.get(pvName);
-        if (applianceInfo == null && this.persistanceLayer != null) {
+        // While a change of the PV waits, the database holds the state before it, such as that of a PV that was removed.
+        boolean databaseIsBehind = changeWriter != null && changeWriter.isWaiting(typeInfoKey(pvName));
+        if (applianceInfo == null && this.persistanceLayer != null && !databaseIsBehind) {
             try {
                 PVTypeInfo typeInfo = this.persistanceLayer.getTypeInfo(pvName);
                 if (typeInfo != null) {
@@ -1243,6 +1207,134 @@ public class DefaultConfigService implements ConfigService {
         }
 
         typeInfos.put(pvName, typeInfo);
+        saveTypeInfo(pvName, true);
+    }
+
+    private static String typeInfoKey(String pvName) {
+        return "the PV " + pvName;
+    }
+
+    private static String requestKey(String pvName) {
+        return "the archive request of " + pvName;
+    }
+
+    private static String aliasKey(String aliasName) {
+        return "the alias " + aliasName;
+    }
+
+    /** The write of a value of a map to the database. */
+    @FunctionalInterface
+    private interface ValueWrite<V> {
+        void run(String name, V value) throws IOException;
+    }
+
+    /**
+     * Hands the present value of a name in a map, or its removal, to the writer. It is called after every change of the map,
+     * so the last state handed over is the last state of the map, whatever the order in which the changes are reported.
+     * Without a writer the value is written at once.
+     */
+    private <V> void save(
+            String key, boolean own, Map<String, V> map, String name, ValueWrite<V> put, ConfigChangeWriter.Write remove) {
+        synchronized (saveLock) {
+            V value = map.get(name);
+            ConfigChangeWriter.Write write = value == null ? remove : () -> put.run(name, value);
+            if (changeWriter != null) {
+                changeWriter.submit(key, own, write);
+                return;
+            }
+            try {
+                write.run();
+            } catch (IOException ex) {
+                logger.error("Exception writing the change of " + key + " to the database", ex);
+            }
+        }
+    }
+
+    private void saveTypeInfo(String pvName, boolean own) {
+        if (changeWriter == null) return;
+        save(typeInfoKey(pvName), own, typeInfos, pvName, persistanceLayer::putTypeInfo, () -> persistanceLayer.deleteTypeInfo(pvName));
+    }
+
+    private void saveArchiveRequest(String pvName) {
+        save(requestKey(pvName), true, archivePVRequests, pvName, persistanceLayer::putArchivePVRequest, () -> persistanceLayer.removeArchivePVRequest(pvName));
+    }
+
+    private void saveAlias(String aliasName, String realName) {
+        save(aliasKey(aliasName), true, aliasNamesToRealNames, aliasName, persistanceLayer::putAliasNamesToRealName, () -> persistanceLayer.removeAliasName(aliasName, realName));
+    }
+
+    /** Passes each change of the TYPEINFO map on to the event bus and, in mgmt, to the database. */
+    void listenToTypeInfos(IMap<Object, Object> map) {
+        map.addEntryListener(
+                (EntryAddedListener<Object, Object>) entryEvent -> {
+                    logger.debug(() -> "Received entryAdded for pvTypeInfo");
+                    PVTypeInfo typeInfo = (PVTypeInfo) entryEvent.getValue();
+                    String pvName = typeInfo.getPvName();
+                    eventBus.post(new PVTypeInfoEvent(pvName, typeInfo, ChangeType.TYPEINFO_ADDED));
+                    saveTypeInfo(pvName, false);
+                },
+                true);
+        map.addEntryListener(
+                (EntryRemovedListener<Object, Object>) entryEvent -> {
+                    PVTypeInfo typeInfo = (PVTypeInfo) entryEvent.getOldValue();
+                    String pvName = typeInfo.getPvName();
+                    logger.info("Received entryRemoved for pvTypeInfo " + pvName);
+                    eventBus.post(new PVTypeInfoEvent(pvName, typeInfo, ChangeType.TYPEINFO_DELETED));
+                    saveTypeInfo(pvName, false);
+                },
+                true);
+        map.addEntryListener(
+                (EntryUpdatedListener<Object, Object>) entryEvent -> {
+                    PVTypeInfo typeInfo = (PVTypeInfo) entryEvent.getValue();
+                    String pvName = typeInfo.getPvName();
+                    eventBus.post(new PVTypeInfoEvent(pvName, typeInfo, ChangeType.TYPEINFO_MODIFIED));
+                    logger.debug(() -> "Received entryUpdated for pvTypeInfo");
+                    saveTypeInfo(pvName, false);
+                },
+                true);
+    }
+
+    @Override
+    public List<String> awaitConfigurationWritten(Collection<String> names, Duration limit) {
+        if (changeWriter == null) return List.of();
+        List<String> keys = names.stream().flatMap(name -> Stream.of(typeInfoKey(name), requestKey(name), aliasKey(name))).toList();
+        try {
+            Set<String> unwritten = new HashSet<>(changeWriter.awaitWritten(keys, limit));
+            return names.stream()
+                    .distinct()
+                    .filter(name -> unwritten.contains(typeInfoKey(name)) || unwritten.contains(requestKey(name)) || unwritten.contains(aliasKey(name)))
+                    .toList();
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return List.copyOf(names);
+        }
+    }
+
+    @Override
+    public boolean areUnwrittenChangesLost() {
+        return changeWriter != null && changeWriter.isClosed();
+    }
+
+    @Override
+    public int getUnwrittenChangeCount() {
+        return changeWriter == null ? 0 : changeWriter.waitingCount();
+    }
+
+    @Override
+    public long getOldestUnwrittenChangeSeconds() {
+        return changeWriter == null ? 0 : changeWriter.oldestWaitingSeconds();
+    }
+
+    void startChangeWriter() {
+        changeWriter = new ConfigChangeWriter();
+        this.addShutdownHook(() -> {
+            try {
+                if (mgmtRuntime != null) mgmtRuntime.stopArchivePVWorkflow(WORKFLOW_LIMIT_AT_STOP);
+                changeWriter.close(WRITE_LIMIT_AT_STOP);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+        });
     }
 
     @Override
@@ -1251,6 +1343,7 @@ public class DefaultConfigService implements ConfigService {
         pv2appliancemapping.remove(pvName);
         pvsForThisAppliance.remove(pvName);
         typeInfos.remove(pvName);
+        saveTypeInfo(pvName, true);
         pausedPVsForThisAppliance.remove(pvName);
         String[] parts = this.pvName2KeyConverter.breakIntoParts(pvName);
         for (String part : parts) {
@@ -1292,26 +1385,16 @@ public class DefaultConfigService implements ConfigService {
     @Override
     public void addToArchiveRequests(String pvName, UserSpecifiedSamplingParams userSpecifiedSamplingParams) {
         archivePVRequests.put(pvName, userSpecifiedSamplingParams);
-        try {
-            persistanceLayer.putArchivePVRequest(pvName, userSpecifiedSamplingParams);
-        } catch (IOException ex) {
-            logger.error("Exception adding request to persistence", ex);
-        }
+        saveArchiveRequest(pvName);
     }
 
     @Override
     public void updateArchiveRequest(String pvName, UserSpecifiedSamplingParams userSpecifiedSamplingParams) {
-        try {
-            if (persistanceLayer.getArchivePVRequest(pvName) != null) {
-                archivePVRequests.put(pvName, userSpecifiedSamplingParams);
-                persistanceLayer.putArchivePVRequest(pvName, userSpecifiedSamplingParams);
-            } else {
-                logger.error(
-                        "Do not have user specified params for pv " + pvName + " in this appliance. Not updating.");
-            }
-        } catch (IOException ex) {
-            logger.error("Exception updating request in persistence", ex);
+        if (archivePVRequests.replace(pvName, userSpecifiedSamplingParams) == null) {
+            logger.error("Do not have user specified params for pv " + pvName + " in this appliance. Not updating.");
+            return;
         }
+        saveArchiveRequest(pvName);
     }
 
     @Override
@@ -1332,11 +1415,7 @@ public class DefaultConfigService implements ConfigService {
     @Override
     public void archiveRequestWorkflowCompleted(String pvName) {
         archivePVRequests.remove(pvName);
-        try {
-            persistanceLayer.removeArchivePVRequest(pvName);
-        } catch (IOException ex) {
-            logger.error("Exception removing request from persistence", ex);
-        }
+        saveArchiveRequest(pvName);
     }
 
     @Override
@@ -1348,11 +1427,7 @@ public class DefaultConfigService implements ConfigService {
     @Override
     public void addAlias(String aliasName, String realName) {
         aliasNamesToRealNames.put(aliasName, realName);
-        try {
-            persistanceLayer.putAliasNamesToRealName(aliasName, realName);
-        } catch (IOException ex) {
-            logger.error("Exception adding alias name to persistence " + aliasName, ex);
-        }
+        saveAlias(aliasName, realName);
 
         // Add aliases into the trie
         String[] parts = this.pvName2KeyConverter.breakIntoParts(aliasName);
@@ -1367,11 +1442,7 @@ public class DefaultConfigService implements ConfigService {
     @Override
     public void removeAlias(String aliasName, String realName) {
         aliasNamesToRealNames.remove(aliasName);
-        try {
-            persistanceLayer.removeAliasName(aliasName, realName);
-        } catch (IOException ex) {
-            logger.error("Exception removing alias name from persistence " + aliasName, ex);
-        }
+        saveAlias(aliasName, realName);
 
         // Remove the aliasname from the trie
         String[] parts = this.pvName2KeyConverter.breakIntoParts(aliasName);

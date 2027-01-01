@@ -20,6 +20,12 @@ def getCurrentlyDisconnectedPVs(bplURL):
     currentlyDisconnectedPVs = response.json()
     return currentlyDisconnectedPVs
 
+def warnIfNotSaved(answer):
+    '''Says on stderr when a change is in effect and not in the configuration database yet.'''
+    if answer.get('saved') == 'no':
+        print("warning:", answer.get('validation'), file=sys.stderr)
+
+
 def pauseArchivingPV(bplURL, pv):
     '''Pauses the archiving of the PV.'''
     url = bplURL + '/pauseArchivingPV'
@@ -58,8 +64,10 @@ if __name__ == "__main__":
     
     for currentlyDisconnectedPVWithUnknownLastKnowEvent in currentlyDisconnectedPVsWithUnknownLastKnowEvent:
         pauseResponse = pauseArchivingPV(args.url, currentlyDisconnectedPVWithUnknownLastKnowEvent)
+        warnIfNotSaved(pauseResponse)
         time.sleep(1)
         stopResponse = stopArchivingPV(args.url, currentlyDisconnectedPVWithUnknownLastKnowEvent, True)
         print(stopResponse)
+        warnIfNotSaved(stopResponse)
         time.sleep(1)
         

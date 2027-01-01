@@ -41,8 +41,8 @@ public class RestartArchiveWorkflowThreadForAppliance implements BPLAction {
 		HashMap<String, Object> infoValues = new HashMap<String, Object>();
 		resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
 		try (PrintWriter out = resp.getWriter()) {
-			configService.getMgmtRuntimeState().abortAllAndRestartArchiveRequestsThread();
 			infoValues.put("status", "ok");
+			ConfigurationAnswer.confirm(configService, configService.getMgmtRuntimeState().abortAllAndRestartArchiveRequestsThread(), infoValues);
 			out.println(JSONValue.toJSONString(infoValues));
 		}
 	}

@@ -15,6 +15,7 @@ import org.json.simple.JSONObject;
 import org.json.simple.JSONValue;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.Comparator;
@@ -344,6 +345,15 @@ public class MgmtRuntimeState {
 	}
 	
 	
+	/** Stops the workflow of the archive requests after the pass that runs, for which it waits at most the limit. */
+	public void stopArchivePVWorkflow(Duration limit) throws InterruptedException {
+		archivePVWorkflow.shutdown();
+		if(!archivePVWorkflow.awaitTermination(limit.toNanos(), TimeUnit.NANOSECONDS)) {
+			logger.warn("The pass of the archive requests still runs after " + limit.toSeconds() + " s of the stop");
+		}
+	}
+
+
 	private void startArchivePVRequests() { 
 		int initialDelayInSeconds = configService.getInitialDelayBeforeStartingArchiveRequestWorkflow();
 		configlogger.info("Starting archive requests after an initial delay (in s) of " + initialDelayInSeconds);
@@ -402,8 +412,9 @@ public class MgmtRuntimeState {
 	/**
 	 * Abort all pending PV requests and then restart the thread.
 	 * Use only if your main archive thread seems to be stuck.
+	 * @return the PVs whose requests were aborted
 	 */
-	public void abortAllAndRestartArchiveRequestsThread() throws IOException {
+	public List<String> abortAllAndRestartArchiveRequestsThread() throws IOException {
 		configlogger.info("Cancelling the main archive PV workflow thread ( to restart it ).");
 		this.theArchiveWorkflow.cancel(false);
 		configlogger.info("Aborting all existing requests.");
@@ -414,6 +425,7 @@ public class MgmtRuntimeState {
 		configlogger.info("Aborted all the PV requests");
 		startArchivePVWorkflow(archivePVWorkflowTickSeconds);
 		configlogger.info("Restarted the arvhive PV workflow with an initial delay of " + archivePVWorkflowTickSeconds);
+		return currPVs;
 	}
 
 	

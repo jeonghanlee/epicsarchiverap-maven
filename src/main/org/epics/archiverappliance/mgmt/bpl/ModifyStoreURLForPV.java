@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.HashMap;
 import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -20,6 +22,7 @@ import org.epics.archiverappliance.config.PVNames;
 import org.epics.archiverappliance.config.PVTypeInfo;
 import org.epics.archiverappliance.config.StoragePluginURLParser;
 import org.epics.archiverappliance.utils.ui.MimeTypeConstants;
+import org.json.simple.JSONValue;
 
 /**
  * Modifies the specified store for this PV using the new definition. The PV needs to be paused first.
@@ -62,6 +65,8 @@ public class ModifyStoreURLForPV implements BPLAction {
 			resp.sendError(HttpServletResponse.SC_NOT_FOUND, "Cannot find typeinfo for " + pvName);
 			return;
 		}
+		// The request can name an alias or a field of the PV; the configuration belongs to the PV itself.
+		pvName = typeInfo.getPvName();
 
 		if(!typeInfo.isPaused()) {
 			resp.sendError(HttpServletResponse.SC_NOT_FOUND, "PV is not paused " + pvName);
@@ -108,6 +113,8 @@ public class ModifyStoreURLForPV implements BPLAction {
 			typeInfo.setDataStores(newStores.toArray(new String[0]));
 			typeInfo.setModificationTime(TimeUtils.now());
 			configService.updateTypeInfoForPV(pvName, typeInfo);
+			Map<String, String> unsaved = ConfigurationAnswer.unlessWritten(configService, List.of(pvName));
+			if(unsaved != null) out.println(JSONValue.toJSONString(unsaved));
 		} catch(Exception ex) {
 			logger.error("Exception updating typeinfo for pv " + pvName, ex);
 			resp.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Exception updating typeinfo for pv " + pvName);

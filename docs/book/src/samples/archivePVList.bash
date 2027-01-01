@@ -25,7 +25,7 @@ function usage {
     printf '%s\n' \
         'usage: archivePVList.bash [options] BPL_URL FILE' \
         'Submit requests for one explicit PV name per UTF-8 input line.' \
-        '  --timeout SEC             request deadline, greater than 0 and at most 86400 (default: 30)' \
+        '  --timeout SEC             request deadline, greater than 0 and at most 86400 (default: 60)' \
         '                            rounded up to milliseconds, minimum 0.001 seconds' \
         '  --sampling-method METHOD  MONITOR or SCAN (default: MONITOR)' \
         '  --sampling-period SEC     positive finite float32 seconds (default: 1)' >&"$destination"
@@ -174,7 +174,10 @@ function submit {
         arc_error 'archive response identifies another PV'
         return 1
     fi
-    if jq -e '.[0] | has("validation") and .validation != ""' "$ARC_TMP/response.json" >/dev/null; then
+    if jq -e '.[0].saved == "no"' "$ARC_TMP/response.json" >/dev/null; then
+        # The change is in effect and not in the configuration database yet.
+        arc_warning "$(jq -r '.[0] | "\(.pvName): \(.validation)"' "$ARC_TMP/response.json")"
+    elif jq -e '.[0] | has("validation") and .validation != ""' "$ARC_TMP/response.json" >/dev/null; then
         ARCHIVE_STATUS=Rejected
         validation="$(jq -a '.[0].validation' "$ARC_TMP/response.json")"
         arc_error "$validation"
@@ -213,7 +216,7 @@ function print_results {
 }
 
 function main {
-    local timeout=30 method=MONITOR period=1 bpl index failures=0 tool
+    local timeout=60 method=MONITOR period=1 bpl index failures=0 tool
     local -a positional=()
     while (( $# > 0 )); do
         case "$1" in

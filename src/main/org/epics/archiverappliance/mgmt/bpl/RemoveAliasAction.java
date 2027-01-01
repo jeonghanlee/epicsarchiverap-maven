@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.URLEncoder;
 import java.util.HashMap;
+import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -63,6 +64,7 @@ public class RemoveAliasAction implements BPLAction {
 			HashMap<String, Object> infoValues = new HashMap<String, Object>();
 			infoValues.put("status", "ok");
 			infoValues.put("desc", "Removed an alias " + aliasName + " for PV " + pvName);
+			ConfigurationAnswer.confirm(configService, List.of(aliasName), infoValues);
 			try(PrintWriter out = resp.getWriter()) {
 				out.println(JSONValue.toJSONString(infoValues));
 			}

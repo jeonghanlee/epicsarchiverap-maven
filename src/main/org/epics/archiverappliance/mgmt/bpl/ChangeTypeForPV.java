@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.URLEncoder;
 import java.util.HashMap;
+import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -126,6 +127,7 @@ public class ChangeTypeForPV implements BPLAction {
 		infoValues.put("oldType", oldDBRType.toString());
 		infoValues.put("newType", newDBRType.toString());
 		infoValues.put("history", "The stored history in " + typeInfo.getDataStores().length + " store(s) was converted from " + oldDBRType + " to " + newDBRType);
+		ConfigurationAnswer.confirm(configService, List.of(pvName), infoValues);
 		try(PrintWriter out = resp.getWriter()) {
 			out.println(JSONValue.toJSONString(infoValues));
 		}

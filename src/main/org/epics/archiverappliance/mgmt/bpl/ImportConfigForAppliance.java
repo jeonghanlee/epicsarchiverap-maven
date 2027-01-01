@@ -7,6 +7,7 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.util.HashMap;
 import java.util.LinkedList;
+import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -42,6 +43,7 @@ public class ImportConfigForAppliance implements BPLAction {
 		logger.info("Importing configuration for appliance " + myIdentity + " using POST");
 
 		LinkedList<String> errorPVs = new LinkedList<String>();
+		LinkedList<String> importedPVs = new LinkedList<String>();
 		try(InputStream is = new BufferedInputStream(req.getInputStream())) {
 			JSONDecoder<PVTypeInfo> typeInfoDecoder = JSONDecoder.getDecoder(PVTypeInfo.class);
 			JSONArray unmarshalledConfiguration = (JSONArray) JSONValue.parse(new InputStreamReader(is));
@@ -67,6 +69,7 @@ public class ImportConfigForAppliance implements BPLAction {
 				
 				configService.registerPVToAppliance(pvName, myApplianceInfo);
 				configService.updateTypeInfoForPV(pvName, unmarshalledTypeInfo);
+				importedPVs.add(pvName);
 				ArchivePVState.startArchivingPV(pvName, configService, myApplianceInfo);
 			}
 		} catch(Exception ex) {
@@ -76,6 +79,7 @@ public class ImportConfigForAppliance implements BPLAction {
 		HashMap<String, Object> status = new HashMap<String, Object>();
 		status.put("appliance", myIdentity);
 		status.put("errorPVs", errorPVs);
+		ConfigurationAnswer.confirm(configService, importedPVs, status);
 		resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
 		try(PrintWriter out = resp.getWriter()) {
 			out.println(JSONValue.toJSONString(status));

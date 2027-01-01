@@ -117,8 +117,10 @@ public class ResumeArchivingPV implements BPLAction {
 					) {
 				retVal.put("status", "ok");
 			} else { 
-				infoValues.put("validation", "The did not return a valid status for " + pvName);
+				retVal.put("desc", "The engine did not return a valid status for " + pvName);
 			}				
+			if(!retVal.containsKey("status")) ConfigurationAnswer.noteUnwritten(configService, configService.awaitConfigurationWritten(List.of(pvName), ConfigurationAnswer.LIMIT), retVal);
+			if(retVal.containsKey("status")) ConfigurationAnswer.confirm(configService, List.of(pvName), retVal);
 			
 			try(PrintWriter out = resp.getWriter()) {
 				out.println(JSONValue.toJSONString(retVal));

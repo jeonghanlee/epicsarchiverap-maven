@@ -23,6 +23,8 @@ export const THRESHOLDS = {
     lossWindowSeconds: 30,
     // The ETL: a busy share of its interval at or above this is a pass that cannot keep up.
     etlBusyProblemPercent: 200,
+    // The configuration database: a change that waits this long is one a request no longer waits for and answers without ok.
+    unsavedAttentionSeconds: 30,
 };
 
 // "unknown" is a measure the appliance did not report; it is never shown as normal and never outranks a finding.
@@ -230,6 +232,25 @@ export function judgeEtl(tiers) {
         return { kind: "unknown", busiest, text: "The appliance reported no ETL measures." };
     }
     return { kind: worst(kinds), busiest, text: notes.join(" ") };
+}
+
+// ---- configuration database ---------------------------------------------------------------------
+
+/** Whether the changes of the configuration are in the database, from the figures that the management reports. */
+export function judgeConfiguration(appliance) {
+    const changes = number(appliance.unsavedChanges);
+    const oldest = number(appliance.oldestUnsavedSeconds);
+    if (changes === null || oldest === null) {
+        return { kind: "unknown", changes: null, text: "The management did not report whether its configuration is saved." };
+    }
+    if (oldest < THRESHOLDS.unsavedAttentionSeconds) {
+        return { kind: "ok", changes, text: "" };
+    }
+    const text =
+        changes === 1
+            ? `1 change of the configuration is not in the database after ${oldest.toLocaleString()} s. A stop of the appliance can lose it.`
+            : `${changes.toLocaleString()} changes of the configuration are not in the database, the oldest after ${oldest.toLocaleString()} s. A stop of the appliance can lose them.`;
+    return { kind: "warn", changes, text };
 }
 
 // ---- storage ------------------------------------------------------------------------------------

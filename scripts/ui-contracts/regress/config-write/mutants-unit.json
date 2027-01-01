@@ -1,0 +1,863 @@
+{
+ "about": "One row for each claim of ConfigChangeWriterTest and UnwrittenConfigurationTest. intended and also name the cases that fail.",
+ "tree": "src/main",
+ "tests": "ConfigChangeWriterTest,UnwrittenConfigurationTest",
+ "mutations": [
+  {
+   "id": "given-up",
+   "file": "org/epics/archiverappliance/config/persistence/ConfigChangeWriter.java",
+   "old": "        } else if (latest) {\n            long now",
+   "new": "        } else if (latest) {\n            if (!key.equals(\"the PV TEST:wait\")) waiting.remove(key);\n            long now",
+   "intended": [
+    "config.persistence.ConfigChangeWriterTest.aNewPVIsWrittenAfterAFailedWrite",
+    "config.persistence.ConfigChangeWriterTest.aChangedPVIsWrittenAfterAFailedWrite",
+    "config.persistence.ConfigChangeWriterTest.aRemovedPVIsRemovedAfterAFailedWrite",
+    "config.persistence.ConfigChangeWriterTest.anArchiveRequestIsWrittenAfterAFailedWrite",
+    "config.persistence.ConfigChangeWriterTest.anAliasIsWrittenAfterAFailedWrite",
+    "config.persistence.ConfigChangeWriterTest.aChangeThatCannotBeWrittenHoldsNoOtherBack",
+    "config.persistence.ConfigChangeWriterTest.aStopWritesTheChangesThatWait",
+    "config.persistence.ConfigChangeWriterTest.aStopEndsAtItsLimitWhenAChangeCannotBeWritten",
+    "config.persistence.ConfigChangeWriterTest.aWaitThatAStopEndsReturnsTheChangeAsNotWritten",
+    "config.persistence.ConfigChangeWriterTest.anErrorInAWriteDoesNotEndTheWriter",
+    "config.persistence.ConfigChangeWriterTest.manyChangesThatCannotBeWrittenAreNamedOnceAndSummarizedAtEachPeriod"
+   ],
+   "also": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase",
+    "config.UnwrittenConfigurationTest.anAppendGoesOnWhenItsRenameIsNotSavedYet",
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChangeWhileTheDatabaseIsHeld",
+    "config.UnwrittenConfigurationTest.aChangeThatTheEngineDidNotMakeIsNotAnsweredAsInEffect"
+   ],
+   "mutation": "a change whose write failed is given up",
+   "reason": "the change is held no more after its first failed write, 3 s on the locked file; a lock that ends sooner lets that write succeed. The renamed PV of the append is never written. The PV of aRequestWaitsForADatabaseThatIsFreeInTime is left out, because the event of its change is submitted before or after the first failure, by chance"
+  },
+  {
+   "id": "newer-lost",
+   "file": "org/epics/archiverappliance/config/persistence/ConfigChangeWriter.java",
+   "old": "            if (latest) waiting.remove(key);",
+   "new": "            if (latest || key.endsWith(\":pv\") || key.endsWith(\":both\")) waiting.remove(key);",
+   "intended": [
+    "config.persistence.ConfigChangeWriterTest.aChangeMadeDuringTheWriteOfAnOlderOneIsWritten",
+    "config.UnwrittenConfigurationTest.theDatabaseEndsWithTheStateOfTheMap"
+   ],
+   "also": [],
+   "mutation": "the end of a write removes a newer change of the key",
+   "reason": "only the older change is written: in the second case the period 500 whose write the lock holds, and not 501. The keys of the two cases are named, because in the others the event of a change meets the write of that change on some runs only"
+  },
+  {
+   "id": "older-kept",
+   "file": "org/epics/archiverappliance/config/persistence/ConfigChangeWriter.java",
+   "old": "        waiting.put(key, new Change(",
+   "new": "        if (key.equals(\"the PV TEST:own\")) waiting.remove(key);\n        waiting.putIfAbsent(key, new Change(",
+   "intended": [
+    "config.persistence.ConfigChangeWriterTest.theLatestOfTwoChangesIsWritten",
+    "config.persistence.ConfigChangeWriterTest.aChangeMadeDuringTheWriteOfAnOlderOneIsWritten",
+    "config.UnwrittenConfigurationTest.theDatabaseEndsWithTheStateOfTheMap",
+    "config.UnwrittenConfigurationTest.aRequestAndAnAliasEndInTheDatabaseAsTheyWereChangedLast"
+   ],
+   "also": [],
+   "mutation": "a newer change does not take the place of the one that waits",
+   "reason": "the first of the two changes stays: refused at each try, the older of two, the period 500, the request without its change and the alias that was taken back. The PV of anOwnChangeIsWrittenWithoutItsEvent is left out, because its older change still waits or not by chance when the newer one arrives"
+  },
+  {
+   "id": "held-back",
+   "file": "org/epics/archiverappliance/config/persistence/ConfigChangeWriter.java",
+   "old": "                    if (change.notBefore - earliest < 0) earliest = change.notBefore;",
+   "new": "                    if (change.notBefore - earliest < 0) earliest = change.notBefore;\n                    break;",
+   "intended": [
+    "config.persistence.ConfigChangeWriterTest.aChangeThatCannotBeWrittenHoldsNoOtherBack",
+    "config.persistence.ConfigChangeWriterTest.anErrorInAWriteDoesNotEndTheWriter"
+   ],
+   "also": [
+    "config.persistence.ConfigChangeWriterTest.manyChangesThatCannotBeWrittenAreNamedOnceAndSummarizedAtEachPeriod"
+   ],
+   "mutation": "a change that waits for its next try holds back the changes behind it",
+   "reason": "the refused change stands first and is never written, so the PV is not written within the limit; of the 300 refused changes the later ones wait behind the first and are not named within the 8 s"
+  },
+  {
+   "id": "no-limit-answer",
+   "file": "org/epics/archiverappliance/config/persistence/ConfigChangeWriter.java",
+   "old": "        return keys.stream().filter(waiting::containsKey).toList();",
+   "new": "        return List.of();",
+   "intended": [
+    "config.persistence.ConfigChangeWriterTest.theWaitEndsAtItsLimitWhileTheDatabaseIsLocked",
+    "config.persistence.ConfigChangeWriterTest.aWaitThatAStopEndsReturnsTheChangeAsNotWritten",
+    "config.persistence.ConfigChangeWriterTest.aChangeAfterTheStopIsNamedAsLost",
+    "config.UnwrittenConfigurationTest.aRemovedPVIsNotFoundInTheDatabaseThatStillHoldsIt",
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [
+    "config.UnwrittenConfigurationTest.aChangeThatAStopLosesIsAnsweredAsARefusal",
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChangeWhileTheDatabaseIsHeld",
+    "config.UnwrittenConfigurationTest.aChangeThatTheEngineDidNotMakeIsNotAnsweredAsInEffect"
+   ],
+   "mutation": "a wait that ends without the write answers that the change is written",
+   "reason": "each case expects the name of the change, or an answer without ok"
+  },
+  {
+   "id": "stop-writes-nothing",
+   "file": "org/epics/archiverappliance/config/persistence/ConfigChangeWriter.java",
+   "old": "        while (!waiting.isEmpty() && waitUntil(deadline)) {}\n",
+   "new": "        while (waiting.containsKey(\"the PV TEST:pass\") && waitUntil(deadline)) {}\n",
+   "intended": [
+    "config.persistence.ConfigChangeWriterTest.aStopWritesTheChangesThatWait",
+    "config.persistence.ConfigChangeWriterTest.aStopEndsAtItsLimitWhenAChangeCannotBeWritten"
+   ],
+   "also": [],
+   "mutation": "a stop does not wait for the changes",
+   "reason": "the change is dropped at once: its row is absent, and the stop ends before its limit. The PV of aStopWritesTheChangeOfTheRunningPassOfTheArchiveRequests is still waited for, because the writer can write its change before the close drops it; the row workflow-stopped-last covers that case"
+  },
+  {
+   "id": "stop-forgets",
+   "file": "org/epics/archiverappliance/config/persistence/ConfigChangeWriter.java",
+   "old": "        waiting.keySet().forEach(ConfigChangeWriter::logLost);\n        notifyAll();",
+   "new": "        waiting.keySet().forEach(ConfigChangeWriter::logLost);\n        waiting.clear();\n        notifyAll();",
+   "intended": [
+    "config.persistence.ConfigChangeWriterTest.aWaitThatAStopEndsReturnsTheChangeAsNotWritten"
+   ],
+   "also": [],
+   "mutation": "a stop forgets the changes that it could not write",
+   "reason": "the wait finds no change of the PV and answers that it is written"
+  },
+  {
+   "id": "loss-not-named",
+   "file": "org/epics/archiverappliance/config/persistence/ConfigChangeWriter.java",
+   "old": "logger.error(\"The change of {} is not in the database and is lost by this stop\", key)",
+   "new": "logger.debug(\"The change of {} is not in the database and is lost by this stop\", key)",
+   "intended": [
+    "config.persistence.ConfigChangeWriterTest.aStopEndsAtItsLimitWhenAChangeCannotBeWritten",
+    "config.persistence.ConfigChangeWriterTest.aChangeAfterTheStopIsNamedAsLost"
+   ],
+   "also": [],
+   "mutation": "a change lost by a stop is not logged as an error",
+   "reason": "the captured errors hold no line of the loss"
+  },
+  {
+   "id": "late-loss-not-named",
+   "file": "org/epics/archiverappliance/config/persistence/ConfigChangeWriter.java",
+   "old": "        if (closed) logLost(key);\n",
+   "new": "",
+   "intended": [
+    "config.persistence.ConfigChangeWriterTest.aChangeAfterTheStopIsNamedAsLost"
+   ],
+   "also": [],
+   "mutation": "a change that comes after the stop is not logged",
+   "reason": "the captured errors hold no line of the loss"
+  },
+  {
+   "id": "error-ends-writer",
+   "file": "org/epics/archiverappliance/config/persistence/ConfigChangeWriter.java",
+   "old": "catch (Throwable ex)",
+   "new": "catch (Exception ex)",
+   "intended": [
+    "config.persistence.ConfigChangeWriterTest.anErrorInAWriteDoesNotEndTheWriter"
+   ],
+   "also": [],
+   "mutation": "an error in a write ends the thread of the writer",
+   "reason": "the change behind it is not written within the limit"
+  },
+  {
+   "id": "elsewhere-not-written",
+   "file": "org/epics/archiverappliance/config/DefaultConfigService.java",
+   "old": "        if (changeWriter == null) return;\n",
+   "new": "        if (changeWriter == null || !own) return;\n",
+   "intended": [
+    "config.UnwrittenConfigurationTest.aChangeMadeElsewhereIsWritten",
+    "config.UnwrittenConfigurationTest.theDatabaseEndsWithTheStateOfTheMap"
+   ],
+   "also": [],
+   "mutation": "a change of the map that another component made is not written",
+   "reason": "the PV is not paused in the database within the 30 s of the case; the period 501 is a change made elsewhere"
+  },
+  {
+   "id": "own-not-written",
+   "file": "org/epics/archiverappliance/config/DefaultConfigService.java",
+   "old": "        typeInfos.put(pvName, typeInfo);\n        saveTypeInfo(pvName, true);",
+   "new": "        typeInfos.put(pvName, typeInfo);\n        if (!pvName.equals(\"TEST:own\")) saveTypeInfo(pvName, true);",
+   "intended": [
+    "config.UnwrittenConfigurationTest.anOwnChangeIsWrittenWithoutItsEvent"
+   ],
+   "also": [],
+   "mutation": "an own change of a PV reaches the writer through its event only",
+   "reason": "the event is held, so the PV is not paused in the database. The PV of the case is named, because for the others the event comes before or after the wait of a request, by chance"
+  },
+  {
+   "id": "own-removal-not-written",
+   "file": "org/epics/archiverappliance/config/DefaultConfigService.java",
+   "old": "        typeInfos.remove(pvName);\n        saveTypeInfo(pvName, true);",
+   "new": "        typeInfos.remove(pvName);\n        if (!pvName.equals(\"TEST:own\")) saveTypeInfo(pvName, true);",
+   "intended": [
+    "config.UnwrittenConfigurationTest.anOwnChangeIsWrittenWithoutItsEvent"
+   ],
+   "also": [],
+   "mutation": "an own removal of a PV reaches the writer through its event only",
+   "reason": "the event is held, so the PV stays in the database; the PV is named for the reason of own-not-written"
+  },
+  {
+   "id": "stale-database-read",
+   "file": "org/epics/archiverappliance/config/DefaultConfigService.java",
+   "old": " && !databaseIsBehind) {",
+   "new": ") {",
+   "intended": [
+    "config.UnwrittenConfigurationTest.aRemovedPVIsNotFoundInTheDatabaseThatStillHoldsIt"
+   ],
+   "also": [],
+   "mutation": "the appliance of a PV is read from a database that does not hold its latest change",
+   "reason": "the removed PV is found in its old row while the file is locked"
+  },
+  {
+   "id": "request-not-held",
+   "file": "org/epics/archiverappliance/config/DefaultConfigService.java",
+   "old": "        save(requestKey(pvName), true,",
+   "new": "        if (pvName == null) save(requestKey(pvName), true,",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase",
+    "config.UnwrittenConfigurationTest.aRequestAndAnAliasEndInTheDatabaseAsTheyWereChangedLast"
+   ],
+   "also": [
+    "config.UnwrittenConfigurationTest.theRestartOfTheArchiveRequestsWaitsForTheDatabase"
+   ],
+   "mutation": "a change of an archive request is not handed to the writer",
+   "reason": "the cancel and the skipped check answer ok, and 2 changes are held where 3 are expected"
+  },
+  {
+   "id": "alias-not-held",
+   "file": "org/epics/archiverappliance/config/DefaultConfigService.java",
+   "old": "        save(aliasKey(aliasName), true,",
+   "new": "        if (aliasName == null) save(aliasKey(aliasName), true,",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase",
+    "config.UnwrittenConfigurationTest.aRequestAndAnAliasEndInTheDatabaseAsTheyWereChangedLast",
+    "config.UnwrittenConfigurationTest.anAppendGoesOnWhenItsRenameIsNotSavedYet"
+   ],
+   "also": [],
+   "mutation": "a change of an alias is not handed to the writer",
+   "reason": "the two alias calls answer ok, 1 change is held where 3 are expected, and the alias of the append is not in the database"
+  },
+  {
+   "id": "waiting-request-not-changed",
+   "file": "org/epics/archiverappliance/config/DefaultConfigService.java",
+   "old": "        if (archivePVRequests.replace(pvName, userSpecifiedSamplingParams) == null) {",
+   "new": "        if (changeWriter.isWaiting(requestKey(pvName)) || archivePVRequests.replace(pvName, userSpecifiedSamplingParams) == null) {",
+   "intended": [
+    "config.UnwrittenConfigurationTest.aRequestAndAnAliasEndInTheDatabaseAsTheyWereChangedLast"
+   ],
+   "also": [],
+   "mutation": "a change of an archive request is dropped while its first write waits",
+   "reason": "the request in the database does not skip the alias check"
+  },
+  {
+   "id": "workflow-stopped-last",
+   "file": "org/epics/archiverappliance/config/DefaultConfigService.java",
+   "old": "                if (mgmtRuntime != null) mgmtRuntime.stopArchivePVWorkflow(WORKFLOW_LIMIT_AT_STOP);\n",
+   "new": "",
+   "intended": [
+    "config.UnwrittenConfigurationTest.aStopWritesTheChangeOfTheRunningPassOfTheArchiveRequests"
+   ],
+   "also": [],
+   "mutation": "the writer closes while a pass of the archive requests runs",
+   "reason": "the pass changes the PV 2 s after the writer has closed"
+  },
+  {
+   "id": "ok-before-write",
+   "file": "org/epics/archiverappliance/mgmt/bpl/ConfigurationAnswer.java",
+   "old": "        if (names.isEmpty()) return;",
+   "new": "        if (true) return;",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [
+    "config.UnwrittenConfigurationTest.aChangeThatAStopLosesIsAnsweredAsARefusal",
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChangeWhileTheDatabaseIsHeld"
+   ],
+   "mutation": "an answer keeps its ok when the change is not in the database",
+   "reason": "the answers hold no sentence on the database; the rename of the append answers ok, and the append goes on"
+  },
+  {
+   "id": "not-marked",
+   "file": "org/epics/archiverappliance/mgmt/bpl/ConfigurationAnswer.java",
+   "old": "        if (!refused && !configService.areUnwrittenChangesLost()) answer.put(\"saved\", \"no\");\n",
+   "new": "",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase",
+    "config.UnwrittenConfigurationTest.anAppendGoesOnWhenItsRenameIsNotSavedYet"
+   ],
+   "also": [
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChangeWhileTheDatabaseIsHeld"
+   ],
+   "mutation": "an answer does not mark a change that is in effect and not saved",
+   "reason": "the member saved is absent, and the append takes the rename for a failed one"
+  },
+  {
+   "id": "refusal-overwritten",
+   "file": "org/epics/archiverappliance/mgmt/bpl/ConfigurationAnswer.java",
+   "old": "earlier.isEmpty() ? sentence : earlier + \"\\n\" + sentence",
+   "new": "sentence",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [],
+   "mutation": "the sentence on the database takes the place of a refusal",
+   "reason": "the answer to the removal of two PVs does not say that one is not paused"
+  },
+  {
+   "id": "refusal-marked",
+   "file": "org/epics/archiverappliance/mgmt/bpl/ConfigurationAnswer.java",
+   "old": "!earlier.isEmpty() || status != null && !isOk(status)",
+   "new": "status != null && !isOk(status)",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [],
+   "mutation": "an answer with a refusal is marked as in effect",
+   "reason": "the answer to the removal of two PVs, one refused, holds the member saved"
+  },
+  {
+   "id": "unsaved-is-a-failure",
+   "file": "org/epics/archiverappliance/mgmt/bpl/ConfigurationAnswer.java",
+   "old": "(isOk(answer.get(\"status\")) || isUnsaved(answer))",
+   "new": "isOk(answer.get(\"status\"))",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase",
+    "config.UnwrittenConfigurationTest.anAppendGoesOnWhenItsRenameIsNotSavedYet"
+   ],
+   "also": [],
+   "mutation": "a call that mgmt makes to itself takes an unsaved change for a failed one",
+   "reason": "the cancel answers no without a sentence, and the append stops at its rename"
+  },
+  {
+   "id": "bulk-ok-before-write",
+   "file": "org/epics/archiverappliance/mgmt/bpl/BulkPauseResumeUtils.java",
+   "old": "if (answer.containsKey(\"status\") && unwritten.contains(pvName))",
+   "new": "if (answer == null)",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChangeWhileTheDatabaseIsHeld"
+   ],
+   "mutation": "the pause of several PVs keeps its ok",
+   "reason": "the row of the first PV holds the status ok"
+  },
+  {
+   "id": "bulk-last-row-only",
+   "file": "org/epics/archiverappliance/mgmt/bpl/BulkPauseResumeUtils.java",
+   "old": "        for (HashMap<String, String> answer : retVal) {",
+   "new": "        for (HashMap<String, String> answer : retValMap.values()) {",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [],
+   "mutation": "only the last row of a PV that is named twice is corrected",
+   "reason": "the first row of TEST:bulk1, whose alias stands behind it, holds the status ok"
+  },
+  {
+   "id": "bulk-ok-whatever-the-engine-says",
+   "file": "org/epics/archiverappliance/mgmt/bpl/BulkPauseResumeUtils.java",
+   "old": "boolean made = \"ok\".equals(components.get(\"engine_status\"))",
+   "new": "boolean made = components.containsKey(\"engine_status\")",
+   "intended": [
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChange",
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChangeWhileTheDatabaseIsHeld"
+   ],
+   "also": [],
+   "mutation": "a PV of several is answered ok when the engine answered, whatever it said",
+   "reason": "the row of the PV that the engine refused holds status ok, or saved no"
+  },
+  {
+   "id": "bulk-ok-whatever-etl-says",
+   "file": "org/epics/archiverappliance/mgmt/bpl/BulkPauseResumeUtils.java",
+   "old": "(!askingToPausePV || \"ok\".equals(components.get(\"etl_status\")))",
+   "new": "(!askingToPausePV || components.containsKey(\"etl_status\"))",
+   "intended": [
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChange",
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChangeWhileTheDatabaseIsHeld"
+   ],
+   "also": [],
+   "mutation": "a paused PV of several is answered ok when ETL answered, whatever it said",
+   "reason": "the row of the PV that ETL refused holds status ok, or saved no"
+  },
+  {
+   "id": "bulk-no-reason",
+   "file": "org/epics/archiverappliance/mgmt/bpl/BulkPauseResumeUtils.java",
+   "old": "changes.get(pvName).put(\"desc\", ",
+   "new": "changes.get(pvName).put(\"note\", ",
+   "intended": [
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChange",
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChangeWhileTheDatabaseIsHeld"
+   ],
+   "also": [],
+   "mutation": "the row of a refused PV gives no reason",
+   "reason": "the row holds no desc"
+  },
+  {
+   "id": "bulk-made-is-not-ok",
+   "file": "org/epics/archiverappliance/mgmt/bpl/BulkPauseResumeUtils.java",
+   "old": "changes.get(pvName).put(\"status\", \"ok\");",
+   "new": "changes.get(pvName).put(\"status\", \"done\");",
+   "intended": [
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChange",
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChangeWhileTheDatabaseIsHeld"
+   ],
+   "also": [],
+   "mutation": "the row of a PV whose change was made does not say ok",
+   "reason": "the row holds status done with the database free, and no saved with it held"
+  },
+  {
+   "id": "bulk-engine-answer-not-in-row",
+   "file": "org/epics/archiverappliance/mgmt/bpl/BulkPauseResumeUtils.java",
+   "old": "mainResponse.put(\"engine_\" + key, response.get(key));",
+   "new": "mainResponse.put(\"engine-\" + key, response.get(key));",
+   "intended": [
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChange",
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChangeWhileTheDatabaseIsHeld"
+   ],
+   "also": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "mutation": "the answer of the engine does not reach the rows",
+   "reason": "no row holds engine_status, so the refusal is not in the row; no row is answered as made"
+  },
+  {
+   "id": "bulk-resume-ok-whatever-the-engine-says",
+   "file": "org/epics/archiverappliance/mgmt/bpl/BulkPauseResumeUtils.java",
+   "old": "boolean made = \"ok\".equals(components.get(\"engine_status\"))",
+   "new": "boolean made = (askingToPausePV ? \"ok\".equals(components.get(\"engine_status\")) : components.containsKey(\"engine_status\"))",
+   "intended": [
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChange",
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChangeWhileTheDatabaseIsHeld"
+   ],
+   "also": [],
+   "mutation": "a resumed PV of several is answered ok when the engine answered, whatever it said",
+   "reason": "the row of the resumed PV that the engine refused holds status ok, or saved no"
+  },
+  {
+   "id": "bulk-resume-made-is-not-ok",
+   "file": "org/epics/archiverappliance/mgmt/bpl/BulkPauseResumeUtils.java",
+   "old": "changes.get(pvName).put(\"status\", \"ok\");",
+   "new": "changes.get(pvName).put(\"status\", askingToPausePV ? \"ok\" : \"done\");",
+   "intended": [
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChange",
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChangeWhileTheDatabaseIsHeld"
+   ],
+   "also": [],
+   "mutation": "the row of a resumed PV whose change was made does not say ok",
+   "reason": "the row of TEST:several:resume holds status done with the database free, and no saved with it held"
+  },
+  {
+   "id": "bulk-resume-no-reason",
+   "file": "org/epics/archiverappliance/mgmt/bpl/BulkPauseResumeUtils.java",
+   "old": "changes.get(pvName).put(\"desc\", ",
+   "new": "changes.get(pvName).put(askingToPausePV ? \"desc\" : \"note\", ",
+   "intended": [
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChange",
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChangeWhileTheDatabaseIsHeld"
+   ],
+   "also": [],
+   "mutation": "the row of a refused resume gives no reason",
+   "reason": "the row of the resumed PV holds no desc"
+  },
+  {
+   "id": "bulk-resume-engine-answer-not-in-row",
+   "file": "org/epics/archiverappliance/mgmt/bpl/BulkPauseResumeUtils.java",
+   "old": "mainResponse.put(\"engine_\" + key, response.get(key));",
+   "new": "mainResponse.put((askingToPausePV ? \"engine_\" : \"engine-\") + key, response.get(key));",
+   "intended": [
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChange",
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChangeWhileTheDatabaseIsHeld"
+   ],
+   "also": [],
+   "mutation": "the answer of the engine to a resume does not reach the rows",
+   "reason": "the row of the resumed PV holds no engine_status"
+  },
+  {
+   "id": "bulk-etl-answer-not-in-row",
+   "file": "org/epics/archiverappliance/mgmt/bpl/BulkPauseResumeUtils.java",
+   "old": "mainResponse.put(\"etl_\" + key, response.get(key));",
+   "new": "mainResponse.put(\"etl-\" + key, response.get(key));",
+   "intended": [
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChange",
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChangeWhileTheDatabaseIsHeld"
+   ],
+   "also": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "mutation": "the answer of ETL does not reach the rows",
+   "reason": "the row of the PV that ETL refused holds no etl_status; no paused PV is answered as made, so the existing case finds no sentence"
+  },
+  {
+   "id": "bulk-no-reason-for-etl",
+   "file": "org/epics/archiverappliance/mgmt/bpl/BulkPauseResumeUtils.java",
+   "old": "changes.get(pvName).put(\"desc\", ",
+   "new": "changes.get(pvName).put(\"ok\".equals(components.get(\"engine_status\")) ? \"note\" : \"desc\", ",
+   "intended": [
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChange",
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChangeWhileTheDatabaseIsHeld"
+   ],
+   "also": [],
+   "mutation": "the row of a PV that ETL alone refused gives no reason",
+   "reason": "the row of the PV that ETL refused holds no desc; a row that the engine refused keeps it"
+  },
+  {
+   "id": "bulk-made-marked-unsaved",
+   "file": "org/epics/archiverappliance/mgmt/bpl/BulkPauseResumeUtils.java",
+   "old": "changes.get(pvName).put(\"status\", \"ok\");",
+   "new": "changes.get(pvName).put(\"status\", \"ok\");\n                changes.get(pvName).put(\"saved\", \"no\");",
+   "intended": [
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChange"
+   ],
+   "also": [],
+   "mutation": "the row of a PV whose change was made says that it is not saved, also when it is",
+   "reason": "with the database free the row holds saved no; with it held the row is marked so in any case"
+  },
+  {
+   "id": "add-alias-not-waited",
+   "file": "org/epics/archiverappliance/mgmt/bpl/AddAliasAction.java",
+   "old": "\t\t\tConfigurationAnswer.confirm(configService, List.of(aliasName, pvName), infoValues);\n",
+   "new": "",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [],
+   "mutation": "the addition of an alias does not wait for the database",
+   "reason": "the answer named \"add an alias\" holds no sentence on the database while the file is locked"
+  },
+  {
+   "id": "remove-alias-not-waited",
+   "file": "org/epics/archiverappliance/mgmt/bpl/RemoveAliasAction.java",
+   "old": "\t\t\tConfigurationAnswer.confirm(configService, List.of(aliasName), infoValues);\n",
+   "new": "",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [],
+   "mutation": "the removal of an alias does not wait for the database",
+   "reason": "the answer named \"remove an alias\" holds no sentence on the database while the file is locked"
+  },
+  {
+   "id": "skip-not-waited",
+   "file": "org/epics/archiverappliance/mgmt/bpl/SkipAliasCheckAction.java",
+   "old": "\t\tConfigurationAnswer.confirm(configService, List.of(pvName), status);\n",
+   "new": "",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [],
+   "mutation": "the skipped alias check does not wait for the database",
+   "reason": "the answer named \"skip\" holds no sentence on the database while the file is locked"
+  },
+  {
+   "id": "abort-not-waited",
+   "file": "org/epics/archiverappliance/mgmt/bpl/AbortArchiveRequestForAppliance.java",
+   "old": "\t\t\tif(abortedPVWorkflow) ConfigurationAnswer.confirm(configService, List.of(pvName), infoValues);\n",
+   "new": "",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [],
+   "mutation": "the cancel of an archive request does not wait for the database",
+   "reason": "the answer named \"abort\" holds no sentence on the database while the file is locked"
+  },
+  {
+   "id": "field-not-waited",
+   "file": "org/epics/archiverappliance/mgmt/bpl/ArchivePVAction.java",
+   "old": "configService.awaitConfigurationWritten(changedNames, left)",
+   "new": "List.<String>of()",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [],
+   "mutation": "archivePV of a PV that is archived already does not wait for the database",
+   "reason": "the answer named \"field\" holds no sentence on the database while the file is locked"
+  },
+  {
+   "id": "rename-not-waited",
+   "file": "org/epics/archiverappliance/mgmt/bpl/RenamePVAction.java",
+   "old": "\t\t\tConfigurationAnswer.confirm(configService, List.of(newPVName), infoValues);\n",
+   "new": "",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [],
+   "mutation": "the rename does not wait for the database",
+   "reason": "the answer named \"rename\" holds no sentence on the database while the file is locked"
+  },
+  {
+   "id": "meta-not-waited",
+   "file": "org/epics/archiverappliance/mgmt/bpl/ModifyMetaFieldsAction.java",
+   "old": "\t\t\tConfigurationAnswer.confirm(configService, List.of(pvName), ret);\n",
+   "new": "",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [],
+   "mutation": "the change of the fields does not wait for the database",
+   "reason": "the answer named \"meta\" holds no sentence on the database while the file is locked"
+  },
+  {
+   "id": "type-not-waited",
+   "file": "org/epics/archiverappliance/mgmt/bpl/ChangeTypeForPV.java",
+   "old": "\t\tConfigurationAnswer.confirm(configService, List.of(pvName), infoValues);\n",
+   "new": "",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [],
+   "mutation": "the change of the type does not wait for the database",
+   "reason": "the answer named \"type\" holds no sentence on the database while the file is locked"
+  },
+  {
+   "id": "import-not-waited",
+   "file": "org/epics/archiverappliance/mgmt/bpl/ImportConfigForAppliance.java",
+   "old": "\t\tConfigurationAnswer.confirm(configService, importedPVs, status);\n",
+   "new": "",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [],
+   "mutation": "the import does not wait for the database",
+   "reason": "the answer named \"import\" holds no sentence on the database while the file is locked"
+  },
+  {
+   "id": "period-not-waited",
+   "file": "org/epics/archiverappliance/mgmt/bpl/ChangeArchivalParamsAction.java",
+   "old": "\t\t\t\t\tConfigurationAnswer.confirm(configService, List.of(pvName), answer);\n",
+   "new": "",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [],
+   "mutation": "the change of the sampling of a running PV does not wait for the database",
+   "reason": "the answer named \"period\" holds no sentence on the database while the file is locked"
+  },
+  {
+   "id": "paused-period-not-waited",
+   "file": "org/epics/archiverappliance/mgmt/bpl/ChangeArchivalParamsAction.java",
+   "old": "ConfigurationAnswer.unlessWritten(configService, List.of(pvName))",
+   "new": "null",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [],
+   "mutation": "the change of the sampling of a paused PV does not wait for the database",
+   "reason": "the answer named \"period:paused\" holds no sentence on the database while the file is locked"
+  },
+  {
+   "id": "store-not-waited",
+   "file": "org/epics/archiverappliance/mgmt/bpl/ModifyStoreURLForPV.java",
+   "old": "ConfigurationAnswer.unlessWritten(configService, List.of(pvName))",
+   "new": "null",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [],
+   "mutation": "the change of a store does not wait for the database",
+   "reason": "the answer named \"store\" holds no sentence on the database while the file is locked"
+  },
+  {
+   "id": "put-not-waited",
+   "file": "org/epics/archiverappliance/mgmt/bpl/PutPVTypeInfo.java",
+   "old": "!configService.awaitConfigurationWritten(List.of(pvName), ConfigurationAnswer.LIMIT).isEmpty()",
+   "new": "pvName.isEmpty()",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [
+    "config.UnwrittenConfigurationTest.aChangeThatAStopLosesIsAnsweredAsARefusal"
+   ],
+   "mutation": "the new configuration of a PV does not wait for the database",
+   "reason": "the answer named \"put\" is the configuration and holds no sentence on the database"
+  },
+  {
+   "id": "number-not-reported",
+   "file": "org/epics/archiverappliance/mgmt/bpl/reports/MgmtMetrics.java",
+   "old": "Integer.toString(configService.getUnwrittenChangeCount())",
+   "new": "\"0\"",
+   "intended": [
+    "config.UnwrittenConfigurationTest.aRemovedPVIsNotFoundInTheDatabaseThatStillHoldsIt"
+   ],
+   "also": [],
+   "mutation": "the management reports no change that waits",
+   "reason": "1 is expected while the removal waits"
+  },
+  {
+   "id": "removal-keeps-request",
+   "file": "org/epics/archiverappliance/mgmt/bpl/DeletePV.java",
+   "old": "        if (workflow.isPVInWorkflow(pvName)) workflow.abortPVWorkflow(pvName);\n",
+   "new": "",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [],
+   "mutation": "a removal leaves the open archive request of the PV",
+   "reason": "the database holds the requests of TEST:delete and TEST:skip where only TEST:skip is expected"
+  },
+  {
+   "id": "store-under-the-given-name",
+   "file": "org/epics/archiverappliance/mgmt/bpl/ModifyStoreURLForPV.java",
+   "old": "\t\tpvName = typeInfo.getPvName();\n",
+   "new": "",
+   "intended": [
+    "config.UnwrittenConfigurationTest.requestsAnswerOkOnlyWhenTheirChangeIsInTheDatabase"
+   ],
+   "also": [],
+   "mutation": "the change of a store is kept under the name of the request",
+   "reason": "the store of TEST:store:alias, named by its alias TEST:other, is not changed in the database"
+  },
+  {
+   "id": "engine-failure-in-effect-pause",
+   "file": "org/epics/archiverappliance/mgmt/bpl/PauseArchivingPV.java",
+   "old": "if(retVal.containsKey(\"status\")) ConfigurationAnswer",
+   "new": "ConfigurationAnswer",
+   "intended": [
+    "config.UnwrittenConfigurationTest.aChangeThatTheEngineDidNotMakeIsNotAnsweredAsInEffect"
+   ],
+   "also": [],
+   "mutation": "a pause that the engine did not make is answered as in effect",
+   "reason": "the answer holds the member saved"
+  },
+  {
+   "id": "engine-failure-in-effect-resume",
+   "file": "org/epics/archiverappliance/mgmt/bpl/ResumeArchivingPV.java",
+   "old": "if(retVal.containsKey(\"status\")) ConfigurationAnswer",
+   "new": "ConfigurationAnswer",
+   "intended": [
+    "config.UnwrittenConfigurationTest.aChangeThatTheEngineDidNotMakeIsNotAnsweredAsInEffect"
+   ],
+   "also": [],
+   "mutation": "a resume that the engine did not make is answered as in effect",
+   "reason": "the answer holds the member saved"
+  },
+  {
+   "id": "restart-not-waited",
+   "file": "org/epics/archiverappliance/mgmt/bpl/RestartArchiveWorkflowThreadForAppliance.java",
+   "old": "ConfigurationAnswer.confirm(configService, configService.getMgmtRuntimeState().abortAllAndRestartArchiveRequestsThread(), infoValues);",
+   "new": "configService.getMgmtRuntimeState().abortAllAndRestartArchiveRequestsThread();",
+   "intended": [
+    "config.UnwrittenConfigurationTest.theRestartOfTheArchiveRequestsWaitsForTheDatabase"
+   ],
+   "also": [],
+   "mutation": "the restart of the archive requests does not wait for the database",
+   "reason": "the answer is given while the file is locked"
+  },
+  {
+   "id": "lost-as-in-effect",
+   "file": "org/epics/archiverappliance/mgmt/bpl/ConfigurationAnswer.java",
+   "old": "!refused && !configService.areUnwrittenChangesLost()",
+   "new": "!refused",
+   "intended": [
+    "config.UnwrittenConfigurationTest.aChangeThatAStopLosesIsAnsweredAsARefusal"
+   ],
+   "also": [],
+   "mutation": "a change that a stop loses is answered as in effect",
+   "reason": "the answer holds the member saved"
+  },
+  {
+   "id": "loss-not-told",
+   "file": "org/epics/archiverappliance/config/DefaultConfigService.java",
+   "old": "        return changeWriter != null && changeWriter.isClosed();",
+   "new": "        return false;",
+   "intended": [
+    "config.UnwrittenConfigurationTest.aChangeThatAStopLosesIsAnsweredAsARefusal"
+   ],
+   "also": [],
+   "mutation": "an answer does not know that the writer has ended",
+   "reason": "the answer holds the member saved and says that the change is tried again"
+  },
+  {
+   "id": "lost-put-as-unsaved",
+   "file": "org/epics/archiverappliance/mgmt/bpl/PutPVTypeInfo.java",
+   "old": "configService.areUnwrittenChangesLost() ? HttpServletResponse.SC_INTERNAL_SERVER_ERROR : HttpServletResponse.SC_SERVICE_UNAVAILABLE",
+   "new": "HttpServletResponse.SC_SERVICE_UNAVAILABLE",
+   "intended": [
+    "config.UnwrittenConfigurationTest.aChangeThatAStopLosesIsAnsweredAsARefusal"
+   ],
+   "also": [],
+   "mutation": "putPVTypeInfo answers a lost change with the status of one that is not saved yet",
+   "reason": "the status is 503 where 500 is expected"
+  },
+  {
+   "id": "named-at-each-failure",
+   "file": "org/epics/archiverappliance/config/persistence/ConfigChangeWriter.java",
+   "old": "            if (!change.failed) logger.error(",
+   "new": "            logger.error(",
+   "intended": [
+    "config.persistence.ConfigChangeWriterTest.manyChangesThatCannotBeWrittenAreNamedOnceAndSummarizedAtEachPeriod"
+   ],
+   "also": [],
+   "mutation": "each failure of each change is logged",
+   "reason": "a change is refused three times within the 8 s and named each time"
+  },
+  {
+   "id": "summary-at-each-failure",
+   "file": "org/epics/archiverappliance/config/persistence/ConfigChangeWriter.java",
+   "old": "            if (summarizedAt == null || now - summarizedAt >= logPeriod.toNanos()) {",
+   "new": "            if (summarizedAt == null || now >= summarizedAt) {",
+   "intended": [
+    "config.persistence.ConfigChangeWriterTest.manyChangesThatCannotBeWrittenAreNamedOnceAndSummarizedAtEachPeriod"
+   ],
+   "also": [],
+   "mutation": "the line on all changes is logged at each failure",
+   "reason": "about 900 such lines stand where 2 or 3 are expected"
+  },
+  {
+   "id": "summary-once",
+   "file": "org/epics/archiverappliance/config/persistence/ConfigChangeWriter.java",
+   "old": "            if (summarizedAt == null || now - summarizedAt >= logPeriod.toNanos()) {",
+   "new": "            if (summarizedAt == null) {",
+   "intended": [
+    "config.persistence.ConfigChangeWriterTest.manyChangesThatCannotBeWrittenAreNamedOnceAndSummarizedAtEachPeriod"
+   ],
+   "also": [],
+   "mutation": "the line on all changes is logged once only",
+   "reason": "one such line stands where 2 or 3 are expected"
+  },
+  {
+   "id": "refused-not-noted-together",
+   "file": "org/epics/archiverappliance/mgmt/bpl/BulkPauseResumeUtils.java",
+   "old": "if (answer.containsKey(\"desc\") && unwritten",
+   "new": "if (answer == null && unwritten",
+   "intended": [
+    "config.UnwrittenConfigurationTest.eachPVOfACallIsAnsweredAsTheEngineAndETLMadeItsChangeWhileTheDatabaseIsHeld"
+   ],
+   "also": [],
+   "mutation": "the row of a refused PV of several does not say that the change is not saved",
+   "reason": "with the database held the reason of the refused row holds no sentence on the database"
+  },
+  {
+   "id": "refused-not-noted-pause",
+   "file": "org/epics/archiverappliance/mgmt/bpl/PauseArchivingPV.java",
+   "old": "if(!retVal.containsKey(\"status\")) ConfigurationAnswer",
+   "new": "if(retVal == null) ConfigurationAnswer",
+   "intended": [
+    "config.UnwrittenConfigurationTest.aChangeThatTheEngineDidNotMakeIsNotAnsweredAsInEffect"
+   ],
+   "also": [],
+   "mutation": "a refused pause of one PV does not say that the change is not saved",
+   "reason": "the reason holds no sentence on the database"
+  },
+  {
+   "id": "refused-not-noted-resume",
+   "file": "org/epics/archiverappliance/mgmt/bpl/ResumeArchivingPV.java",
+   "old": "if(!retVal.containsKey(\"status\")) ConfigurationAnswer",
+   "new": "if(retVal == null) ConfigurationAnswer",
+   "intended": [
+    "config.UnwrittenConfigurationTest.aChangeThatTheEngineDidNotMakeIsNotAnsweredAsInEffect"
+   ],
+   "also": [],
+   "mutation": "a refused resume of one PV does not say that the change is not saved",
+   "reason": "the reason holds no sentence on the database"
+  },
+  {
+   "id": "refused-noted-when-saved",
+   "file": "org/epics/archiverappliance/mgmt/bpl/ConfigurationAnswer.java",
+   "old": "if (!names.isEmpty()) {\n            answer.put(\"desc\"",
+   "new": "if (true) {\n            answer.put(\"desc\"",
+   "intended": [
+    "config.UnwrittenConfigurationTest.theReasonOfARefusedChangeThatIsSavedSaysNothingOfTheDatabase"
+   ],
+   "also": [],
+   "mutation": "a refused change says that it is not saved also when it is",
+   "reason": "with a free database the reason of the refused row of one PV holds the sentence; a call for several PVs asks only for the unwritten ones"
+  }
+ ]
+}

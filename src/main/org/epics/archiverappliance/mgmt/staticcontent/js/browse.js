@@ -1504,11 +1504,15 @@ async function doAction(kind, name, params) {
         refreshStatus();
         return true;
     } catch (error) {
-        $("limitNote").textContent = `${kind.split("/").pop()} failed for ${name}: ${error.message}`;
+        if (error.inEffect) {
+            say(error.message);
+        } else {
+            $("limitNote").textContent = `${kind.split("/").pop()} failed for ${name}: ${error.message}`;
+        }
         // An action can change part of the state before it fails; show what the archiver holds now.
         state.status.delete(name);
         refreshStatus();
-        return false;
+        return Boolean(error.inEffect);
     }
 }
 
@@ -1613,10 +1617,11 @@ function openMaintain(config) {
             values[field.id] = document.getElementById(`maintain-${field.id}`).value.trim();
         }
         submit.disabled = true;
+        unsavedNote = "";
         try {
             const message = await config.run(values);
             dialog.close();
-            say(message || "");
+            say([message, unsavedNote].filter(Boolean).join(" "));
         } catch (error) {
             $("maintainError").textContent = error.message;
         } finally {
@@ -1631,8 +1636,27 @@ async function pauseFor(name) {
     if (stateOf(name) === "Paused") {
         return false;
     }
-    await api.pvAction("../bpl/pauseArchivingPV", name);
+    try {
+        await api.pvAction("../bpl/pauseArchivingPV", name);
+    } catch (error) {
+        if (!error.inEffect) {
+            throw error;
+        }
+        unsavedNote = error.message;
+    }
     return true;
+}
+
+// The sentence of a change of the running operation that is in effect and not in the configuration database yet.
+let unsavedNote = "";
+
+/** One operation of a dialog; the sentence of a change that is not saved yet is shown with the message of the dialog. */
+async function operate(kind, params) {
+    const result = await api.operate(kind, params);
+    if (api.isUnsaved(result)) {
+        unsavedNote = result.validation;
+    }
+    return result;
 }
 
 /** Runs an operation that needs a paused PV. When it fails after the pause, the message says the PV stays paused. */
@@ -1677,7 +1701,7 @@ async function openChangeSampling(name) {
             if (Number(values.period) < state.minimumSamplingPeriod) {
                 throw new Error(`The period must be at least ${state.minimumSamplingPeriod} s.`);
             }
-            await api.operate("../bpl/changeArchivalParameters", { pv: name, samplingperiod: values.period, samplingmethod: values.method });
+            await operate("../bpl/changeArchivalParameters", { pv: name, samplingperiod: values.period, samplingmethod: values.method });
             afterOperation(name);
             return `${name} is sampled by ${values.method} with a period of ${values.period} s.`;
         },
@@ -1695,7 +1719,7 @@ function openRename(name) {
             if (!PV_NAME.test(values.newname) || values.newname === name) {
                 throw new Error("Give a different name made of letters, digits and : _ - + [ ] ; / , # { } ^ < >, with an optional .FIELD.");
             }
-            await whilePaused(name, () => api.operate("../bpl/renamePV", { pv: name, newname: values.newname }));
+            await whilePaused(name, () => operate("../bpl/renamePV", { pv: name, newname: values.newname }));
             state.selected = state.selected.map((pv) => (pv === name ? values.newname : pv));
             state.plotted = state.plotted.map((pv) => (pv === name ? values.newname : pv));
             state.focus = values.newname;
@@ -1717,7 +1741,7 @@ function openChangeType(name) {
         submit: "Change the type",
         danger: true,
         run: async (values) => {
-            await whilePaused(name, () => api.operate("../bpl/changeTypeForPV", { pv: name, newtype: values.newtype }));
+            await whilePaused(name, () => operate("../bpl/changeTypeForPV", { pv: name, newtype: values.newtype }));
             afterOperation(name);
             return `${name} is stored as ${values.newtype}. It is paused: resume it when the data is checked.`;
         },
@@ -1744,7 +1768,7 @@ async function openConsolidate(name) {
         fields: [{ id: "storage", label: "Consolidate into", options: stores.map((store) => [store, store]), value: stores[stores.length - 1] }],
         submit: "Consolidate",
         run: async (values) => {
-            await whilePaused(name, () => api.operate("../bpl/consolidateDataForPV", { pv: name, storage: values.storage }));
+            await whilePaused(name, () => operate("../bpl/consolidateDataForPV", { pv: name, storage: values.storage }));
             afterOperation(name);
             return `The data of ${name} was consolidated into ${values.storage}. It is paused: resume it when you are ready.`;
         },
@@ -1754,15 +1778,19 @@ async function openConsolidate(name) {
 /** One sentence for the per-PV answers of a bulk call. A PV that was already in the wanted state is no failure. */
 function summarizeBulk(rows, verb) {
     const unchanged = (row) => /already paused|is not paused/i.test(String(row.validation || ""));
-    const done = rows.filter((row) => row.status === "ok").length;
+    const unsaved = rows.filter(api.isUnsaved).length;
+    const done = rows.filter((row) => row.status === "ok").length + unsaved;
     const same = rows.filter(unchanged).length;
-    const failed = rows.filter((row) => row.status !== "ok" && !unchanged(row));
+    const failed = rows.filter((row) => row.status !== "ok" && !unchanged(row) && !api.isUnsaved(row));
     const parts = [`${done} PV${done === 1 ? "" : "s"} ${verb}`];
+    if (unsaved) {
+        parts.push(`${unsaved} of them not in the configuration database yet`);
+    }
     if (same) {
         parts.push(`${same} already in that state`);
     }
     if (failed.length) {
-        const reason = failed[0].validation || failed[0].engine_validation || failed[0].etl_validation || "no reason given";
+        const reason = api.reasonOf(failed[0]) || "no reason given";
         parts.push(`${failed.length} failed (first: ${failed[0].pvName}: ${reason})`);
     }
     return `${parts.join(", ")}.`;
@@ -1801,7 +1829,7 @@ function bulkAction(kind) {
             if (rows.length === 1 && !rows[0].pvName) {
                 rows = names.map((pvName) => ({ ...rows[0], pvName }));
             }
-            const removed = new Set(rows.filter((row) => row.status === "ok").map((row) => row.pvName));
+            const removed = new Set(rows.filter((row) => row.status === "ok" || api.isUnsaved(row)).map((row) => row.pvName));
             state.selected = state.selected.filter((pv) => !removed.has(pv));
             state.focus = state.selected[0] || null;
             afterSelection();

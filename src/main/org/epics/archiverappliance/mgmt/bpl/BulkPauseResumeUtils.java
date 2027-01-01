@@ -12,8 +12,10 @@ import org.json.simple.JSONArray;
 
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Set;
 import javax.servlet.http.HttpServletRequest;
 
 /**
@@ -46,6 +48,7 @@ public class BulkPauseResumeUtils {
         List<HashMap<String, String>> retVal = new LinkedList<HashMap<String, String>>();
         HashMap<String, HashMap<String, String>> retValMap = new HashMap<String, HashMap<String, String>>();
         HashMap<String, LinkedList<String>> pvsByAppliance = new HashMap<String, LinkedList<String>>();
+        HashMap<String, HashMap<String, String>> changes = new HashMap<String, HashMap<String, String>>();
         for (String pvName : pvNames) {
             String normalizedPVName = PVNames.normalizeChannelName(pvName);
             String realName = configService.getRealNameForAlias(normalizedPVName);
@@ -78,7 +81,7 @@ public class BulkPauseResumeUtils {
                     typeInfo.setPaused(askingToPausePV);
                     typeInfo.setModificationTime(TimeUtils.now());
                     configService.updateTypeInfoForPV(pvName, typeInfo);
-                    pvPauseResumeStatus.put("status", "ok");
+                    changes.put(pvName, pvPauseResumeStatus);
 
                     String applianceForPV = info.getIdentity();
                     if (!pvsByAppliance.containsKey(applianceForPV)) {
@@ -135,6 +138,27 @@ public class BulkPauseResumeUtils {
                     logger.error("Cannot find the main response object for pv " + pvName);
                 }
             }
+        }
+
+        // The row of a change says ok only when the engine, and for a pause ETL as well, answered ok for its PV.
+        for (String pvName : changes.keySet()) {
+            HashMap<String, String> components = retValMap.get(pvName);
+            boolean made = "ok".equals(components.get("engine_status"))
+                    && (!askingToPausePV || "ok".equals(components.get("etl_status")));
+            if (made) {
+                changes.get(pvName).put("status", "ok");
+            } else {
+                changes.get(pvName).put("desc", (askingToPausePV ? "Either the engine or ETL" : "The engine")
+                        + " did not return a valid status for " + pvName);
+            }
+        }
+
+        List<String> changedPVs = pvsByAppliance.values().stream().flatMap(List::stream).toList();
+        Set<String> unwritten = new HashSet<>(configService.awaitConfigurationWritten(changedPVs, ConfigurationAnswer.LIMIT));
+        for (HashMap<String, String> answer : retVal) {
+            String pvName = answer.get("pvName");
+            if (answer.containsKey("desc") && unwritten.contains(pvName)) ConfigurationAnswer.noteUnwritten(configService, List.of(pvName), answer);
+            if (answer.containsKey("status") && unwritten.contains(pvName)) ConfigurationAnswer.markUnwritten(configService, List.of(pvName), answer);
         }
         return retVal;
     }

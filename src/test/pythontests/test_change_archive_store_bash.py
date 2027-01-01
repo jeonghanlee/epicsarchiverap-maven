@@ -60,6 +60,13 @@ class Test(ChangeScriptCase):
         result = self.cli(*self.CHANGE, self.url, "--pv", "T:a")
         self.assertEqual((result.returncode, result.stdout), (1, ""), result.stderr)
 
+    def test_a_change_that_is_not_saved_yet_is_confirmed_by_the_readback_and_warned_of(self):
+        self.serve([type_info("T:a"), self.changed()], put=Answer(b"not in the configuration database", status=503))
+        result = self.cli(*self.CHANGE, self.url, "--pv", "T:a")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "warning: putPVTypeInfo: the change of T:a is in effect, but it is not in the configuration database yet\n")
+        self.assertIn("hold=3", result.stdout)
+
     def test_a_post_of_unknown_outcome_is_exit_3_and_stops(self):
         for name, put, option in (("timeout", Answer(self.changed(), delay=3), ["--timeout", "1"]),
                                   ("gateway", Answer(b"bad gateway", status=502), [])):

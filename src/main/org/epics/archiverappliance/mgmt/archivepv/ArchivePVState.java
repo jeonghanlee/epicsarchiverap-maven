@@ -493,7 +493,8 @@ public class ArchivePVState {
                         pvName,
                         true,
                         configService,
-                        ArchivePVAction.getFieldsAsPartOfStream(configService));
+                        ArchivePVAction.getFieldsAsPartOfStream(configService),
+                        System.nanoTime());
                 out.close();
             }
         } catch (Exception ex) {
@@ -526,7 +527,8 @@ public class ArchivePVState {
                     pvName,
                     true,
                     configService,
-                    ArchivePVAction.getFieldsAsPartOfStream(configService));
+                    ArchivePVAction.getFieldsAsPartOfStream(configService),
+                    System.nanoTime());
             out.close();
         } else {
             logger.debug("Already have " + pvWithFieldName + " in typeinfo or in pending requests");

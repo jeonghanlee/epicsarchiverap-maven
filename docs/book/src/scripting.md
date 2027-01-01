@@ -88,6 +88,69 @@ client for pause and resume, described in
 [Pause and resume archiving](#pause-and-resume-archiving), shows which
 members it checks.
 
+### Answers and the configuration database
+
+These calls answer when the change is in the [configuration
+database](persistence.md#when-a-change-is-in-the-database), so that a stop of
+the appliance does not lose it: `pauseArchivingPV`, `resumeArchivingPV`,
+`deletePV`, `renamePV`, `changeArchivalParameters`, `changeTypeForPV`,
+`modifyMetaFields`, `modifyStoreURLForPV`, `appendAndAliasPV`, `reshardPV`,
+`importConfig`, `putPVTypeInfo`, `addAlias`, `removeAlias`,
+`skipAliasCheck`, `abortArchivingPV`,
+`restartArchivePVWorkflowThreadForThisAppliance`, and `archivePV` when it adds a
+field or an alias to a PV that is archived already. A call waits for the database for at
+most 30 s, so give the client a longer timeout. `appendAndAliasPV` and
+`reshardPV` send several of these calls one after the other, and each one can
+wait.
+
+When the change is not in the database by then, the answer has `"saved": "no"`
+in place of `"status": "ok"`, and its `validation` member reads `The change of
+<PV> is in effect, but it is not in the configuration database after 30 s.` A
+script tests `saved`, because a refusal has a `validation` member as well: a
+change with `"saved": "no"` was made, and one that mgmt refuses with
+`validation` was not.
+
+An answer of `pauseArchivingPV` or `resumeArchivingPV` for a PV that has
+neither `status` nor `saved` and has `desc` says that the engine, or for a
+pause ETL, did not confirm the change. The configuration holds the change all
+the same, so the same call then answers that the PV is already paused, or is not
+paused. Read the state of the PV with `getPVStatus` and the log of that
+component. When the change is not in the database after 30 s, `desc` says that
+as well.
+
+Where a script
+finds `saved` depends on the call:
+
+- `pauseArchivingPV` and `resumeArchivingPV`, sent with POST or with several
+  PVs, and `archivePV` answer an array with an entry for each PV. The entry of
+  `archivePV` keeps its `status` beside `saved`.
+- `importConfig` answers an array with an entry for each appliance.
+- `putPVTypeInfo` answers HTTP 503 with the sentence and no `saved`.
+- The other calls answer one object. That of `deletePV` with several PVs names
+  in `validation` the PVs that are not saved; when it refuses one of the PVs, it
+  has both reasons in `validation` and no `saved`.
+
+mgmt keeps the change and tries again. Do not repeat the call, and do not stop
+mgmt before the change is written. The System page shows how many changes wait,
+and `getInstanceMetrics` answers the number in `MGMT_unsavedChanges`, which is
+`0` when every change is written.
+
+A call that is still open when mgmt stops can lose its change. Its answer is
+then a refusal: it has no `status` `ok` and no `saved`, and its `validation`
+reads `The change of <PV> is lost: the appliance stopped before it was in the
+configuration database. Repeat it after the start.` `putPVTypeInfo` answers HTTP
+500 with this sentence.
+
+For a new PV `archivePV` does not wait. It answers when the request is noted,
+and mgmt adds the PV after the engine has measured it.
+
+The sample clients on this page take a change with `"saved": "no"`, or with the
+HTTP 503 of `putPVTypeInfo` and a second read that shows it, as made. They write
+a line that begins with `warning:` to stderr and go on, and it does not change
+their exit status.
+
+### The report of the paused PVs
+
 `getPausedPVsReport` answers a JSON array of objects whose members are all
 strings: `pvName`, `instance`, `modificationTime` and, when the time is
 known, `modificationTimeEpochSeconds`, which a script converts before
@@ -235,7 +298,8 @@ may archive them as part of the parent stream. Read-only status queries may
 repeat a name. IOC aliases not yet discovered by the appliance cannot be
 resolved by this check; use canonical IOC names for new requests.
 
-Both scripts accept `--timeout` with the listing script's bounds. Exit 0
+Both scripts accept `--timeout` with the listing script's bounds, and both take
+60 seconds without it. Exit 0
 means every query/request succeeded, exit 1 means at least one failed, and
 exit 2 means local input or identity overlap was rejected. Local input
 errors send no HTTP; alias overlap checks use only read requests.
@@ -375,7 +439,7 @@ retry. A failed nonempty PB file must not be treated as an empty archive.
 
 Exit 0 means all pairs were accepted, exit 1 means a preflight or operation
 failed, and exit 2 means invalid local input or overlapping identities.
-`--timeout` defaults to 30 seconds and accepts values greater than zero and
+`--timeout` defaults to 60 seconds and accepts values greater than zero and
 at most 86400 seconds. The [real verification procedure](https://github.com/jeonghanlee/epicsarchiverap-maven/blob/master/TESTING.md#python-rename-example)
 checks source retention and exact copied records through actual retrieval
 and PB readers, including filesystem failures during copying.
@@ -418,7 +482,7 @@ must represent that text. `Never` and `N/A` remain literal values.
 | Argument | Behavior |
 | --- | --- |
 | `url` | Required HTTP(S) management base ending in `/bpl`, without credentials, query, or fragment |
-| `--timeout SECONDS` | Socket connect/read limit greater than zero and at most 86400; default 30 |
+| `--timeout SECONDS` | Socket connect/read limit greater than zero and at most 86400; default 60 |
 | `--onlyNA` | Include only rows whose `connectionLostAt` equals the literal `N/A` |
 | `--noNA` | Exclude those literal `N/A` rows; `--onlyNA` takes precedence when both are supplied |
 
@@ -453,7 +517,7 @@ coreutils.
 
 Every HTTP script takes the management URL ending in `/bpl` as its first
 argument and accepts `--timeout SEC`, a limit for each request greater than
-0 and at most 86400 seconds (default 30). Redirects are not followed.
+0 and at most 86400 seconds (default 60). Redirects are not followed.
 Results go to stdout and diagnostics to stderr. `-h` prints the usage.
 
 | Exit status | Comparison and report scripts | Alert checks |
@@ -610,8 +674,8 @@ ending in `/bpl`, and limit each request with `--timeout SEC`. They need
 Bash 4 or later, `curl`, `jq`, and `iconv`.
 
 A script counts a change as made only when the appliance answers `status`
-`ok`, or the stored `PVTypeInfo` for `putPVTypeInfo`, and a second read
-shows the change. `consolidatePausedPVs.bash` and the consolidation step of
+`ok` or `"saved": "no"`, or, for `putPVTypeInfo`, the stored `PVTypeInfo` or
+HTTP 503, and a second read shows the change. `consolidatePausedPVs.bash` and the consolidation step of
 `consolidateArchivedData.bash` have no second read: they rely on the answer.
 
 | Exit status | Meaning |
@@ -626,8 +690,9 @@ one. A change request that could not be sent, because no connection was
 made, changed nothing: the script reports it on stderr, stops, and exits 1.
 
 The outcome of a change is not known when the request was sent and not
-answered within `--timeout`, when the answer is HTTP 200 without `status`,
-when the HTTP status is not 200, 400, 404, or 500, or when the second read
+answered within `--timeout`, when the answer is HTTP 200 without `status` and
+without `saved`, when the HTTP status is not 200, 400, 404, or 500 (or 503 for
+`putPVTypeInfo`), or when the second read
 fails or does not show the change. The script then stops at that PV and
 exits 3. The appliance might have made the change, or might still be making
 it. Before you run the script again, read the state of that PV with
@@ -963,5 +1028,5 @@ Deleting an already removed configuration is an error.
 Exit 0 means all items were acknowledged, exit 1 means a preflight or item
 failed, and exit 2 means invalid input or overlapping identities. Local
 validation failures send no HTTP request; failed remote identity checks
-send no mutation. `--timeout` defaults to 30 seconds and accepts finite
+send no mutation. `--timeout` defaults to 60 seconds and accepts finite
 values greater than zero and at most 86400 seconds.

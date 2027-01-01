@@ -4,8 +4,8 @@
 import sys
 
 from archiverClient import (
-    ClientError, _request, diagnostic, operation_name, parser_for, print_results,
-    resolve_inputs,
+    ClientError, _request, accepted_status, diagnostic, operation_name, parser_for, print_results,
+    resolve_inputs, unsaved,
 )
 
 HEADERS = ("Old PV Name", "New PV Name", "Status")
@@ -42,6 +42,8 @@ def accepted(body):
     for field in ("validation", "desc", "description"):
         if field in body and not isinstance(body[field], str):
             raise ClientError(f"expected a string {field}")
+    if unsaved(body):
+        return
     if body.get("validation"):
         raise ClientError(body["validation"])
     if body.get("status") != "ok":
@@ -67,7 +69,7 @@ def main(argv=None):
             body = _request(args.bpl_url, "renamePV", args.timeout,
                             params={"pv": source, "newname": destination}, mutation=True)
             accepted(body)
-            status = "Rename accepted"
+            status = accepted_status("Rename accepted", f"{old} -> {new}", body)
         except ClientError as exc:
             failures += 1
             diagnostic(f"{old} -> {new}: Outcome unknown: {exc}; "

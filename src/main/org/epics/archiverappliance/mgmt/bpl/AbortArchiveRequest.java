@@ -12,6 +12,7 @@ import java.io.PrintWriter;
 import java.net.URLEncoder;
 import java.util.HashMap;
 import java.util.LinkedList;
+import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -65,14 +66,17 @@ public class AbortArchiveRequest implements BPLAction {
 		resp.setContentType(MimeTypeConstants.APPLICATION_JSON);
 		try (PrintWriter out = resp.getWriter()) {
 			boolean abortSuccessful = false;
+			boolean unsaved = false;
 			for(String abortPVURL : abortPVURLs) {
 				JSONObject abortResp = GetUrlContent.getURLContentAsJSONObject(abortPVURL);
-				if(abortResp != null && abortResp.containsKey("status") && abortResp.get("status").equals("ok")) { 
+				if(ConfigurationAnswer.inEffect(abortResp)) {
 					abortSuccessful = true;
+					unsaved |= ConfigurationAnswer.isUnsaved(abortResp);
 				}
 			}
 			infoValues.put("status", abortSuccessful ? "ok" : "no");
 			infoValues.put("desc", "Aborted request for archiving PV " + pvName);
+			if(unsaved) ConfigurationAnswer.markUnwritten(configService, List.of(pvName), infoValues);
 			out.println(JSONValue.toJSONString(infoValues));
 		}
 	}

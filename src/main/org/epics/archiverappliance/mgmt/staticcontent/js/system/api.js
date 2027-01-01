@@ -20,11 +20,19 @@ export function plain(text) {
     return String(text).replace(/&raquo;/g, ">").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 }
 
-/** The appliances of the cluster with their headline metrics and the management uptime. */
+/** The appliances of the cluster with their headline metrics, the management uptime and the changes that are not saved. */
 export async function appliances() {
     const [load, instances] = await Promise.all([get("../bpl/getApplianceMetrics"), get("../bpl/getInstanceMetrics")]);
-    const uptime = new Map(instances.map((row) => [row.instance, row.MGMT_uptime]));
-    return load.map((row) => ({ ...row, uptime: uptime.get(row.instance) || "" }));
+    const byName = new Map(instances.map((row) => [row.instance, row]));
+    return load.map((row) => {
+        const instance = byName.get(row.instance) || {};
+        return {
+            ...row,
+            uptime: instance.MGMT_uptime || "",
+            unsavedChanges: instance.MGMT_unsavedChanges,
+            oldestUnsavedSeconds: instance.MGMT_oldestUnsavedSeconds,
+        };
+    });
 }
 
 /** pauseArchivingPV or resumeArchivingPV for several PVs in one call: one answer per PV. */

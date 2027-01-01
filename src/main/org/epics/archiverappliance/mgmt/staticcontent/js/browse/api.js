@@ -51,13 +51,29 @@ export function searchPV(pv, timeoutSeconds) {
     return request(`../bpl/searchPV?${query}`);
 }
 
-/** pauseArchivingPV, resumeArchivingPV or deletePV for one PV; kind is the call path, for example "../bpl/deletePV". */
+/** Whether an answer says that its change is in effect and not in the configuration database yet. */
+export function isUnsaved(result) {
+    return Boolean(result) && result.saved === "no";
+}
+
+/**
+ * Why the change of a row was not made: what mgmt says of it, else its reason for a component that did not confirm the change,
+ * with what the components answered; empty when the row carries none.
+ */
+export function reasonOf(row) {
+    return row.validation || [row.desc, row.engine_validation, row.etl_validation].filter(Boolean).join("; ");
+}
+
+/**
+ * pauseArchivingPV, resumeArchivingPV or deletePV for one PV; kind is the call path, for example "../bpl/deletePV".
+ * Anything but ok is thrown with the reason the server gave; inEffect of the error tells a change that is only not saved yet.
+ */
 export async function pvAction(kind, pv, params = {}) {
     const query = new URLSearchParams({ pv, ...params });
     const result = await request(`${kind}?${query}`);
     if (result.status !== "ok") {
-        const reason = [result.validation, result.engine_validation, result.etl_validation].filter(Boolean).join("; ");
-        throw new Error(reason || `${kind.split("/").pop()} did not answer ok`);
+        const reason = reasonOf(result);
+        throw Object.assign(new Error(reason || `${kind.split("/").pop()} did not answer ok`), { inEffect: isUnsaved(result) });
     }
 }
 
@@ -138,7 +154,8 @@ function refusal(result) {
 
 /**
  * One operation on one PV. A call may answer with an empty body when the PV is paused and only its settings changed;
- * that is a success. A refusal is thrown with the reason the server gave.
+ * that is a success. A refusal is thrown with the reason the server gave; a change that is not saved yet is returned, and
+ * isUnsaved tells it.
  */
 export async function operate(kind, params) {
     const response = await fetch(`${kind}?${new URLSearchParams(params)}`);
@@ -151,7 +168,7 @@ export async function operate(kind, params) {
     }
     const result = JSON.parse(text);
     const reason = refusal(result);
-    if (reason) {
+    if (reason && !isUnsaved(result)) {
         throw new Error(reason);
     }
     return result;

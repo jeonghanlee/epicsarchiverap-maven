@@ -120,6 +120,13 @@ class DeleteClientTest(unittest.TestCase):
             self.assertEqual(self.mutations(), [{"method": "GET", "action": "deletePV",
                              "params": {"pv": [name], "deleteData": [mode]}} for name in ("TEST:A", "TEST:B")])
 
+    def test_a_removal_that_is_not_saved_yet_is_accepted_and_warned_of(self):
+        sentence = "The change of TEST:A is in effect, but it is not in the configuration database after 30 s."
+        self.responses["TEST:A"] = {"saved": "no", "validation": sentence}
+        result = self.cli()
+        self.check(result, 0, f"warning: TEST:A: {sentence}")
+        self.assertIn("TEST:A    Delete accepted, not saved yet", result.stdout)
+
     def test_canonical_alias_and_encoding(self):
         self.file.write_text(" ca://TEST:Alias.VAL \npva://TEST:Hash#Tag.VAL\n\n")
         self.aliases = [{"aliasName": "TEST:Alias", "srcPVName": "TEST:Real"}]

@@ -9,6 +9,7 @@ import org.epics.archiverappliance.common.TimeUtils;
 import org.epics.archiverappliance.config.ApplianceInfo;
 import org.epics.archiverappliance.config.ConfigService;
 import org.epics.archiverappliance.config.PVTypeInfo;
+import org.epics.archiverappliance.mgmt.MgmtRuntimeState;
 import org.epics.archiverappliance.utils.ui.GetUrlContent;
 import org.epics.archiverappliance.utils.ui.MimeTypeConstants;
 import org.json.simple.JSONObject;
@@ -18,6 +19,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -57,10 +59,12 @@ public class DeletePV implements BPLAction {
             deleteMultiplePVs(req, resp, configService);
         } else {
             // We only have one PV in the request
-            String strValues = deleteSinglePV(req, resp, configService, null);
+            List<String> removedNames = new ArrayList<>();
+            String strValues = deleteSinglePV(req, resp, configService, null, removedNames);
             HashMap<String, Object> infoValues = new HashMap<String, Object>();
             infoValues.put("validation", strValues);
             if (strValues.isEmpty()) infoValues.put("status", "ok");
+            ConfigurationAnswer.confirm(configService, removedNames, infoValues);
             try (PrintWriter out = resp.getWriter()) {
                 out.println(JSONValue.toJSONString(infoValues));
             }
@@ -68,7 +72,11 @@ public class DeletePV implements BPLAction {
     }
 
     private String deleteSinglePV(
-            HttpServletRequest req, HttpServletResponse resp, ConfigService configService, String pvName)
+            HttpServletRequest req,
+            HttpServletResponse resp,
+            ConfigService configService,
+            String pvName,
+            List<String> removedNames)
             throws IOException, UnsupportedEncodingException {
         String infoValues = "";
         if (pvName == null) pvName = req.getParameter("pv");
@@ -153,7 +161,11 @@ public class DeletePV implements BPLAction {
         pvStatus.put(
                 "Start removing PV from cluster",
                 TimeUtils.convertToHumanReadableString(System.currentTimeMillis() / 1000));
+        // The request of a PV that was archived a moment ago can still be open; a start would archive the PV again from it.
+        MgmtRuntimeState workflow = configService.getMgmtRuntimeState();
+        if (workflow.isPVInWorkflow(pvName)) workflow.abortPVWorkflow(pvName);
         configService.removePVFromCluster(pvName);
+        removedNames.add(pvName);
         pvStatus.put(
                 "Done removing PV from cluster",
                 TimeUtils.convertToHumanReadableString(System.currentTimeMillis() / 1000));
@@ -168,6 +180,7 @@ public class DeletePV implements BPLAction {
             if (pvName.equals(realNameForAlias)) {
                 logger.debug("Removing alias " + alias + " for pv " + pvName);
                 configService.removeAlias(alias, realNameForAlias);
+                removedNames.add(alias);
             }
         }
         pvStatus.put(
@@ -196,14 +209,16 @@ public class DeletePV implements BPLAction {
     private void deleteMultiplePVs(HttpServletRequest req, HttpServletResponse resp, ConfigService configService)
             throws IOException, UnsupportedEncodingException {
         String strValues = "";
+        List<String> removedNames = new ArrayList<>();
         LinkedList<String> pvNames = BulkPauseResumeUtils.getPVNames(req, configService);
         for (String pvName : pvNames) {
-            strValues += deleteSinglePV(req, resp, configService, pvName) + "\n";
+            strValues += deleteSinglePV(req, resp, configService, pvName, removedNames) + "\n";
         }
 
         HashMap<String, Object> infoValues = new HashMap<String, Object>();
         infoValues.put("validation", strValues);
         if (strValues.trim().isEmpty()) infoValues.put("status", "ok");
+        ConfigurationAnswer.confirm(configService, removedNames, infoValues);
         try (PrintWriter out = resp.getWriter()) {
             out.println(JSONValue.toJSONString(infoValues));
         }

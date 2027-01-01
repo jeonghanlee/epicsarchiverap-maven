@@ -4,6 +4,7 @@
 import { createChart } from "../comm/js/aa/chart.js";
 import { infoButton } from "../comm/js/aa/card.js";
 import { node } from "../comm/js/aa/dom.js";
+import { isUnsaved, reasonOf } from "./browse/api.js";
 import { appliances, get, number, pauseResume, settled } from "./system/api.js";
 import {
     DROPPED_REPORTS,
@@ -14,6 +15,7 @@ import {
     droppedTotals,
     etlTiers,
     heapFloor,
+    judgeConfiguration,
     judgeEtl,
     judgeStorage,
     judgeWrite,
@@ -180,7 +182,7 @@ const CARDS = [
         [
             ["In short", "The settings of this installation that the pages read, and the thresholds the judgements use, which are starting values."],
             ["Thresholds", "The attention and problem values of the measures of this page and of the Overview; the cards of the sections read the same values."],
-            ["Basis", "The free share of a device and the heap floor levels follow the alerts of the Prometheus node exporter; the floor as the live set follows the Netflix Spectator example and the Oracle troubleshooting guide. The days left, the half of the write period, the heap rise, the hour of a disconnected PV and the ETL busy share are choices."],
+            ["Basis", "The free share of a device and the heap floor levels follow the alerts of the Prometheus node exporter; the floor as the live set follows the Netflix Spectator example and the Oracle troubleshooting guide. The days left, the half of the write period, the heap rise, the hour of a disconnected PV and the ETL busy share are choices. The seconds of a change not saved are the time a request waits for the database."],
             ["What to do", "A threshold that does not fit the site is a change of the console; ask the administrator."],
         ],
     ],
@@ -375,11 +377,12 @@ function confirmPause(group) {
         try {
             const rows = await pauseResume("../bpl/pauseArchivingPV", names);
             const same = (row) => /already paused/i.test(String(row.validation || ""));
-            const done = rows.filter((row) => row.status === "ok").length;
+            const unsaved = rows.filter(isUnsaved).length;
+            const done = rows.filter((row) => row.status === "ok").length + unsaved;
             const already = rows.filter(same).length;
-            const failed = rows.filter((row) => row.status !== "ok" && !same(row));
+            const failed = rows.filter((row) => row.status !== "ok" && !same(row) && !isUnsaved(row));
             dialog.close();
-            $("hostsResult").textContent = `${done} of ${names.length} PVs paused${already ? `, ${already} already paused` : ""}${failed.length ? `; ${failed.length} failed (first: ${failed[0].pvName}: ${failed[0].validation || failed[0].engine_validation || "no reason given"})` : ""}.`;
+            $("hostsResult").textContent = `${done} of ${names.length} PVs paused${unsaved ? `, ${unsaved} of them not in the configuration database yet` : ""}${already ? `, ${already} already paused` : ""}${failed.length ? `; ${failed.length} failed (first: ${failed[0].pvName}: ${reasonOf(failed[0]) || "no reason given"})` : ""}.`;
             refresh();
         } catch (error) {
             $("confirmError").textContent = error.message;
@@ -820,11 +823,18 @@ const THRESHOLD_ROWS = [
     ["Heap floor rise in a day", "How much the floor rose since the start of the day, in points.", `${THRESHOLDS.heapFloorRiseAttention} points (attention)`],
     ["Disconnected PV", "How long a PV may be disconnected before it is a finding.", `${THRESHOLDS.disconnectedSeconds / 3600} h (attention)`],
     ["Move busy share", "The busy seconds of a pass against its interval.", `${THRESHOLDS.etlBusyProblemPercent} % (problem)`],
+    ["Change not saved", "How long a change of the configuration may wait for the database.", `${THRESHOLDS.unsavedAttentionSeconds} s (attention)`],
 ];
 
 function renderConfiguration(data) {
     const policies = data.policies ? Object.keys(data.policies).sort() : [];
+    const unsaved = judgeConfiguration(data.appliance);
     fillMeasures("config", [
+        [
+            "Changes not saved",
+            "Changes of a PV, such as a pause or a removal, that are not in the configuration database yet; the management tries each again until it is written.",
+            node("span", null, statusNode(unsaved.kind, ""), unsaved.changes === null ? "" : ` ${unsaved.changes.toLocaleString()}${unsaved.changes ? `, the oldest for ${data.appliance.oldestUnsavedSeconds} s` : ""}`),
+        ],
         ["Minimum sampling period", "The shortest sampling period an archive request may ask for; a setting of the installation.", data.properties && data.properties.minimum_sampling_period ? `${data.properties.minimum_sampling_period} s` : "not reported"],
         ["Appliances in the installation", "The appliances that share the PVs of this archiver.", data.cluster ? `${data.cluster.length}: ${data.cluster.map((a) => a.identity).join(", ")}` : "not read"],
         ["Policies", "The named sampling and storage rules of the site; one is chosen for each PV at its archive request, by its name.", policies.length ? `${policies.length}: ${policies.join(", ")}` : "not read"],

@@ -22,6 +22,33 @@ The configuration database holds four tables:
 Only the mgmt web application opens the database. A Resource defined
 in the other instances is not used.
 
+## When a change is in the database
+
+mgmt changes the configuration of a PV in memory first and hands the change
+to one writer thread, which writes it to the database. The change takes
+effect at once. A stop before the write loses it, so mgmt keeps every change
+until it is written:
+
+- A write that fails, for example because the disk does not answer within the
+  `maxWait` of the DataSource, is tried again after 1 s and then at growing
+  distances of at most 10 s. A newer change of the same PV replaces the one
+  that waits. The other changes are written meanwhile.
+- The log of mgmt names each change once, when its write first fails, in a line
+  that holds `is not in the database; it is tried again` and the reason. While
+  changes wait, one line for all of them follows about once a minute, which
+  begins with `Changes that are not in the database:` and holds their number,
+  the age of the oldest, and the last reason.
+- A call that changes a PV answers when the change is in the database, or says
+  after 30 s that it is not ([Scripting](scripting.md#answers-and-the-configuration-database)).
+- A normal stop of mgmt first lets the running pass of the archive requests
+  end, for at most 5 s, and then writes the changes that wait, for at most
+  30 s. It logs each change that is left, and each one that comes later, with
+  `is lost by this stop`.
+- The System pages show how many changes wait and judge the age of the oldest
+  ([Management interface](interface.md#what-the-system-pages-judge)).
+
+A loss of power or a kill of the mgmt process loses the changes that wait.
+
 ## How the appliance connects
 
 - The default layer is `MySQLPersistence`, a JDBC layer despite its

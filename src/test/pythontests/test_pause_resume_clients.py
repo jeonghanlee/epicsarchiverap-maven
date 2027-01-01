@@ -110,6 +110,17 @@ class PauseResumeClientTest(unittest.TestCase):
                 ("POST", script[:6].rstrip("P") + "ArchivingPV", "application/json", [name])
                 for name in ("TEST:A", "TEST:B")])
 
+    def test_a_change_that_is_not_saved_yet_is_accepted_and_warned_of(self):
+        sentence = "The change of TEST:A is in effect, but it is not in the configuration database after 30 s."
+        for script in SCRIPTS:
+            row = self.success("TEST:A", script.startswith("pause"))
+            del row["status"]
+            self.responses["TEST:A"] = [{**row, "saved": "no", "validation": sentence}]
+            result = self.cli(script)
+            self.check(result, 0, f"warning: TEST:A: {sentence}")
+            self.assertIn("accepted, not saved yet", result.stdout)
+            self.assertIn("Total 2   Successful 2   Failed 0", result.stdout)
+
     def test_canonical_identity_and_original_display(self):
         for script in SCRIPTS:
             for name, target in (("ca://TEST:A.VAL", "TEST:A"), ("pva://TEST:A", "TEST:A"),
@@ -201,6 +212,23 @@ class PauseResumeClientTest(unittest.TestCase):
                     self.check(result, 1)
                     self.assertIn("TEST:A    Outcome unknown", result.stdout)
                     self.assertIn("Successful 1   Failed 1", result.stdout)
+
+    def test_a_change_that_a_component_refused_is_reported_with_the_reasons(self):
+        desc = "Either the engine or ETL did not return a valid status for TEST:A"
+        for script in SCRIPTS:
+            pause = script.startswith("pause")
+            for component, answered, reason in (("engine", "engine stopped", "engine stopped"), ("etl", None, None)):
+                if component == "etl" and not pause:
+                    continue
+                with self.subTest(script=script, component=component):
+                    row = self.success("TEST:A", pause)
+                    del row["status"], row["validation"]
+                    row.update({"desc": desc, component + "_status": "failed", component + "_validation": answered})
+                    self.responses = {"TEST:A": [row]}
+                    result = self.cli(script)
+                    self.check(result, 1, f"{desc}; {reason}" if reason else desc)
+                    self.assertIn("TEST:A    Outcome unknown", result.stdout)
+                    self.assertNotIn("did not confirm success: None", result.stderr)
 
     def test_transport_failures(self):
         for script in SCRIPTS:
