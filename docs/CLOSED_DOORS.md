@@ -197,3 +197,21 @@ Examined state: commit `07b38844`. Decision date: 2026-11-27.
 | ID | Candidate | Verdict | Premise | Evidence |
 | --- | --- | --- | --- | --- |
 | CD-36 | `MetaInfoCtrlTypesTest` and `EPICS_V3_PVMetadataTest` each declare an enum `CtrlType` of the five numeric control types of Channel Access (Short, Int, Byte, Float, Double) with the constructor of the response | Keep | Both came in one commit (`f3f458e7`) and each is the list that its own test runs over: the first stores limits through `MetaInfo`, the second feeds the property-event handler of `EPICS_V3_PV`. They differ in what they carry (`hasPrecision` only in the second, for the `PREC` check) and in the values their helpers `connection` and `control` set, so neither the enum nor the helper is a copy. The two classes sit in different packages and share only the test configuration `ConfigServiceForTests`. A type added to one list and not to the other is not tested by the other test and gives no wrong result. A shared enum would add a test-support class and give the first test an attribute it does not use. | `src/test/org/epics/archiverappliance/config/MetaInfoCtrlTypesTest.java` (`CtrlType`, `connection`); `src/test/org/epics/archiverappliance/engine/pv/EPICS_V3_PVMetadataTest.java` (`CtrlType`, `control`) |
+
+## Several appliances run as a cluster - repair of the lost changes of a PV
+
+One candidate, examined on two appliances of one cluster while the writing of the configuration was repaired (#111, #112).
+Examined state: commit `5bf4394d`. Decision date: 2026-12-30.
+
+| ID | Candidate | Verdict | Premise | Evidence |
+| --- | --- | --- | --- | --- |
+| CD-37 | A pause sent to one appliance of a cluster for a PV of another one is answered with `ok` before the database of the other one holds it; and any other behavior that shows only when several appliances run as one cluster | Keep | This project supports one appliance per installation and does not support several appliances run as a cluster. The code of the software for a cluster stays, and is neither repaired nor given new tests. On two appliances with a SQLite database each, the one that archives the PV wrote the change 8 s after the answer, and a normal stop of it lost nothing. A check between the appliances was written and removed on the same day. Read the two pages before a check with several appliances is planned; the door opens when the pages say that a cluster is supported. | `docs/book/src/index.md` (What this project does not carry); `docs/book/src/installing.md` (appliances.xml); `config/DefaultConfigService.java` (`loadTypeInfosFromPersistence`, which reads only the rows of the own identity) |
+
+## Samples of a stopped engine - checks of the status PVs
+
+One candidate, examined with 33 stops of the engine process from 10 s to 8 minutes.
+Examined state: commit `f82f7350`. Decision date: 2026-12-29.
+
+| ID | Candidate | Verdict | Premise | Evidence |
+| --- | --- | --- | --- | --- |
+| CD-38 | An engine whose process is stopped for longer than about 20 s does not archive every update of the stop | Keep | The client libraries of pvAccess (`core-pva`) and of Channel Access (`jca`) take 30 s without a sign of life as a lost connection by default. When the engine goes on it can make the connection again, and then gets the present value and not the updates before it; and a buffer of the engine holds the samples of one write period and a margin. In each of the 27 stops that held updates of the status PVs the last update of the stop was archived with its severity, and after all 33 stops the next updates were archived. A check that stops the engine requires that and not every sample. | `scripts/ui-contracts/regress/status-pvs/judge.pl` (`wrong_after_engine_stop`) and the check C13 of `scripts/ui-contracts/regress/README.md` |
